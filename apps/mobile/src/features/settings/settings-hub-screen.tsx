@@ -31,7 +31,7 @@ export function SettingsHubScreen({ onSignOut }: SettingsHubScreenProps) {
   /** A cached answer stays readable when a background reload fails. */
   const profileSummary =
     profile.data !== undefined
-      ? profile.data.displayName
+      ? (profile.data.displayName ?? 'Chưa đặt tên hiển thị')
       : profile.isError
         ? 'Chưa tải được hồ sơ'
         : 'Đang tải';

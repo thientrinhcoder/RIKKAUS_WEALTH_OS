@@ -16,20 +16,16 @@ import { todayInProductZone, type IsoDate } from '@/time';
  * `GET/PUT /api/v1/settings/exchange-rate`, and the server's one stale-rate judgement.
  *
  * All three rate fields are `null` until the user declares a rate, and the GET still answers
- * 200. The published contract does not mark them nullable yet, so the schema accepts `null`
- * explicitly and hands the contract's optional shape on; a missing member is still a mismatch.
+ * 200. The schema states that `null` explicitly; a missing member is still a mismatch.
  */
 export const EXCHANGE_RATE_QUERY_KEY = ['settings', 'exchange-rate'] as const;
 export const SNAPSHOT_INSIGHTS_QUERY_KEY = ['wealth-snapshot', 'insights'] as const;
 
-const nullable = <T extends z.ZodType>(schema: T) =>
-  schema.nullable().transform((value) => value ?? undefined);
-
 const ExchangeRateSchema = z.object({
   baseCurrency: z.literal('VND'),
-  usdToVndRate: nullable(z.number()),
-  effectiveDate: nullable(z.string()),
-  updatedAt: nullable(z.string()),
+  usdToVndRate: z.number().nullable(),
+  effectiveDate: z.string().nullable(),
+  updatedAt: z.string().nullable(),
 });
 
 type ExchangeRatePayload = z.infer<typeof ExchangeRateSchema>;
@@ -43,9 +39,9 @@ function toView(payload: ExchangeRatePayload): ExchangeRateView {
     baseCurrency: payload.baseCurrency,
     ...readExchangeRateSettings({
       baseCurrency: payload.baseCurrency,
-      usdToVndRate: payload.usdToVndRate ?? null,
-      effectiveDate: payload.effectiveDate ?? null,
-      updatedAt: payload.updatedAt ?? null,
+      usdToVndRate: payload.usdToVndRate,
+      effectiveDate: payload.effectiveDate,
+      updatedAt: payload.updatedAt,
     }),
   };
 }

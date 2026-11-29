@@ -15,7 +15,8 @@ export const DISPLAY_NAME_MAX_LENGTH = 120;
 const ProfileSchema = z.object({
   id: z.string(),
   email: z.string(),
-  displayName: z.string(),
+  /** `null` for an account that never had a name: Google sent none and the user set none. */
+  displayName: z.string().nullable(),
 });
 
 export type Profile = z.infer<typeof ProfileSchema>;

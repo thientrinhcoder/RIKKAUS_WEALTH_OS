@@ -112,14 +112,15 @@ interface ProfileFormProps {
 function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
   const snackbar = useSnackbar();
   const mutation = useUpdateProfileMutation();
-  const [draft, setDraft] = useState(profile.displayName);
+  const savedDisplayName = profile.displayName ?? '';
+  const [draft, setDraft] = useState(savedDisplayName);
   const [nameError, setNameError] = useState<string | undefined>();
   const [saveError, setSaveError] = useState<unknown>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
 
   /** Compared with what the server holds, so typing a name back to its saved value is clean. */
-  const isDirty = draft.trim() !== profile.displayName;
+  const isDirty = draft.trim() !== savedDisplayName;
 
   const validate = (): ValidationResult => {
     const message = validateDisplayName(draft);
@@ -135,8 +136,8 @@ function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
     try {
       const updated = await mutation.mutateAsync(draft.trim());
 
-      setDraft(updated.displayName);
-      setSavedName(updated.displayName);
+      setDraft(updated.displayName ?? '');
+      setSavedName(updated.displayName ?? '');
       snackbar.show({ message: 'Đã lưu hồ sơ.' });
     } catch (error) {
       const presentation = classifyApiError(error);
