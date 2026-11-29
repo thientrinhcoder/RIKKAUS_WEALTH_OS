@@ -10,6 +10,7 @@ import { UnsavedChangesDialog } from '@/components/overlay';
 import { focusFieldByTestId } from '@/features/settings/focus-field';
 import { RefreshFailedBanner } from '@/features/settings/refresh-failed-banner';
 import { SettingsScreenFrame } from '@/features/settings/settings-screen-frame';
+import { useWarnBeforeUnload } from '@/features/settings/use-warn-before-unload';
 import { spacing } from '@/ui/tokens';
 import {
   useProfileQuery,
@@ -112,8 +113,14 @@ interface ProfileFormProps {
 function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
   const snackbar = useSnackbar();
   const mutation = useUpdateProfileMutation();
-  const savedDisplayName = profile.displayName ?? '';
+  /**
+   * What the form was seeded from, updated only by this form's own save, so a background refetch
+   * never turns an untouched field dirty or overwrites what the user is typing.
+   */
+  const [savedDisplayName, setSavedDisplayName] = useState(profile.displayName ?? '');
   const [draft, setDraft] = useState(savedDisplayName);
+  /** One save at a time, whether it starts from the submit button or from the error's retry. */
+  const inFlightRef = useRef(false);
   const [nameError, setNameError] = useState<string | undefined>();
   const [saveError, setSaveError] = useState<unknown>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -121,6 +128,8 @@ function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
 
   /** Compared with what the server holds, so typing a name back to its saved value is clean. */
   const isDirty = draft.trim() !== savedDisplayName;
+
+  useWarnBeforeUnload(isDirty);
 
   const validate = (): ValidationResult => {
     const message = validateDisplayName(draft);
@@ -131,11 +140,15 @@ function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
   };
 
   const save = async () => {
+    if (inFlightRef.current) return;
+
+    inFlightRef.current = true;
     setSaveError(null);
 
     try {
       const updated = await mutation.mutateAsync(draft.trim());
 
+      setSavedDisplayName(updated.displayName ?? '');
       setDraft(updated.displayName ?? '');
       setSavedName(updated.displayName ?? '');
       snackbar.show({ message: 'Đã lưu hồ sơ.' });
@@ -149,7 +162,14 @@ function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
       }
 
       setSaveError(error);
+    } finally {
+      inFlightRef.current = false;
     }
+  };
+
+  /** A retry is a submit: it validates first and shares the single-save guard. */
+  const retry = () => {
+    if (validate().length === 0) void save();
   };
 
   const requestLeave = () => {
@@ -182,7 +202,7 @@ function ProfileForm({ profile, onLeave, leaveGuardRef }: ProfileFormProps) {
       {saveError === null ? null : (
         <ErrorState
           message={`Chưa lưu được hồ sơ. ${classifyApiError(saveError).title}. ${classifyApiError(saveError).message}`}
-          onRetry={() => void save()}
+          onRetry={retry}
           preserved="Tên bạn vừa nhập vẫn còn trong ô bên dưới."
           retryLabel="Thử lại"
           testID="profile-save-error"

@@ -23,7 +23,7 @@ that navigation icons always carry a text label: a clipped word is worse than no
 accessible name is unchanged, so a screen reader user loses nothing.
 
 The top app bar avatar, labelled `Mở hồ sơ và cài đặt`, opens **Hồ sơ & cài đặt** (design #48,
-MVP 1A). It is a secondary entry point, not a sixth destination. The hub lists **Hồ sơ cá nhân**,
+MVP 1A; Product Owner decision, 2026-11-29). It is a secondary entry point, not a sixth destination. The hub lists **Hồ sơ cá nhân**,
 **Tỷ giá USD/VND** and a **Đăng xuất** action that opens the same sign-out confirmation. In MVP 0,
 before a profile page existed, the avatar opened that confirmation directly (Product Owner
 decision, 2026-11-28). Do not add a hamburger menu for primary destinations. Do not mix a drawer and bottom navigation at the same hierarchy level.

@@ -73,7 +73,7 @@ export function SettingsHubScreen({ onSignOut }: SettingsHubScreenProps) {
             onPress={() => router.push('/settings/exchange-rate' as never)}
             primaryValue={rateSummary}
             secondaryValue={
-              staleness.data?.stale === true
+              staleness.data?.stale === true && !staleness.isError
                 ? 'Cần cập nhật · VND là tiền tệ báo cáo'
                 : 'VND là tiền tệ báo cáo'
             }

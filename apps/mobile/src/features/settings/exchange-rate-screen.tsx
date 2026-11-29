@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+
+import type { StatusTone } from '@/components/feedback';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
@@ -36,6 +38,7 @@ import {
 import { focusFieldByTestId } from './focus-field';
 import { RefreshFailedBanner } from './refresh-failed-banner';
 import { SettingsScreenFrame } from './settings-screen-frame';
+import { useWarnBeforeUnload } from './use-warn-before-unload';
 
 const SETTINGS_ROUTE = '/settings';
 const RATE_FIELD = 'usdToVndRate';
@@ -148,18 +151,29 @@ function RateContent({ settings, onLeave, leaveGuardRef }: RateContentProps) {
   const staleness = useRateStalenessQuery(settings.rate !== null);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<ExchangeRateSnapshot | null>(null);
+  /** When the last save landed; a judgement older than it is about the rate it replaced. */
+  const [savedAt, setSavedAt] = useState(0);
 
   const startEditing = () => {
     setSaved(null);
     setEditing(true);
   };
 
+  const judgement: RateStaleness | undefined =
+    staleness.data !== undefined && staleness.dataUpdatedAt > savedAt ? staleness.data : undefined;
+  const stale = judgement?.stale === true ? judgement : undefined;
   /**
-   * Saving invalidates the insights, so while they refetch the previous judgement is withheld
-   * rather than shown against the rate that replaced it.
+   * Fresh only on a successful judgement. A failed or pending check is shown as such, never as
+   * current, because this rate multiplies into every USD holding.
    */
-  const stale: RateStaleness | undefined =
-    staleness.data?.stale === true && !staleness.isFetching ? staleness.data : undefined;
+  const freshness: RateFreshness =
+    judgement !== undefined
+      ? judgement.stale
+        ? 'stale'
+        : 'current'
+      : staleness.isError
+        ? 'unchecked'
+        : 'checking';
 
   return (
     <View style={styles.stack}>
@@ -179,6 +193,7 @@ function RateContent({ settings, onLeave, leaveGuardRef }: RateContentProps) {
           onLeave={onLeave}
           onSaved={(rate) => {
             setSaved(rate);
+            setSavedAt(Date.now());
             setEditing(false);
           }}
           settings={settings}
@@ -204,9 +219,9 @@ function RateContent({ settings, onLeave, leaveGuardRef }: RateContentProps) {
             />
           )}
           <RateSummary
+            freshness={freshness}
             onEdit={startEditing}
             rate={settings.rate}
-            stale={stale !== undefined}
             updatedAt={settings.updatedAt}
           />
         </>
@@ -215,15 +230,24 @@ function RateContent({ settings, onLeave, leaveGuardRef }: RateContentProps) {
   );
 }
 
+type RateFreshness = 'current' | 'stale' | 'checking' | 'unchecked';
+
+const FRESHNESS_STATUS: Record<RateFreshness, { label: string; tone: StatusTone }> = {
+  current: { label: 'Đang sử dụng', tone: 'success' },
+  stale: { label: 'Cần cập nhật', tone: 'stale' },
+  checking: { label: 'Đang kiểm tra độ cập nhật', tone: 'info' },
+  unchecked: { label: 'Chưa kiểm tra được độ cập nhật', tone: 'info' },
+};
+
 function RateSummary({
   rate,
   updatedAt,
-  stale,
+  freshness,
   onEdit,
 }: {
   rate: ExchangeRateSnapshot;
   updatedAt: Date | null;
-  stale: boolean;
+  freshness: RateFreshness;
   onEdit: () => void;
 }) {
   const theme = useAppTheme();
@@ -238,9 +262,9 @@ function RateSummary({
           </Text>
         </View>
         <StatusIndicator
-          label={stale ? 'Cần cập nhật' : 'Đang sử dụng'}
+          label={FRESHNESS_STATUS[freshness].label}
           testID="rate-status"
-          tone={stale ? 'stale' : 'success'}
+          tone={FRESHNESS_STATUS[freshness].tone}
         />
       </View>
 
@@ -285,8 +309,16 @@ interface RateFormProps {
 function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: RateFormProps) {
   const snackbar = useSnackbar();
   const mutation = useUpdateExchangeRateMutation();
-  const initialRate = settings.rate === null ? '' : toFormValue(settings.rate.usdToVndRate);
-  const initialDate = settings.rate?.effectiveDate ?? '';
+  /**
+   * Seeded once: a background refetch while the form is open must not turn untouched fields dirty
+   * or change what the user is editing.
+   */
+  const [initialRate] = useState(() =>
+    settings.rate === null ? '' : toFormValue(settings.rate.usdToVndRate),
+  );
+  const [initialDate] = useState<string>(() => settings.rate?.effectiveDate ?? '');
+  /** One save at a time, whether it starts from the submit button or from the error's retry. */
+  const inFlightRef = useRef(false);
   const [rateDraft, setRateDraft] = useState(initialRate);
   const [dateDraft, setDateDraft] = useState<string>(initialDate);
   const [rateError, setRateError] = useState<string | undefined>();
@@ -296,6 +328,8 @@ function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: Ra
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
 
   const isDirty = rateDraft !== initialRate || dateDraft !== initialDate;
+
+  useWarnBeforeUnload(isDirty);
 
   const guard = (destination: () => void) => {
     if (isDirty) setPendingLeave(() => destination);
@@ -335,7 +369,9 @@ function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: Ra
     const rate = validateRate(rateDraft);
 
     if (rate.value === undefined || validateEffectiveDate(dateDraft) !== undefined) return;
+    if (inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setSaveError(null);
 
     try {
@@ -345,9 +381,7 @@ function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: Ra
       });
 
       if (view.rate !== null) {
-        snackbar.show({
-          message: 'Đã lưu tỷ giá. Bạn vẫn ở màn hình tỷ giá để kiểm tra thay đổi.',
-        });
+        snackbar.show({ message: 'Đã lưu tỷ giá.' });
         onSaved(view.rate);
       }
     } catch (error) {
@@ -363,7 +397,14 @@ function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: Ra
       }
 
       setSaveError(error);
+    } finally {
+      inFlightRef.current = false;
     }
+  };
+
+  /** A retry is a submit: it validates first and shares the single-save guard. */
+  const retry = () => {
+    if (validate().length === 0) void save();
   };
 
   const savePresentation = saveError === null ? null : classifyApiError(saveError);
@@ -373,7 +414,7 @@ function RateForm({ settings, onSaved, onCancelled, onLeave, leaveGuardRef }: Ra
       {savePresentation === null ? null : (
         <ErrorState
           message={`Chưa lưu được tỷ giá. ${savePresentation.title}. ${savePresentation.message}`}
-          onRetry={() => void save()}
+          onRetry={retry}
           preserved="Tỷ giá và ngày áp dụng bạn vừa nhập vẫn được giữ trong biểu mẫu."
           retryLabel="Thử lại"
           testID="rate-save-error"

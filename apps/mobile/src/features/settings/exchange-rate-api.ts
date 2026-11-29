@@ -19,7 +19,13 @@ import { todayInProductZone, type IsoDate } from '@/time';
  * 200. The schema states that `null` explicitly; a missing member is still a mismatch.
  */
 export const EXCHANGE_RATE_QUERY_KEY = ['settings', 'exchange-rate'] as const;
+/** The insights resource; invalidating this prefix also refreshes any query nested under it. */
 export const SNAPSHOT_INSIGHTS_QUERY_KEY = ['wealth-snapshot', 'insights'] as const;
+/**
+ * The rate screen parses only part of the insights response, so it caches that partial shape
+ * under its own key rather than the resource's, where a full insights query would find it.
+ */
+const RATE_STALENESS_QUERY_KEY = [...SNAPSHOT_INSIGHTS_QUERY_KEY, 'rate-staleness'] as const;
 
 const ExchangeRateSchema = z.object({
   baseCurrency: z.literal('VND'),
@@ -129,7 +135,7 @@ export function useRateStalenessQuery(enabled: boolean) {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: SNAPSHOT_INSIGHTS_QUERY_KEY,
+    queryKey: RATE_STALENESS_QUERY_KEY,
     enabled,
     queryFn: async ({ signal }) =>
       (
@@ -153,6 +159,7 @@ export const RATE_FIELD_MESSAGES = {
   invalid: 'Tỷ giá không hợp lệ. Ví dụ: 25.100 hoặc 25.100,5.',
   tooManyDecimals: 'Tỷ giá có tối đa 6 chữ số thập phân.',
   tooLarge: 'Tỷ giá có tối đa 13 chữ số phần nguyên.',
+  tooPrecise: 'Tỷ giá có quá nhiều chữ số. Nhập tối đa 15 chữ số có nghĩa.',
   server: 'Máy chủ không nhận tỷ giá này. Nhập số lớn hơn 0, tối đa 6 chữ số thập phân.',
 } as const;
 
@@ -197,7 +204,9 @@ export function validateRate(
   const canonical = canonicalRate(value);
 
   if (/^0+(\.0+)?$/.test(value)) return { error: RATE_FIELD_MESSAGES.notPositive };
-  if (fromApiValue(Number(canonical)) !== canonical) return { error: RATE_FIELD_MESSAGES.invalid };
+  if (fromApiValue(Number(canonical)) !== canonical) {
+    return { error: RATE_FIELD_MESSAGES.tooPrecise };
+  }
 
   return { value: canonical as DecimalString };
 }
