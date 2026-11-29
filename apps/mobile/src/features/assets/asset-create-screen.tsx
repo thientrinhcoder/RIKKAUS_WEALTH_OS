@@ -4,7 +4,8 @@ import { Text } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
 import { CardShell } from '@/components/data';
-import { LoadingState, useSnackbar } from '@/components/feedback';
+import { classifyApiError } from '@/api';
+import { ErrorState, LoadingState, useSnackbar } from '@/components/feedback';
 import { ScreenHeading } from '@/components/shell/screen-heading';
 import { sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
@@ -98,7 +99,33 @@ export function AssetCreateScreen({ category }: { category: string | undefined }
     );
   }
 
-  /** A failed rate read leaves the rate undeclared: a USD asset is then saved without a snapshot. */
+  /**
+   * A failed rate read is not "no rate declared": saving a USD asset then would store its first
+   * valuation without the rate the user did declare. Retry before showing the form.
+   */
+  if (settings.isError && settings.data === undefined) {
+    const failure = classifyApiError(settings.error);
+
+    return (
+      <ErrorState
+        message="Không tải được tỷ giá USD/VND"
+        onRetry={() => void settings.refetch()}
+        onSafeReturn={toList}
+        preserved={[
+          failure.message,
+          'Tỷ giá cần cho giá trị báo cáo của tài sản USD. Chưa có gì được lưu.',
+          failure.referenceLabel,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        retryLabel="Thử lại"
+        safeReturnLabel="Quay lại danh mục"
+        testID="asset-create-rate-error"
+        variant={failure.variant}
+      />
+    );
+  }
+
   const rate = settings.data?.rate ?? null;
 
   return (

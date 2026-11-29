@@ -211,12 +211,21 @@ export function useDeleteAssetMutation(assetId: string) {
      * The detail entry is removed by the screen after it has navigated away; removing it while
      * the detail is still mounted would refetch the deleted record and flash the unavailable state.
      */
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: assetKeys.lists() });
-      void queryClient.invalidateQueries({ queryKey: ['wealth-snapshot'] });
-      /** Unlinked collateral and cash-flow links change those records too. */
-      void queryClient.invalidateQueries({ queryKey: ['liabilities'] });
-      void queryClient.invalidateQueries({ queryKey: ['cash-flow-entries'] });
-    },
+    onSuccess: () => forgetDeletedAsset(queryClient, assetId),
   });
+}
+
+/**
+ * An asset is gone, deleted here or elsewhere. The lists drop it at once rather than showing it
+ * until their refetch returns, and every view that reads assets or their links refetches.
+ */
+export function forgetDeletedAsset(queryClient: QueryClient, assetId: string) {
+  queryClient.setQueriesData<Asset[]>({ queryKey: assetKeys.lists() }, (assets) =>
+    assets?.filter((asset) => asset.id !== assetId),
+  );
+  void queryClient.invalidateQueries({ queryKey: assetKeys.lists() });
+  void queryClient.invalidateQueries({ queryKey: ['wealth-snapshot'] });
+  /** Unlinked collateral and cash-flow links change those records too. */
+  void queryClient.invalidateQueries({ queryKey: ['liabilities'] });
+  void queryClient.invalidateQueries({ queryKey: ['cash-flow-entries'] });
 }

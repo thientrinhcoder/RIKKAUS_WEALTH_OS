@@ -26,6 +26,11 @@ interface AppShellProps {
    */
   routeTitle?: string;
   onCreate?: (recordType: CreateRecordType) => void;
+  /**
+   * Changes when the screen changes (the pathname). The content scroll view is keyed by it, so a
+   * new screen opens at its top instead of at the previous screen's scroll offset.
+   */
+  scrollKey?: string;
 }
 
 function titleForRoute(activeRoute: string): string {
@@ -45,6 +50,7 @@ export function AppShell({
   onPressAvatar = () => {},
   routeTitle,
   onCreate = () => {},
+  scrollKey,
 }: AppShellProps) {
   const theme = useAppTheme();
   const mode = useNavigationMode();
@@ -76,6 +82,7 @@ export function AppShell({
            */}
           <ScrollView
             contentContainerStyle={styles.scrollContent}
+            key={scrollKey}
             keyboardShouldPersistTaps="handled"
             style={styles.scroll}
             testID="shell-scroll"

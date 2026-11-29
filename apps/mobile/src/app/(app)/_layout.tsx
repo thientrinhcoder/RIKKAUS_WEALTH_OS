@@ -56,6 +56,7 @@ function SignedInShell() {
       onNavigate={(destination) => router.push(destination.route as never)}
       onPressAvatar={() => router.push('/settings' as never)}
       routeTitle={SETTINGS_TITLES[pathname]}
+      scrollKey={pathname}
     >
       <Slot />
     </AppShell>

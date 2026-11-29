@@ -89,9 +89,6 @@ export const DeletionImpactSchema = z.object({
 
 export type DeletionImpact = z.output<typeof DeletionImpactSchema>;
 
-/** The `impact` member of a `409 linked-records` problem, read from the raw problem body. */
-export const LinkedRecordsProblemSchema = z.object({ impact: DeletionImpactSchema });
-
 export const ExchangeRateSettingsSchema = z.object({
   baseCurrency: optional(z.string()),
   usdToVndRate: optional(z.number()),

@@ -110,10 +110,17 @@ export function AssetListScreen() {
   useEffect(() => {
     if (queryInput === params.q) return undefined;
 
-    const timer = setTimeout(() => apply({ q: queryInput }), SEARCH_DEBOUNCE_MS);
+    /**
+     * Only `q` is written: setParams merges, so a filter changed while the timer runs is kept
+     * instead of being overwritten by the filters this render saw.
+     */
+    const timer = setTimeout(
+      () => router.setParams({ q: queryInput === '' ? undefined : queryInput } as never),
+      SEARCH_DEBOUNCE_MS,
+    );
 
     return () => clearTimeout(timer);
-    // `apply` closes over the current params; the input alone decides when to search.
+    // The input alone decides when to search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryInput]);
 
@@ -312,7 +319,9 @@ export function AssetListScreen() {
           })
         }
         rate={rate}
+        rateFailed={settings.isError && settings.data === undefined}
         rateLoading={settings.isPending}
+        onRetryRate={() => void settings.refetch()}
       />
     );
   }
@@ -403,6 +412,8 @@ function CatalogBody({
   assets,
   rate,
   rateLoading,
+  rateFailed,
+  onRetryRate,
   narrowed,
   searched,
   collapsed,
@@ -413,6 +424,9 @@ function CatalogBody({
   assets: Asset[];
   rate: ExchangeRateSnapshot | null;
   rateLoading: boolean;
+  /** The settings read failed: not the same as no rate declared. */
+  rateFailed: boolean;
+  onRetryRate: () => void;
   narrowed: boolean;
   /** Which narrowing is active, so the caption names it. */
   searched: 'search' | 'filter' | 'both';
@@ -434,14 +448,50 @@ function CatalogBody({
 
   return (
     <View style={styles.body}>
-      <KpiCard
-        caption={totals.total.amount === null ? `${caption} · Chưa đủ tỷ giá để tính` : caption}
-        label="Tổng giá trị báo cáo"
-        testID="asset-list-total"
-        value={totals.total.amount === null ? undefined : formatMoney(totals.total.amount, 'VND')}
-      />
+      {(() => {
+        /** USD needs the rate: while it loads or after it failed, the total is not yet known. */
+        const rateUnknown = usdCount > 0 && (rateLoading || rateFailed);
+        const value =
+          rateUnknown || totals.total.amount === null
+            ? undefined
+            : formatMoney(totals.total.amount, 'VND');
+        const reason = rateLoading
+          ? 'Đang tải tỷ giá'
+          : rateFailed
+            ? 'Không tải được tỷ giá'
+            : 'Chưa đủ tỷ giá để tính';
 
-      {totals.unconverted > 0 && !rateLoading ? (
+        return (
+          <KpiCard
+            caption={value === undefined ? `${caption} · ${reason}` : caption}
+            label="Tổng giá trị báo cáo"
+            testID="asset-list-total"
+            value={value}
+          />
+        );
+      })()}
+
+      {usdCount > 0 && rateFailed ? (
+        <StateView
+          action={
+            <ActionButton onPress={onRetryRate} testID="asset-list-rate-retry" variant="secondary">
+              Thử lại
+            </ActionButton>
+          }
+          detail={
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              Giá trị gốc của tài sản USD vẫn hiển thị. Tổng và tỷ trọng chờ tỷ giá được tải lại.
+            </Text>
+          }
+          icon="alert-circle-outline"
+          live="assertive"
+          message="Không tải được tỷ giá USD/VND"
+          testID="asset-list-rate-error"
+          tone="error"
+        />
+      ) : null}
+
+      {totals.unconverted > 0 && !rateLoading && !rateFailed ? (
         <PartialState
           available={`Đã có ${usdCount} tài sản bằng USD với giá trị gốc.`}
           completionLabel="Thiết lập tỷ giá"

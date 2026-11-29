@@ -31,7 +31,8 @@ export function AssetEditScreen({ assetId }: { assetId: string }) {
     );
   }
 
-  if (query.isError) {
+  /** A failed background refetch keeps the loaded form, so typed input is never thrown away. */
+  if (query.data === undefined) {
     return (
       <AssetLoadFailure
         error={query.error}

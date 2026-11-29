@@ -26,6 +26,7 @@ import { CATEGORY_LABELS, LIQUIDITY_LABELS, LINKED_RECORD_LABELS, groupOf } from
 import {
   assetKeys,
   fetchDeletionImpact,
+  forgetDeletedAsset,
   isLinkedRecordsError,
   useAssetQuery,
   useAssetValuationsQuery,
@@ -33,7 +34,12 @@ import {
 } from './asset-queries';
 import type { Asset, DeletionImpact, ValuationRecord } from './asset-schema';
 import { listHref } from './asset-list-memory';
-import { AssetLoadFailure, DetailRow, SectionTitle } from './asset-screen-parts';
+import {
+  AssetLoadFailure,
+  DetailRow,
+  SectionTitle,
+  isUnavailableTarget,
+} from './asset-screen-parts';
 
 /**
  * The consequence of a delete, in the user's words for their own records. Read from the
@@ -100,7 +106,8 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
     );
   }
 
-  if (query.isError) {
+  /** A failed background refetch keeps the loaded detail on screen. */
+  if (query.data === undefined) {
     return (
       <AssetLoadFailure
         error={query.error}
@@ -148,10 +155,19 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
 
       if (!confirmed) return;
 
-      router.replace('/holdings');
+      router.replace(listHref() as never);
       queryClient.removeQueries({ queryKey: assetKeys.detail(asset.id) });
       snackbar.show({ message: `Đã xóa tài sản “${asset.name}”.` });
     } catch (error) {
+      /** Already gone, deleted elsewhere: leave rather than claim it is still there. */
+      if (isUnavailableTarget(error)) {
+        forgetDeletedAsset(queryClient, asset.id);
+        router.replace(listHref() as never);
+        queryClient.removeQueries({ queryKey: assetKeys.detail(asset.id) });
+        snackbar.show({ message: `Tài sản “${asset.name}” không còn trong danh mục.` });
+        return;
+      }
+
       const failure = classifyApiError(error);
 
       setDeleteError(

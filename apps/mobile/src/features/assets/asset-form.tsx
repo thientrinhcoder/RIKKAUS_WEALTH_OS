@@ -81,7 +81,8 @@ export function AssetForm({
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<Partial<Record<AssetFieldName, string>>>({});
   const [requestError, setRequestError] = useState<{ title: string; detail: string } | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  /** Where the user asked to go while the form was dirty; null when no dialog is open. */
+  const [leaving, setLeaving] = useState<null | (() => void)>(null);
   /**
    * A date typed only partway (`12/0`) is not yet a wrong date. Its parse error is held here and
    * shown on blur, never while the user is still typing (section 8).
@@ -126,7 +127,10 @@ export function AssetForm({
   const frozen = mode === 'edit';
   const amountOptions = currencyInputOptions(values.currency === '' ? 'VND' : values.currency);
 
-  const leave = () => (unsaved.isDirty ? setLeaving(true) : onLeave());
+  /** Every way out of a dirty form asks first: Hủy and Đổi danh mục alike (section 8). */
+  const leaveTo = (destination: () => void) =>
+    unsaved.isDirty ? setLeaving(() => destination) : destination();
+  const leave = () => leaveTo(onLeave);
 
   return (
     <View style={styles.form}>
@@ -207,7 +211,7 @@ export function AssetForm({
             value={values.category === '' ? '' : CATEGORY_LABELS[values.category]}
           />
           {onChangeCategory === undefined ? null : (
-            <ActionButton onPress={onChangeCategory} testID={`${testID}-change-category`} variant="text">
+            <ActionButton onPress={() => leaveTo(onChangeCategory)} testID={`${testID}-change-category`} variant="text">
               Đổi danh mục
             </ActionButton>
           )}
@@ -353,14 +357,15 @@ export function AssetForm({
         isDirty={unsaved.isDirty}
         keepEditingLabel="Tiếp tục chỉnh sửa"
         onDiscard={() => {
-          setLeaving(false);
+          const destination = leaving ?? onLeave;
+          setLeaving(null);
           unsaved.reset();
-          onLeave();
+          destination();
         }}
-        onKeepEditing={() => setLeaving(false)}
+        onKeepEditing={() => setLeaving(null)}
         testID={`${testID}-unsaved`}
         title="Giữ thay đổi chưa lưu?"
-        visible={leaving}
+        visible={leaving !== null}
       />
     </View>
   );

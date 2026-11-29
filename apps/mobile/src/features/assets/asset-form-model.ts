@@ -122,6 +122,18 @@ function fractionDigits(value: DecimalString): number {
   return value.split('.')[1]?.length ?? 0;
 }
 
+/**
+ * Amounts travel as JSON numbers, which hold about 15 significant digits exactly. A longer value
+ * would be rounded on the way to the server, so it is refused here rather than silently changed.
+ */
+const SAFE_SIGNIFICANT_DIGITS = 15;
+
+function tooPrecise(value: DecimalString): boolean {
+  return value.replace(/[-.]/g, '').replace(/^0+/, '').length > SAFE_SIGNIFICANT_DIGITS;
+}
+
+const TOO_PRECISE = 'Giá trị có quá nhiều chữ số để lưu chính xác, tối đa 15 chữ số.';
+
 function isPositive(value: DecimalString): boolean {
   return !value.startsWith('-') && /[1-9]/.test(value);
 }
@@ -151,6 +163,7 @@ export function validateField(
       if (value === null || !isPositive(value)) return 'Nhập giá trị lớn hơn 0.';
       if (integerDigits(value) > 17) return 'Giá trị tối đa 17 chữ số phần nguyên.';
       if (fractionDigits(value) > 2) return 'Giá trị tối đa 2 chữ số thập phân.';
+      if (tooPrecise(value)) return TOO_PRECISE;
       return undefined;
     }
     case 'currency':
@@ -166,6 +179,7 @@ export function validateField(
       const value = fromFormValue(values.purchaseValue);
       if (value === null) return 'Nhập giá mua bằng số, ví dụ 5.800.000.000.';
       if (integerDigits(value) > 17) return 'Giá mua tối đa 17 chữ số phần nguyên.';
+      if (tooPrecise(value)) return TOO_PRECISE;
       return undefined;
     }
     case 'purchaseDate':
@@ -181,6 +195,7 @@ export function validateField(
       if (value === null || !isPositive(value)) return 'Số lượng phải lớn hơn 0.';
       if (fractionDigits(value) > 6) return 'Số lượng tối đa 6 chữ số thập phân.';
       if (integerDigits(value) > 13) return 'Số lượng tối đa 13 chữ số phần nguyên.';
+      if (tooPrecise(value)) return TOO_PRECISE;
       return undefined;
     }
     case 'institution':
@@ -275,7 +290,12 @@ export function toUpdateBody(values: AssetFormValues, asset: Asset): UpdateAsset
 function serverMessage(field: AssetFieldName, message: string): string {
   const text = message.toLowerCase();
 
-  if (text.includes('blank')) return validateField(field, emptyAssetForm(''), CREATE_CONTEXT) ?? '';
+  if (text.includes('blank')) {
+    return (
+      validateField(field, emptyAssetForm(''), CREATE_CONTEXT) ??
+      `${FIELD_LABELS[field]} chưa hợp lệ. Kiểm tra lại.`
+    );
+  }
   if (text.includes('later than the valuation date')) {
     return 'Ngày mua không được sau ngày định giá đầu tiên trong lịch sử định giá.';
   }
