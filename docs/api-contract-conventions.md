@@ -32,6 +32,14 @@ entirely along with every other integration test.
 Regenerating is not the end of the job. Any contract change must ship with updated examples and a note
 on the affected sibling task before merge.
 
+**Nullability is published.** A response member the server can send as JSON `null` is annotated
+`@jakarta.annotation.Nullable` on its record component, and the contract says so: a scalar becomes
+`type: [<type>, "null"]` and an object member `anyOf: [{$ref}, {type: "null"}]` (OpenAPI 3.1 has no
+`nullable` keyword; `NullableReferenceCustomizer` writes the `anyOf` form, which swagger-core drops for a
+reference). A member without the annotation is never `null` when present. The generated client type of a
+nullable member is therefore `T | null`, and each hand-written Zod schema should say `.nullable()` on
+exactly those members. Request records are not annotated: an optional request member is simply omitted.
+
 Live, the document is served at `/v3/api-docs` and browsable at `/swagger-ui/index.html`, **but only
 under the `local` Spring profile**. Both return 404 otherwise. That gate is on the document endpoint,
 not just the UI, because the contract describes every route and the whole error taxonomy on a service
@@ -481,8 +489,9 @@ keeps in step with the first.
 | Enumerated | `currency` is `VND` or `USD`; `liquidity` is `HIGH`, `MEDIUM` or `LOW` |
 | Exact decimals | `currentValue` and `purchaseValue` are `NUMERIC(19, 2)`; `quantity`, `costPerUnit` and `currentPricePerUnit` are `NUMERIC(19, 6)`; `interestRate` is `NUMERIC(7, 4)`. The `@Digits` bounds in the request records mirror those columns, so an over-precise value is a named `validation-failed` rather than a 500 from PostgreSQL |
 
-`currentValue` of exactly `0` is accepted — an emptied or fully depreciated holding is a real state.
-Negative is refused, because a negative asset is a liability and that is issue #16's own table rather
+`currentValue` must be **greater than zero** (`must be greater than zero`; design copy
+`Nhập giá trị lớn hơn 0.`). The Product Owner chose this on 29/11/2026: an emptied or fully disposed
+holding is deleted rather than kept at `0`. Zero and negative are both refused; negative also because because a negative asset is a liability and that is issue #16's own table rather
 than a sign convention on this one. `quantity` must be strictly positive when present.
 
 ### The instrument fields, and which categories accept them
@@ -523,8 +532,8 @@ it is one datum; a second quantity would make "how many units" a question with t
 `interestRate` is a **percent per year**, not a fraction: `6.2500` is 6.25%. It is bounded to `0`
 through `100` inclusive, because a rate above that is a data-entry error — a user who meant 6.25 and
 typed 625 — and the bound turns that into a named refusal rather than a figure a later report presents
-as real. The two per-unit prices accept `0` and refuse negatives, for the same reason `currentValue`
-does.
+as real. The two per-unit prices accept `0` and refuse negatives: a unit price of zero is a real quote, and
+a negative one is a sign error.
 
 **Nothing is derived from them.** `currentValue` is the asset's current valuation record — the figure
 the user declared, through `POST /api/v1/assets` or the valuation history — and is never `quantity ×
@@ -728,7 +737,8 @@ and shows the chain, as the design's reconciliation table does: 21.250 USD × 25
 
 ### Validation, each a named `validation-failed`
 
-- `value` is required, not negative, at most 17 integer digits and 2 decimals. Zero is accepted.
+- `value` is required, **greater than zero** (`must be greater than zero`, as on `currentValue`), at most 17
+  integer digits and 2 decimals.
 - `currency` is required and **must be the asset's** — `must match the asset's currency`. A holding's
   currency is a property of the holding and `purchaseValue` is denominated in it. The record still
   stores the currency, as the backbone requires, so relaxing this later needs no migration.
@@ -2106,14 +2116,19 @@ when it does not, `UNAVAILABLE` when nothing could be observed (`observed` is th
 |---|---|---|---|
 | `CATEGORY_CONCENTRATION` | largest `assetsByCategory` amount / total assets, `FRACTION`; `subject` = the category | `GREATER_THAN` `max-category-share` (`0.5`) | the assets of that category |
 | `DEBT_TO_ASSET_RATIO` | `kpis.debtToAssetRatio`, `FRACTION` | `GREATER_THAN` `max-debt-to-asset-ratio` (`0.4`) | every liability (`UPDATED_ON`, balance) |
-| `LOW_LIQUIDITY_SHARE` | assets with `liquidity = LOW` / total assets, `FRACTION` (a real `0.000000` when none is LOW) | `GREATER_THAN` `max-low-liquidity-share` (`0.6`) | the `LOW` assets |
+| `LOW_LIQUIDITY_SHARE` | liquid assets (`liquidity = HIGH`, the snapshot's `kpis.liquidAssets`) / total assets, `FRACTION` (a real `0.000000` when none is HIGH) | `LESS_THAN` `min-liquid-share` (`0.2`) | the `HIGH` assets |
 | `UPCOMING_LIABILITY_DUE` | days from `asOfDate` to the nearest next payment or maturity date, `DAYS`, negative when overdue; `date` = that date | `AT_MOST` `due-window-days` (`30`) | `ATTENTION`: every due date within the window (with `30`, exactly `upcomingLiabilityDues.items`); `OK`: the nearest one |
 | `STALE_VALUATION` | age in days of the oldest asset `valuationDate`, `DAYS`; `date` = that date | `GREATER_THAN` `max-valuation-age-days` (`30`) | `ATTENTION`: every asset older than the threshold, oldest first; `OK`: the oldest asset |
 | `STALE_EXCHANGE_RATE` | age in days of the declared rate's `effectiveDate`, `DAYS`; `date` = that date | `GREATER_THAN` `max-exchange-rate-age-days` (`5`) | the settings rate (`EXCHANGE_RATE`, `usdToVndRate`), then every USD asset it converts; USD liabilities are not listed, since each carries its own rate |
 
 - A fraction carries `numeratorVnd` and `denominatorVnd`, the snapshot's own VND totals, so
   `7500000000.00 / 12002000000.00 = 0.624896` can be shown as the calculation.
-- A value **equal** to a maximum is `OK`, matching the design's "Trên 50%", "Quá 30 ngày". A due date
+- A value **equal** to its threshold is `OK`, matching the design's "Trên 50%", "Quá 30 ngày" and
+  "Dưới 20%": a liquid share of exactly `0.200000` is not below the minimum.
+- `LOW_LIQUIDITY_SHARE` reads the share that **can** be used at once, as design #66 does
+  (`1.850.000.000 / 12.002.000.000 = 15,4% · Dưới 20%`: cash and bank plus term deposits the user marked
+  `HIGH`). The rule id keeps its name: the insight is about liquidity being low. Before 29/11/2026 it
+  measured the `LOW` share against a `0.6` maximum. A due date
   exactly `due-window-days` ahead is inside the window, as in the snapshot.
 - Shares are rounded half up to six decimals and the status compares that rounded value, so a client can
   re-derive every status from the response alone.
@@ -2135,7 +2150,7 @@ Nothing that cannot be observed is reported as `0`. The reasons, checked in this
 |---|---|---|---|
 | `NO_ASSETS` | the user has no asset | the three shares, `STALE_VALUATION` | empty |
 | `MISSING_EXCHANGE_RATE` | a USD asset cannot be converted for want of a settings rate, or (debt ratio only) a USD liability has no rate of its own; or no settings rate is declared at all (`STALE_EXCHANGE_RATE`) | shares, debt ratio, rate | the USD records that need a rate, `amountVnd: null` (for the rate rule, USD assets only) |
-| `ZERO_TOTAL_ASSETS` | every asset is valued at zero | the three shares | the zero-valued assets |
+| `ZERO_TOTAL_ASSETS` | every asset is valued at zero (only records stored before amounts had to be positive) | the three shares | the zero-valued assets |
 | `NO_LIABILITIES` | the user has no liability | `UPCOMING_LIABILITY_DUE` | empty |
 | `NO_DUE_DATES` | no liability states a next payment or maturity date | `UPCOMING_LIABILITY_DUE` | empty |
 
@@ -2153,7 +2168,7 @@ the review-fixture values of design #66, not an approved business configuration.
 |---|---|---|
 | `max-category-share` | `0.5` | `(0, 1]`, at most 6 decimals |
 | `max-debt-to-asset-ratio` | `0.4` | `> 0`, at most 6 decimals (debt may exceed assets) |
-| `max-low-liquidity-share` | `0.6` | `(0, 1]`, at most 6 decimals |
+| `min-liquid-share` | `0.2` | `(0, 1]`, at most 6 decimals |
 | `due-window-days` | `30` | `0..3650` |
 | `max-valuation-age-days` | `30` | `0..3650` |
 | `max-exchange-rate-age-days` | `5` | `0..3650` |
