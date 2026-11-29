@@ -2,6 +2,7 @@ package com.rikkaus.wealth.liabilities.domain;
 
 import com.rikkaus.wealth.shared.money.Currency;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -17,6 +18,10 @@ import java.util.UUID;
  * {@code ArchitectureRulesTest} forbids this package from importing anything from {@code assets}; the
  * link is a foreign key in the schema and an ownership query in {@link LiabilityRepository}.
  *
+ * <p>{@code usdToVndRate} and {@code rateEffectiveDate} are the rate this liability is converted at
+ * when its currency is USD, as the user entered it. The service requires them for USD and refuses them
+ * for VND.
+ *
  * <p>Every member but {@code name}, {@code outstandingBalance} and {@code currency} may be {@code
  * null}. A replacement carrying {@code null} clears the stored value, which is what makes {@code PUT}
  * a replacement and not a patch.
@@ -25,6 +30,8 @@ public record LiabilityDetails(
         String name,
         BigDecimal outstandingBalance,
         Currency currency,
+        BigDecimal usdToVndRate,
+        LocalDate rateEffectiveDate,
         LiabilityTerms terms,
         PaymentSchedule schedule,
         UUID collateralAssetId,

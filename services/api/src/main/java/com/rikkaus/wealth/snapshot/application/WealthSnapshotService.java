@@ -93,7 +93,7 @@ public class WealthSnapshotService {
                         .toList();
         List<LiabilityLine> liabilities =
                 reader.liabilitiesOf(ownerId).stream()
-                        .map(row -> liabilityLine(row, rate))
+                        .map(WealthSnapshotService::liabilityLine)
                         .sorted(Comparator.comparing(
                                         LiabilityLine::outstandingBalanceVnd,
                                         Comparator.nullsLast(Comparator.<BigDecimal>reverseOrder()))
@@ -108,12 +108,10 @@ public class WealthSnapshotService {
                         assets.stream().filter(line -> HIGH_LIQUIDITY.equals(line.liquidity())).toList(),
                         AssetLine::valueVnd);
 
-        boolean anyUsdConverted =
-                assets.stream().anyMatch(line -> line.currency() == Currency.USD && line.valueVnd() != null)
-                        || liabilities.stream()
-                                .anyMatch(line -> line.currency() == Currency.USD
-                                        && line.outstandingBalanceVnd() != null);
-        List<SourceDate> sourceDates = sourceDates(assets, liabilities, anyUsdConverted ? rate : Optional.empty(), collator);
+        // Only assets are converted at the settings rate; each USD liability carries its own.
+        boolean settingsRateUsed =
+                assets.stream().anyMatch(line -> line.currency() == Currency.USD && line.valueVnd() != null);
+        List<SourceDate> sourceDates = sourceDates(assets, liabilities, settingsRateUsed ? rate : Optional.empty(), collator);
         LocalDate lastDataUpdate =
                 sourceDates.stream().map(SourceDate::date).max(Comparator.naturalOrder()).orElse(null);
 
@@ -133,7 +131,7 @@ public class WealthSnapshotService {
                 byCategory(assets),
                 byLiquidity(assets),
                 largest(assets),
-                upcomingDues(liabilities, today, rate, collator),
+                upcomingDues(liabilities, today, collator),
                 sourceDates,
                 assets,
                 liabilities);
@@ -151,14 +149,22 @@ public class WealthSnapshotService {
                 row.valuationDate());
     }
 
-    private static LiabilityLine liabilityLine(LiabilityRow row, Optional<ExchangeRate> rate) {
+    /**
+     * A liability converted at its own rate. A USD liability stored before rates were per liability,
+     * whose owner had declared no rate to copy onto it, has none, and stays unconverted rather than
+     * borrowing the settings rate: the dashboard would otherwise show a figure the user never entered
+     * for that debt.
+     */
+    private static LiabilityLine liabilityLine(LiabilityRow row) {
         return new LiabilityLine(
                 row.id(),
                 row.name(),
                 row.category(),
                 row.outstandingBalance(),
                 row.currency(),
-                inVnd(row.outstandingBalance(), row.currency(), rate),
+                row.usdToVndRate(),
+                row.rateEffectiveDate(),
+                inVnd(row.outstandingBalance(), row.currency(), ownRate(row.usdToVndRate(), row.rateEffectiveDate())),
                 row.nextPaymentDate(),
                 row.maturityDate(),
                 row.recurringPaymentAmount(),
@@ -166,9 +172,15 @@ public class WealthSnapshotService {
                 TimeConventions.inZone(row.updatedAt(), TimeConventions.DEFAULT_DISPLAY_ZONE).toLocalDate());
     }
 
+    private static Optional<ExchangeRate> ownRate(BigDecimal usdToVndRate, LocalDate effectiveDate) {
+        return usdToVndRate == null
+                ? Optional.empty()
+                : Optional.of(new ExchangeRate(Currency.USD, Currency.VND, usdToVndRate, effectiveDate));
+    }
+
     /**
-     * {@code amount} in VND, or {@code null} when it is in USD and no rate is declared, or when there is
-     * no amount at all.
+     * {@code amount} in VND, or {@code null} when it is in USD and there is no rate to convert it at, or
+     * when there is no amount at all.
      *
      * <p>A VND amount is kept exactly as stored. A USD amount goes through {@link ConversionTrace}, which
      * rounds once to whole đồng, and is then written with the catalog's two decimals — an exact step,
@@ -249,15 +261,14 @@ public class WealthSnapshotService {
         return new LargestAssets(items, excluded);
     }
 
-    private static UpcomingDues upcomingDues(
-            List<LiabilityLine> liabilities, LocalDate today, Optional<ExchangeRate> rate, Collator collator) {
+    private static UpcomingDues upcomingDues(List<LiabilityLine> liabilities, LocalDate today, Collator collator) {
         LocalDate windowEnd = today.plusDays(DUE_WINDOW_DAYS);
-        return new UpcomingDues(DUE_WINDOW_DAYS, windowEnd, dues(liabilities, today, windowEnd, rate, collator));
+        return new UpcomingDues(DUE_WINDOW_DAYS, windowEnd, dues(liabilities, today, windowEnd, collator));
     }
 
     /**
      * Every due date of the snapshot's liabilities on or before {@code until}, in the order the snapshot
-     * lists them, converted with the snapshot's rate. The snapshot's own list is this with {@code until}
+     * lists them, each converted at its liability's own rate. The snapshot's own list is this with {@code until}
      * at {@code asOfDate} + 30 days; the insights read it with a window of their own, or with no bound to
      * find the nearest due date at all.
      */
@@ -266,7 +277,6 @@ public class WealthSnapshotService {
                 snapshot.liabilities(),
                 snapshot.asOfDate(),
                 until,
-                snapshot.exchangeRate(),
                 Collator.getInstance(VIETNAMESE));
     }
 
@@ -278,15 +288,14 @@ public class WealthSnapshotService {
             List<LiabilityLine> liabilities,
             LocalDate today,
             LocalDate until,
-            Optional<ExchangeRate> rate,
             Collator collator) {
         List<Due> items = new ArrayList<>();
         for (LiabilityLine line : liabilities) {
             if (line.nextPaymentDate() != null && !line.nextPaymentDate().isAfter(until)) {
-                items.add(due(line, DueKind.PAYMENT, line.nextPaymentDate(), line.recurringPaymentAmount(), today, rate));
+                items.add(due(line, DueKind.PAYMENT, line.nextPaymentDate(), line.recurringPaymentAmount(), today));
             }
             if (line.maturityDate() != null && !line.maturityDate().isAfter(until)) {
-                items.add(due(line, DueKind.MATURITY, line.maturityDate(), line.outstandingBalance(), today, rate));
+                items.add(due(line, DueKind.MATURITY, line.maturityDate(), line.outstandingBalance(), today));
             }
         }
         items.sort(Comparator.comparing(Due::dueDate)
@@ -301,8 +310,7 @@ public class WealthSnapshotService {
             DueKind kind,
             LocalDate date,
             BigDecimal amount,
-            LocalDate today,
-            Optional<ExchangeRate> rate) {
+            LocalDate today) {
         return new Due(
                 line.id(),
                 line.name(),
@@ -312,12 +320,14 @@ public class WealthSnapshotService {
                 date.isBefore(today),
                 amount,
                 line.currency(),
-                inVnd(amount, line.currency(), rate));
+                line.usdToVndRate(),
+                inVnd(amount, line.currency(), ownRate(line.usdToVndRate(), line.rateEffectiveDate())));
     }
 
     /**
      * The date each source contributes: an asset's valuation date, the day a liability was last saved,
-     * and the rate's effective date when the rate converted at least one line. Newest first; on one day,
+     * and the settings rate's effective date when it converted at least one asset. A liability's own
+     * rate is part of that liability, so its date is not listed separately. Newest first; on one day,
      * assets before liabilities before the rate, then by Vietnamese name and id.
      */
     private static List<SourceDate> sourceDates(

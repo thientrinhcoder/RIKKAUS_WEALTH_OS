@@ -14,9 +14,10 @@ import java.util.UUID;
  * One liability, as the API describes it.
  *
  * <p>There is no owner member: every liability a caller can reach is their own. There is no converted
- * VND amount, no exchange rate, no amortisation and no "amount paid so far". A USD guarantee reports
- * {@code 10000.00} and {@code "USD"}; the client multiplies by the rate it already read from the
- * settings resource and shows the audit trail the approved design specifies.
+ * VND amount, no amortisation and no "amount paid so far". A USD guarantee reports {@code 10000.00},
+ * {@code "USD"} and its own {@code usdToVndRate} and {@code rateEffectiveDate}; the wealth snapshot
+ * converts it at that rate, and the client shows the audit trail the approved design specifies from
+ * the same two members.
  *
  * <p>{@code collateralAssetId} is an identifier the client resolves against its own copy of the asset
  * catalog. It is {@code null} when no asset was pledged, and also after the pledged asset was deleted,
@@ -33,6 +34,18 @@ public record LiabilityResponse(
         @Schema(description = "What is still owed, in its own currency.", example = "2400000000.00")
                 BigDecimal outstandingBalance,
         @Schema(description = "The currency the amounts are expressed in.", example = "VND") Currency currency,
+        @Schema(
+                        description =
+                                "VND for one USD, as the user entered it for this liability; the rate the wealth "
+                                        + "snapshot converts it at. Null for VND. Also null on a USD liability stored "
+                                        + "before rates were per liability whose owner had declared no rate; the "
+                                        + "next edit must supply one.",
+                        example = "25100.000000")
+                BigDecimal usdToVndRate,
+        @Schema(
+                        description = "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
+                        example = "2026-09-12")
+                LocalDate rateEffectiveDate,
         @Schema(description = "Nominal annual rate in percent. Null when not recorded.", example = "8.5000")
                 BigDecimal interestRate,
         @Schema(description = "When the liability began. Null when not recorded.", example = "2024-03-15")
@@ -63,6 +76,8 @@ public record LiabilityResponse(
                 liability.getCategory(),
                 liability.getOutstandingBalance(),
                 liability.getCurrency(),
+                liability.getUsdToVndRate(),
+                liability.getRateEffectiveDate(),
                 liability.getInterestRate(),
                 liability.getStartDate(),
                 liability.getMaturityDate(),

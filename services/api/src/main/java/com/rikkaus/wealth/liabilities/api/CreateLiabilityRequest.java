@@ -14,7 +14,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * A new liability: the four required fields and the nine optional ones.
+ * A new liability: the four required fields, the rate a USD liability needs, and the nine optional ones.
  *
  * <p>There is no owner field, for the reason every owned resource gives: the liability belongs to
  * whoever the access token authenticates, and an ArchUnit rule fails the build on a controller that
@@ -25,9 +25,10 @@ import java.util.UUID;
  * 4)}, so a value with too many digits is a {@code validation-failed} naming the field rather than a
  * 500 from PostgreSQL.
  *
- * <p>Three rules are not here because they relate two fields or need the database: maturity not
- * before start, next payment inside the term, the recurring amount and frequency as a pair, and the
- * collateral belonging to the viewer. {@code LiabilityService} applies them and reports them in the
+ * <p>Some rules are not here because they relate two fields, need today or need the database:
+ * maturity not before start, next payment inside the term, the recurring amount and frequency as a
+ * pair, the rate and its date required for USD and refused for VND, the rate date not in the future,
+ * and the collateral belonging to the viewer. {@code LiabilityService} applies them and reports them in the
  * same {@code errors} shape.
  *
  * <p>An unrecognised {@code category}, {@code currency} or {@code recurringPaymentFrequency} is a
@@ -51,22 +52,38 @@ public record CreateLiabilityRequest(
                 LiabilityCategory category,
         @Schema(
                         description =
-                                "What is still owed, in this liability's currency, as the user states it. Zero "
-                                        + "is allowed, negative is not.",
+                                "What is still owed, in this liability's currency, as the user states it. Must "
+                                        + "be greater than zero.",
                         example = "2400000000.00",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
-                @DecimalMin(value = "0", message = "must not be negative")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
                 @Digits(integer = 17, fraction = 2, message = "must have at most 17 integer digits and 2 decimals")
                 BigDecimal outstandingBalance,
         @Schema(
                         description =
-                                "The currency the balance and the recurring payment are expressed in. No "
-                                        + "conversion happens here; the client holds the declared rate.",
+                                "The currency the balance and the recurring payment are expressed in. A USD "
+                                        + "liability also carries usdToVndRate and rateEffectiveDate.",
                         example = "VND",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
                 Currency currency,
+        @Schema(
+                        description =
+                                "VND for one USD, as the user enters it for this liability; the wealth snapshot "
+                                        + "converts the balance at this rate. Required when currency is USD, refused "
+                                        + "when it is VND, and always together with rateEffectiveDate.",
+                        example = "25100.000000")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
+                @Digits(integer = 13, fraction = 6, message = "must have at most 13 integer digits and 6 decimals")
+                BigDecimal usdToVndRate,
+        @Schema(
+                        description =
+                                "The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must "
+                                        + "not be in the future. Required when currency is USD, refused when it is "
+                                        + "VND, and always together with usdToVndRate.",
+                        example = "2026-09-12")
+                LocalDate rateEffectiveDate,
         @Schema(
                         description =
                                 "Nominal annual interest rate in percent, as the user states it: 8.5 means "

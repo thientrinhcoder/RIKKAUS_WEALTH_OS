@@ -12,6 +12,13 @@ số case ở đây là số case ở đó, và **số kỳ vọng của từng 
 Công thức, quy tắc partial và quy đổi đang được kiểm chứng ở mục "Wealth snapshot" của
 [`api-contract-conventions.md`](./api-contract-conventions.md).
 
+**Từ 29/11/2026, mỗi công nợ USD có tỷ giá riêng.** Snapshot quy đổi tài sản USD theo tỷ giá trong
+settings, còn công nợ USD theo `usdToVndRate` của chính nó (`5.000 USD × 25.300 = 126.500.000 ₫`, tỷ
+giá ngày 20/11/2026), không bao giờ theo tỷ giá settings. Fixture C dưới đây cố ý cho khoản vay tỷ giá
+25.300 khác với 25.100 mà C khai sau, để S11 và S14 phân biệt được hai tỷ giá. Bằng chứng chạy thật
+của thay đổi này ở
+[`plans/reports/manual-verification-261129-1609-liability-usd-rate.md`](../plans/reports/manual-verification-261129-1609-liability-usd-rate.md).
+
 ## Chuẩn bị
 
 Mọi lệnh chạy từ thư mục gốc repo, có Docker daemon, `curl`, `jq` 1.7 trở lên, `python3` 3.9 trở lên
@@ -129,10 +136,11 @@ L2=$(liab "$A" '{"name":"Thẻ tín dụng An Tín","category":"CREDIT_CARD_BALA
 # B: ownership.
 B1=$(asset "$B" "Sổ tiết kiệm Agribank" TERM_DEPOSIT 300000000 VND 2026-11-01 MEDIUM)
 
-# C: USD without a declared rate (declared later by case S14).
+# C: a USD asset without a settings rate (declared later by case S14), and a USD loan entered at its
+# own rate of 25.300 ₫, deliberately different from the 25.100 ₫ C declares later.
 C1=$(asset "$C" "Tiền mặt dự phòng" CASH 148000000 VND 2026-11-15 HIGH)
 C2=$(asset "$C" "Tài khoản USD" BANK_ACCOUNT 20000 USD 2026-11-15 HIGH)
-CL1=$(liab "$C" '{"name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","outstandingBalance":"5000","currency":"USD"}')
+CL1=$(liab "$C" '{"name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","outstandingBalance":"5000","currency":"USD","usdToVndRate":"25300","rateEffectiveDate":"2026-11-20"}')
 
 # Z: total assets of zero.
 Z1=$(asset "$Z" "Xe máy Honda SH đã bán" VEHICLE_OR_VALUABLE_ASSET 0 VND 2026-11-10 LOW)
@@ -191,10 +199,13 @@ def nullsLastDesc: (map(select(. != null))) as $v | $v == ($v | sort | reverse) 
 | $r.liabilities as $ls
 | ($r.exchangeRate.usdToVndRate // null) as $rate
 | $r.upcomingLiabilityDues as $due
-| def conv($v; $cur): if $v == null then null elif $cur == "VND" then $v elif $rate == null then null else ($v * $rate | round) end;
+| def convAt($v; $cur; $at): if $v == null then null elif $cur == "VND" then $v elif $at == null then null else ($v * $at | round) end;
+| def conv($v; $cur): convAt($v; $cur; $rate);
 {
   asset_lines_converted: ($as | all(.valueVnd == conv(.value; .currency))),
-  liability_lines_converted: ($ls | all(.outstandingBalanceVnd == conv(.outstandingBalance; .currency))),
+  liability_lines_converted_at_their_own_rate: ($ls | all(.outstandingBalanceVnd == convAt(.outstandingBalance; .currency; .usdToVndRate))),
+  liability_rate_only_on_usd: ($ls | all(if .currency == "VND" then .usdToVndRate == null and .rateEffectiveDate == null
+      else (.usdToVndRate == null) == (.rateEffectiveDate == null) end)),
   total_assets_eq_lines: aggOk($r.kpis.totalAssets; $as; .valueVnd),
   total_liabilities_eq_lines: aggOk($r.kpis.totalLiabilities; $ls; .outstandingBalanceVnd),
   liquid_assets_eq_high_lines: aggOk($r.kpis.liquidAssets; ($as | map(select(.liquidity == "HIGH"))); .valueVnd),
@@ -223,7 +234,7 @@ def nullsLastDesc: (map(select(. != null))) as $v | $v == ($v | sort | reverse) 
         and (if $d.dueKind == "PAYMENT" then $d.dueDate == $l.nextPaymentDate and $d.amount == $l.recurringPaymentAmount
              else $d.dueKind == "MATURITY" and $d.dueDate == $l.maturityDate and $d.amount == $l.outstandingBalance end)
         and $d.dueDate <= $due.windowEnd and $d.overdue == ($d.dueDate < $r.asOfDate)
-        and $d.amountVnd == conv($d.amount; $d.currency))),
+        and $d.amountVnd == convAt($d.amount; $d.currency; $l.usdToVndRate))),
   every_date_in_window_has_a_due: (($due.items | length)
       == ([$ls[] | select(.nextPaymentDate != null and .nextPaymentDate <= $due.windowEnd)] | length)
        + ([$ls[] | select(.maturityDate != null and .maturityDate <= $due.windowEnd)] | length)),
@@ -233,8 +244,8 @@ def nullsLastDesc: (map(select(. != null))) as $v | $v == ($v | sort | reverse) 
       == ($as | map([.id, .name, .valuationDate]) | sort)),
   source_dates_one_per_liability: (($r.sourceDates | map(select(.sourceType == "LIABILITY") | [.sourceId, .name, .date]) | sort)
       == ($ls | map([.id, .name, .updatedOn]) | sort)),
-  source_dates_rate_iff_a_usd_line_converted: (($r.sourceDates | map(select(.sourceType == "EXCHANGE_RATE"))) as $x
-      | (($as | any(.currency == "USD" and .valueVnd != null)) or ($ls | any(.currency == "USD" and .outstandingBalanceVnd != null))) as $used
+  source_dates_rate_iff_a_usd_asset_converted: (($r.sourceDates | map(select(.sourceType == "EXCHANGE_RATE"))) as $x
+      | ($as | any(.currency == "USD" and .valueVnd != null)) as $used
       | if $used then $x == [{sourceType: "EXCHANGE_RATE", sourceId: null, name: null, date: $r.exchangeRate.effectiveDate}] else $x == [] end),
   source_dates_newest_first: ($r.sourceDates | map(.date) | . == (sort | reverse)),
   complete_iff_every_line_converted: ($r.complete == (($as | all(.valueVnd != null)) and ($ls | all(.outstandingBalanceVnd != null))))
@@ -326,25 +337,27 @@ ck S11 "status 200" "$S/bodies/S11.status" '. == 200'
 ck S11 "partial aggregates" "$S/bodies/S11.json" "
   .complete == false and .exchangeRate == null
   and .kpis.totalAssets == {amountVnd: null, knownAmountVnd: 148000000, recordCount: 2, excludedRecordCount: 1}
-  and .kpis.totalLiabilities == {amountVnd: null, knownAmountVnd: 0, recordCount: 1, excludedRecordCount: 1}
+  and .kpis.totalLiabilities == {amountVnd: 126500000, knownAmountVnd: 126500000, recordCount: 1, excludedRecordCount: 0}
   and .kpis.netWorth == null and .kpis.debtToAssetRatio == null
   and .kpis.liquidAssets == {amountVnd: null, knownAmountVnd: 148000000, recordCount: 2, excludedRecordCount: 1}
   and [.assetsByCategory[] | [.category, .amountVnd, .knownAmountVnd, .recordCount, .excludedRecordCount]] == [[\"CASH\",148000000,148000000,1,0],[\"BANK_ACCOUNT\",null,0,1,1]]
   and [.assetsByLiquidity[] | [.liquidity, .amountVnd, .knownAmountVnd, .recordCount, .excludedRecordCount]] == [[\"HIGH\",null,148000000,2,1]]
   and [.largestAssets.items[] | .assetId] == [\"$C1\"] and .largestAssets.excludedRecordCount == 1
   and (.assets[] | select(.id == \"$C2\") | .value == 20000 and .currency == \"USD\" and .valueVnd == null)
-  and (.liabilities[0] | .id == \"$CL1\" and .outstandingBalance == 5000 and .outstandingBalanceVnd == null)"
+  and (.liabilities[0] | .id == \"$CL1\" and .outstandingBalance == 5000 and .usdToVndRate == 25300
+       and .rateEffectiveDate == \"2026-11-20\" and .outstandingBalanceVnd == 126500000)"
 ck S12 "no zero stands in for unavailable; no rate source" "$S/bodies/S11.json" '
-  [.kpis.totalAssets.amountVnd, .kpis.totalLiabilities.amountVnd, .kpis.liquidAssets.amountVnd,
-   (.assetsByCategory[] | select(.category == "BANK_ACCOUNT") | .amountVnd), .kpis.netWorth, .kpis.debtToAssetRatio] == [null,null,null,null,null,null]
+  [.kpis.totalAssets.amountVnd, .kpis.liquidAssets.amountVnd,
+   (.assetsByCategory[] | select(.category == "BANK_ACCOUNT") | .amountVnd), .kpis.netWorth, .kpis.debtToAssetRatio] == [null,null,null,null,null]
   and ([.sourceDates[] | select(.sourceType == "EXCHANGE_RATE")] | length) == 0'
 recon S13 S11
 api "$C" PUT /settings/exchange-rate '{"usdToVndRate":"25100.000000","effectiveDate":"2026-11-20"}' > "$S/bodies/S14-put.json"
 snap S14 "$C"
 ck S14 "after declaring the rate" "$S/bodies/S14.json" "
   .complete == true and .exchangeRate == {usdToVndRate: 25100, effectiveDate: \"2026-11-20\"}
-  and .kpis.totalAssets.amountVnd == 650000000 and .kpis.totalLiabilities.amountVnd == 125500000
-  and .kpis.netWorth == 524500000 and .kpis.debtToAssetRatio == 0.193077 and .kpis.liquidAssets.amountVnd == 650000000
+  and .kpis.totalAssets.amountVnd == 650000000 and .kpis.totalLiabilities.amountVnd == 126500000
+  and .kpis.netWorth == 523500000 and .kpis.debtToAssetRatio == 0.194615 and .kpis.liquidAssets.amountVnd == 650000000
+  and (.liabilities[0] | .usdToVndRate == 25300 and .outstandingBalanceVnd == 126500000)
   and [.assetsByCategory[] | [.category, .amountVnd]] == [[\"BANK_ACCOUNT\",502000000],[\"CASH\",148000000]]
   and ([.sourceDates[] | select(.sourceType == \"EXCHANGE_RATE\") | .date] == [\"2026-11-20\"])"
 recon S15 S14

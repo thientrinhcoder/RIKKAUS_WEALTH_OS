@@ -57,6 +57,12 @@ public class Liability implements UserOwned {
     @Column(nullable = false)
     private Currency currency;
 
+    @Column(name = "usd_to_vnd_rate", precision = 19, scale = 6)
+    private BigDecimal usdToVndRate;
+
+    @Column(name = "rate_effective_date")
+    private LocalDate rateEffectiveDate;
+
     @Column(name = "interest_rate", precision = 7, scale = 4)
     private BigDecimal interestRate;
 
@@ -120,6 +126,8 @@ public class Liability implements UserOwned {
         this.name = details.name();
         this.outstandingBalance = atColumnScale(details.outstandingBalance(), 2);
         this.currency = details.currency();
+        this.usdToVndRate = atColumnScale(details.usdToVndRate(), 6);
+        this.rateEffectiveDate = details.rateEffectiveDate();
         this.interestRate = atColumnScale(details.terms().interestRate(), 4);
         this.startDate = details.terms().startDate();
         this.maturityDate = details.terms().maturityDate();
@@ -170,6 +178,14 @@ public class Liability implements UserOwned {
 
     public Currency getCurrency() {
         return currency;
+    }
+
+    public BigDecimal getUsdToVndRate() {
+        return usdToVndRate;
+    }
+
+    public LocalDate getRateEffectiveDate() {
+        return rateEffectiveDate;
     }
 
     public BigDecimal getInterestRate() {

@@ -38,12 +38,13 @@ class WealthSnapshotController {
     @Operation(
             summary = "Summarise the signed-in user's assets, liabilities and net worth",
             description =
-                    "Every amount is in VND. A USD asset or liability is converted with the rate the user has"
-                            + " declared, one line at a time, rounded half-up to whole dong; the rate and its"
-                            + " effective date are returned in exchangeRate. totalAssets sums every asset's latest"
+                    "Every amount is in VND. A USD asset is converted with the rate the user has declared in"
+                            + " settings, returned with its effective date in exchangeRate; a USD liability is"
+                            + " converted at its own usdToVndRate, returned on its liabilities row. Each line is"
+                            + " converted on its own, rounded half-up to whole dong. totalAssets sums every asset's latest"
                             + " value, totalLiabilities every outstanding balance, netWorth is their difference,"
                             + " debtToAssetRatio is liabilities over assets as a six-decimal fraction, liquidAssets"
-                            + " sums the assets marked HIGH. Without a declared rate a USD line keeps its original"
+                            + " sums the assets marked HIGH. Without a rate a USD line keeps its original"
                             + " amount and its VND figure is null; every total containing it has a null amountVnd,"
                             + " the sum of what is known in knownAmountVnd and the count left out in"
                             + " excludedRecordCount; netWorth and debtToAssetRatio are null and complete is false."
@@ -64,7 +65,7 @@ class WealthSnapshotController {
                             schema = @Schema(implementation = WealthSnapshotResponse.class),
                             examples = {
                                 @ExampleObject(
-                                        name = "a USD account and a USD loan after declaring 1 USD = 25,100 VND",
+                                        name = "a USD account at the settings rate and a USD loan at its own rate, both 1 USD = 25,100 VND",
                                         value =
                                                 """
                                                 {
@@ -107,12 +108,12 @@ class WealthSnapshotController {
                                                     { "id": "e3c17a9d-0f52-4b68-a4d1-9b6e2c8f5a03", "name": "Tiền mặt dự phòng", "category": "CASH", "liquidity": "HIGH", "value": 148000000.00, "currency": "VND", "valueVnd": 148000000.00, "valuationDate": "2026-11-15" }
                                                   ],
                                                   "liabilities": [
-                                                    { "id": "71d5b0e8-3c29-4a6f-8e17-2f9c4d6b1a85", "name": "Khoản vay USD từ người thân", "category": "PERSONAL_LOAN", "outstandingBalance": 5000.00, "currency": "USD", "outstandingBalanceVnd": 125500000.00, "nextPaymentDate": null, "maturityDate": null, "recurringPaymentAmount": null, "recurringPaymentFrequency": null, "updatedOn": "2026-11-22" }
+                                                    { "id": "71d5b0e8-3c29-4a6f-8e17-2f9c4d6b1a85", "name": "Khoản vay USD từ người thân", "category": "PERSONAL_LOAN", "outstandingBalance": 5000.00, "currency": "USD", "usdToVndRate": 25100.000000, "rateEffectiveDate": "2026-11-20", "outstandingBalanceVnd": 125500000.00, "nextPaymentDate": null, "maturityDate": null, "recurringPaymentAmount": null, "recurringPaymentFrequency": null, "updatedOn": "2026-11-22" }
                                                   ]
                                                 }
                                                 """),
                                 @ExampleObject(
-                                        name = "the same records before any rate is declared",
+                                        name = "the same records before a settings rate is declared; the loan still converts at its own rate",
                                         value =
                                                 """
                                                 {
@@ -123,7 +124,7 @@ class WealthSnapshotController {
                                                   "complete": false,
                                                   "kpis": {
                                                     "totalAssets": { "amountVnd": null, "knownAmountVnd": 148000000.00, "recordCount": 2, "excludedRecordCount": 1 },
-                                                    "totalLiabilities": { "amountVnd": null, "knownAmountVnd": 0.00, "recordCount": 1, "excludedRecordCount": 1 },
+                                                    "totalLiabilities": { "amountVnd": 125500000.00, "knownAmountVnd": 125500000.00, "recordCount": 1, "excludedRecordCount": 0 },
                                                     "netWorth": null,
                                                     "debtToAssetRatio": null,
                                                     "liquidAssets": { "amountVnd": null, "knownAmountVnd": 148000000.00, "recordCount": 2, "excludedRecordCount": 1 },
@@ -153,7 +154,7 @@ class WealthSnapshotController {
                                                     { "id": "4b8d2e61-7a03-4f59-8c1e-d6a9b3f0e742", "name": "Tài khoản USD", "category": "BANK_ACCOUNT", "liquidity": "HIGH", "value": 20000.00, "currency": "USD", "valueVnd": null, "valuationDate": "2026-11-15" }
                                                   ],
                                                   "liabilities": [
-                                                    { "id": "71d5b0e8-3c29-4a6f-8e17-2f9c4d6b1a85", "name": "Khoản vay USD từ người thân", "category": "PERSONAL_LOAN", "outstandingBalance": 5000.00, "currency": "USD", "outstandingBalanceVnd": null, "nextPaymentDate": null, "maturityDate": null, "recurringPaymentAmount": null, "recurringPaymentFrequency": null, "updatedOn": "2026-11-22" }
+                                                    { "id": "71d5b0e8-3c29-4a6f-8e17-2f9c4d6b1a85", "name": "Khoản vay USD từ người thân", "category": "PERSONAL_LOAN", "outstandingBalance": 5000.00, "currency": "USD", "usdToVndRate": 25100.000000, "rateEffectiveDate": "2026-11-20", "outstandingBalanceVnd": 125500000.00, "nextPaymentDate": null, "maturityDate": null, "recurringPaymentAmount": null, "recurringPaymentFrequency": null, "updatedOn": "2026-11-22" }
                                                   ]
                                                 }
                                                 """),

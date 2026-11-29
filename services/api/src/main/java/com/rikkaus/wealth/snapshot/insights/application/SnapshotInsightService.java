@@ -235,20 +235,16 @@ public class SnapshotInsightService {
     }
 
     /**
-     * The age of the declared rate's effective date; the evidence is the rate and every USD record it
-     * converts. Without a rate the evidence is the USD records waiting for one.
+     * The age of the settings rate's effective date; the evidence is the rate and every USD asset it
+     * converts. Without a rate the evidence is the USD assets waiting for one. USD liabilities are not
+     * evidence here: each is converted at the rate the user entered on it, not this one.
      */
     private Insight staleExchangeRate(WealthSnapshot snapshot) {
         Threshold threshold = new Threshold(
                 Comparison.GREATER_THAN, BigDecimal.valueOf(thresholds.maxExchangeRateAgeDays()), Unit.DAYS);
-        List<Evidence> usdRecords = Stream.concat(
-                        assetEvidence(snapshot, snapshot.assets().stream()
-                                        .filter(line -> line.currency() == Currency.USD))
-                                .stream(),
-                        liabilityEvidence(snapshot, snapshot.liabilities().stream()
-                                        .filter(line -> line.currency() == Currency.USD))
-                                .stream())
-                .toList();
+        // Only USD assets are converted at the settings rate; a USD liability carries its own rate.
+        List<Evidence> usdRecords = assetEvidence(snapshot, snapshot.assets().stream()
+                .filter(line -> line.currency() == Currency.USD));
         if (snapshot.exchangeRate().isEmpty()) {
             return unavailable(
                     RuleId.STALE_EXCHANGE_RATE, threshold, UnavailableReason.MISSING_EXCHANGE_RATE, usdRecords);
@@ -351,7 +347,7 @@ public class SnapshotInsightService {
                         line.outstandingBalance(),
                         line.currency(),
                         line.outstandingBalanceVnd(),
-                        null))
+                        line.usdToVndRate()))
                 .toList();
     }
 
@@ -370,7 +366,7 @@ public class SnapshotInsightService {
                 due.amount(),
                 due.currency(),
                 due.amountVnd(),
-                null);
+                due.usdToVndRate());
     }
 
     private static BigDecimal share(BigDecimal part, BigDecimal total) {

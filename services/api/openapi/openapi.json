@@ -429,7 +429,7 @@
             }
           },
           "400" : {
-            "description" : "A required field is missing, an amount is negative or too precise, a recurring payment is not positive or is half-stated, a date is inconsistent, or the collateral is not an asset the signed-in user owns",
+            "description" : "A required field is missing, the balance is not greater than zero, an amount is too precise, a recurring payment is not positive or is half-stated, a USD liability lacks its rate or a VND one carries a rate, a date is inconsistent or the rate date is in the future, or the collateral is not an asset the signed-in user owns",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1336,7 +1336,7 @@
       "get" : {
         "tags" : [ "liability-controller" ],
         "summary" : "List the signed-in user's liabilities",
-        "description" : "Returns every liability the viewer owns, soonest next payment first, those with no next payment date after them, and then by name. An empty catalog is an empty array and a 200, not a 404. Amounts are reported in each liability's own currency; converting a USD balance to VND is the client's, using the rate from GET /api/v1/settings/exchange-rate. The optional q, category, currency and sort parameters narrow and reorder the catalog; without them the response is the whole catalog in the default order.",
+        "description" : "Returns every liability the viewer owns, soonest next payment first, those with no next payment date after them, and then by name. An empty catalog is an empty array and a 200, not a 404. Amounts are reported in each liability's own currency; a USD liability carries its own usdToVndRate and rateEffectiveDate, the rate the wealth snapshot converts it at. The optional q, category, currency and sort parameters narrow and reorder the catalog; without them the response is the whole catalog in the default order.",
         "operationId" : "list",
         "parameters" : [ {
           "name" : "q",
@@ -1410,6 +1410,8 @@
                       "category" : "CREDIT_CARD_BALANCE",
                       "outstandingBalance" : 3.85E7,
                       "currency" : "VND",
+                      "usdToVndRate" : null,
+                      "rateEffectiveDate" : null,
                       "interestRate" : null,
                       "startDate" : null,
                       "maturityDate" : null,
@@ -1426,6 +1428,8 @@
                       "category" : "BANK_LOAN",
                       "outstandingBalance" : 2.4E9,
                       "currency" : "VND",
+                      "usdToVndRate" : null,
+                      "rateEffectiveDate" : null,
                       "interestRate" : 8.5,
                       "startDate" : "2024-03-15",
                       "maturityDate" : "2044-03-15",
@@ -1540,7 +1544,7 @@
             }
           },
           "400" : {
-            "description" : "A required field is missing, an amount is negative or too precise, a recurring payment is not positive or is half-stated, a date is inconsistent, or the collateral is not an asset the signed-in user owns. An unrecognised category, currency or frequency is a malformed-request instead, because the body cannot be parsed.",
+            "description" : "A required field is missing, the balance is not greater than zero, an amount is too precise, a recurring payment is not positive or is half-stated, a USD liability lacks its rate or a VND one carries a rate, a date is inconsistent or the rate date is in the future, or the collateral is not an asset the signed-in user owns. An unrecognised category, currency or frequency is a malformed-request instead, because the body cannot be parsed.",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3662,7 +3666,7 @@
       "get" : {
         "tags" : [ "wealth-snapshot-controller" ],
         "summary" : "Summarise the signed-in user's assets, liabilities and net worth",
-        "description" : "Every amount is in VND. A USD asset or liability is converted with the rate the user has declared, one line at a time, rounded half-up to whole dong; the rate and its effective date are returned in exchangeRate. totalAssets sums every asset's latest value, totalLiabilities every outstanding balance, netWorth is their difference, debtToAssetRatio is liabilities over assets as a six-decimal fraction, liquidAssets sums the assets marked HIGH. Without a declared rate a USD line keeps its original amount and its VND figure is null; every total containing it has a null amountVnd, the sum of what is known in knownAmountVnd and the count left out in excludedRecordCount; netWorth and debtToAssetRatio are null and complete is false. Nothing unavailable is ever reported as zero. debtToAssetRatio is also null when total assets are zero. assetsByCategory and assetsByLiquidity group the asset lines; largestAssets is the first five converted asset lines. upcomingLiabilityDues lists every next payment and maturity date on or before asOfDate + 30 days, past ones marked overdue. lastDataUpdate is the newest of sourceDates. Every total equals the sum of the lines returned. A user with no record gets the same structure with zeros and empty arrays. Nothing is stored.",
+        "description" : "Every amount is in VND. A USD asset is converted with the rate the user has declared in settings, returned with its effective date in exchangeRate; a USD liability is converted at its own usdToVndRate, returned on its liabilities row. Each line is converted on its own, rounded half-up to whole dong. totalAssets sums every asset's latest value, totalLiabilities every outstanding balance, netWorth is their difference, debtToAssetRatio is liabilities over assets as a six-decimal fraction, liquidAssets sums the assets marked HIGH. Without a rate a USD line keeps its original amount and its VND figure is null; every total containing it has a null amountVnd, the sum of what is known in knownAmountVnd and the count left out in excludedRecordCount; netWorth and debtToAssetRatio are null and complete is false. Nothing unavailable is ever reported as zero. debtToAssetRatio is also null when total assets are zero. assetsByCategory and assetsByLiquidity group the asset lines; largestAssets is the first five converted asset lines. upcomingLiabilityDues lists every next payment and maturity date on or before asOfDate + 30 days, past ones marked overdue. lastDataUpdate is the newest of sourceDates. Every total equals the sum of the lines returned. A user with no record gets the same structure with zeros and empty arrays. Nothing is stored.",
         "operationId" : "snapshot",
         "responses" : {
           "200" : {
@@ -3673,8 +3677,8 @@
                   "$ref" : "#/components/schemas/WealthSnapshotResponse"
                 },
                 "examples" : {
-                  "a USD account and a USD loan after declaring 1 USD = 25,100 VND" : {
-                    "description" : "a USD account and a USD loan after declaring 1 USD = 25,100 VND",
+                  "a USD account at the settings rate and a USD loan at its own rate, both 1 USD = 25,100 VND" : {
+                    "description" : "a USD account at the settings rate and a USD loan at its own rate, both 1 USD = 25,100 VND",
                     "value" : {
                       "asOfDate" : "2026-11-22",
                       "timeZone" : "Asia/Ho_Chi_Minh",
@@ -3796,6 +3800,8 @@
                         "category" : "PERSONAL_LOAN",
                         "outstandingBalance" : 5000.0,
                         "currency" : "USD",
+                        "usdToVndRate" : 25100.0,
+                        "rateEffectiveDate" : "2026-11-20",
                         "outstandingBalanceVnd" : 1.255E8,
                         "nextPaymentDate" : null,
                         "maturityDate" : null,
@@ -3805,8 +3811,8 @@
                       } ]
                     }
                   },
-                  "the same records before any rate is declared" : {
-                    "description" : "the same records before any rate is declared",
+                  "the same records before a settings rate is declared; the loan still converts at its own rate" : {
+                    "description" : "the same records before a settings rate is declared; the loan still converts at its own rate",
                     "value" : {
                       "asOfDate" : "2026-11-22",
                       "timeZone" : "Asia/Ho_Chi_Minh",
@@ -3821,10 +3827,10 @@
                           "excludedRecordCount" : 1
                         },
                         "totalLiabilities" : {
-                          "amountVnd" : null,
-                          "knownAmountVnd" : 0.0,
+                          "amountVnd" : 1.255E8,
+                          "knownAmountVnd" : 1.255E8,
                           "recordCount" : 1,
-                          "excludedRecordCount" : 1
+                          "excludedRecordCount" : 0
                         },
                         "netWorth" : null,
                         "debtToAssetRatio" : null,
@@ -3913,7 +3919,9 @@
                         "category" : "PERSONAL_LOAN",
                         "outstandingBalance" : 5000.0,
                         "currency" : "USD",
-                        "outstandingBalanceVnd" : null,
+                        "usdToVndRate" : 25100.0,
+                        "rateEffectiveDate" : "2026-11-20",
+                        "outstandingBalanceVnd" : 1.255E8,
                         "nextPaymentDate" : null,
                         "maturityDate" : null,
                         "recurringPaymentAmount" : null,
@@ -4269,8 +4277,8 @@
                       } ]
                     }
                   },
-                  "a USD account and a USD loan before any rate is declared" : {
-                    "description" : "a USD account and a USD loan before any rate is declared",
+                  "a USD account before a settings rate is declared, and a USD loan at its own rate" : {
+                    "description" : "a USD account before a settings rate is declared, and a USD loan at its own rate",
                     "value" : {
                       "asOfDate" : "2026-11-24",
                       "timeZone" : "Asia/Ho_Chi_Minh",
@@ -4333,21 +4341,6 @@
                           "currency" : "USD",
                           "amountVnd" : null,
                           "usdToVndRate" : null
-                        }, {
-                          "sourceType" : "LIABILITY",
-                          "sourceId" : "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                          "name" : "Khoản vay USD từ người thân",
-                          "category" : "PERSONAL_LOAN",
-                          "liquidity" : null,
-                          "dateKind" : "UPDATED_ON",
-                          "date" : "2026-11-24",
-                          "ageDays" : 0,
-                          "daysUntilDue" : null,
-                          "overdue" : null,
-                          "amount" : 5000.0,
-                          "currency" : "USD",
-                          "amountVnd" : null,
-                          "usdToVndRate" : null
                         } ],
                         "unavailableReason" : "MISSING_EXCHANGE_RATE"
                       }, {
@@ -4405,8 +4398,8 @@
                           "overdue" : false,
                           "amount" : 5000.0,
                           "currency" : "USD",
-                          "amountVnd" : null,
-                          "usdToVndRate" : null
+                          "amountVnd" : 1.255E8,
+                          "usdToVndRate" : 25100.0
                         } ],
                         "unavailableReason" : null
                       }, {
@@ -4463,21 +4456,6 @@
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
-                          "currency" : "USD",
-                          "amountVnd" : null,
-                          "usdToVndRate" : null
-                        }, {
-                          "sourceType" : "LIABILITY",
-                          "sourceId" : "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                          "name" : "Khoản vay USD từ người thân",
-                          "category" : "PERSONAL_LOAN",
-                          "liquidity" : null,
-                          "dateKind" : "UPDATED_ON",
-                          "date" : "2026-11-24",
-                          "ageDays" : 0,
-                          "daysUntilDue" : null,
-                          "overdue" : null,
-                          "amount" : 5000.0,
                           "currency" : "USD",
                           "amountVnd" : null,
                           "usdToVndRate" : null
@@ -11026,15 +11004,27 @@
           },
           "outstandingBalance" : {
             "type" : "number",
-            "description" : "What is still owed, as the user now states it. Zero is allowed, negative is not.",
+            "description" : "What is still owed, as the user now states it. Must be greater than zero.",
             "example" : 2.3765E9,
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "currency" : {
             "type" : "string",
             "description" : "The currency the balance and the recurring payment are expressed in.",
             "enum" : [ "VND", "USD" ],
             "example" : "VND"
+          },
+          "usdToVndRate" : {
+            "type" : "number",
+            "description" : "VND for one USD, as the user enters it for this liability; the wealth snapshot converts the balance at this rate. Required when currency is USD, refused when it is VND, and always together with rateEffectiveDate.",
+            "example" : 25100.0,
+            "exclusiveMinimum" : 0
+          },
+          "rateEffectiveDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must not be in the future. Required when currency is USD, refused when it is VND, and always together with usdToVndRate.",
+            "example" : "2026-09-12"
           },
           "interestRate" : {
             "type" : "number",
@@ -11119,6 +11109,17 @@
             "description" : "The currency the amounts are expressed in.",
             "enum" : [ "VND", "USD" ],
             "example" : "VND"
+          },
+          "usdToVndRate" : {
+            "type" : "number",
+            "description" : "VND for one USD, as the user entered it for this liability; the rate the wealth snapshot converts it at. Null for VND. Also null on a USD liability stored before rates were per liability whose owner had declared no rate; the next edit must supply one.",
+            "example" : 25100.0
+          },
+          "rateEffectiveDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
+            "example" : "2026-09-12"
           },
           "interestRate" : {
             "type" : "number",
@@ -11660,15 +11661,27 @@
           },
           "outstandingBalance" : {
             "type" : "number",
-            "description" : "What is still owed, in this liability's currency, as the user states it. Zero is allowed, negative is not.",
+            "description" : "What is still owed, in this liability's currency, as the user states it. Must be greater than zero.",
             "example" : 2.4E9,
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "currency" : {
             "type" : "string",
-            "description" : "The currency the balance and the recurring payment are expressed in. No conversion happens here; the client holds the declared rate.",
+            "description" : "The currency the balance and the recurring payment are expressed in. A USD liability also carries usdToVndRate and rateEffectiveDate.",
             "enum" : [ "VND", "USD" ],
             "example" : "VND"
+          },
+          "usdToVndRate" : {
+            "type" : "number",
+            "description" : "VND for one USD, as the user enters it for this liability; the wealth snapshot converts the balance at this rate. Required when currency is USD, refused when it is VND, and always together with rateEffectiveDate.",
+            "example" : 25100.0,
+            "exclusiveMinimum" : 0
+          },
+          "rateEffectiveDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must not be in the future. Required when currency is USD, refused when it is VND, and always together with usdToVndRate.",
+            "example" : "2026-09-12"
           },
           "interestRate" : {
             "type" : "number",
@@ -12311,14 +12324,14 @@
           },
           "amountVnd" : {
             "type" : "number",
-            "description" : "amount in VND; null when amount is null or it is USD without a declared rate.",
+            "description" : "amount in VND at the liability's own rate; null when amount is null or it is USD and the liability has no rate.",
             "example" : 1.875E7
           }
         }
       },
       "WealthSnapshotExchangeRate" : {
         "type" : "object",
-        "description" : "The declared rate, as used for every conversion in this snapshot.",
+        "description" : "The settings rate, as used for every USD asset in this snapshot.",
         "properties" : {
           "usdToVndRate" : {
             "type" : "number",
@@ -12414,9 +12427,20 @@
             "enum" : [ "VND", "USD" ],
             "example" : "VND"
           },
+          "usdToVndRate" : {
+            "type" : "number",
+            "description" : "VND for one USD, the liability's own rate that outstandingBalanceVnd is converted at. Null for VND, and on a USD liability that has no rate yet.",
+            "example" : 25100.0
+          },
+          "rateEffectiveDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
+            "example" : "2026-09-12"
+          },
           "outstandingBalanceVnd" : {
             "type" : "number",
-            "description" : "outstandingBalance in VND; null when USD and no rate is declared.",
+            "description" : "outstandingBalance in VND at the liability's own usdToVndRate; null when USD and the liability has no rate.",
             "example" : 1.5E9
           },
           "nextPaymentDate" : {
@@ -12532,11 +12556,11 @@
           },
           "exchangeRate" : {
             "$ref" : "#/components/schemas/WealthSnapshotExchangeRate",
-            "description" : "The declared USD/VND rate every USD line is converted with; null when none is declared."
+            "description" : "The USD/VND rate declared in settings, which every USD asset is converted with; null when none is declared. USD liabilities are converted at their own usdToVndRate instead."
           },
           "complete" : {
             "type" : "boolean",
-            "description" : "False when at least one USD asset or liability could not be converted because no rate is declared. The affected totals are then null.",
+            "description" : "False when at least one USD asset could not be converted because no settings rate is declared, or a USD liability has no rate of its own. The affected totals are then null.",
             "example" : true
           },
           "kpis" : {
@@ -12608,7 +12632,7 @@
           "date" : {
             "type" : "string",
             "format" : "date",
-            "description" : "An asset's valuationDate, the day (in timeZone) a liability was last saved, or the rate's effectiveDate. The rate is listed only when it converted a line.",
+            "description" : "An asset's valuationDate, the day (in timeZone) a liability was last saved, or the settings rate's effectiveDate. The settings rate is listed only when it converted an asset.",
             "example" : "2026-09-19"
           }
         }
@@ -12636,7 +12660,7 @@
           "excludedRecordCount" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Records left out for want of a declared rate.",
+            "description" : "Records left out for want of a rate: the settings rate for an asset, the liability's own rate for a liability.",
             "example" : 0
           }
         }
@@ -12691,7 +12715,7 @@
           },
           "evidence" : {
             "type" : "array",
-            "description" : "The source records behind the observation, for links to them. Shares: the assets of the largest category, or the LOW ones. Debt: every liability. Due: every date within the window when ATTENTION, else the nearest one. Valuation: every stale asset oldest first when ATTENTION, else the oldest. Rate: the rate, then every USD record it converts. Unavailable for want of a rate: the USD records that need one.",
+            "description" : "The source records behind the observation, for links to them. Shares: the assets of the largest category, or the LOW ones. Debt: every liability. Due: every date within the window when ATTENTION, else the nearest one. Valuation: every stale asset oldest first when ATTENTION, else the oldest. Rate: the settings rate, then every USD asset it converts; USD liabilities carry their own rate and are not listed. Unavailable for want of a rate: the USD records that need one.",
             "items" : {
               "$ref" : "#/components/schemas/SnapshotInsightEvidence"
             }
@@ -12772,12 +12796,12 @@
           },
           "amountVnd" : {
             "type" : "number",
-            "description" : "amount in VND; null when amount is null or it is USD without a declared rate.",
+            "description" : "amount in VND; null when amount is null or it is USD without a rate (the settings rate for an asset, its own rate for a liability).",
             "example" : 7.5E9
           },
           "usdToVndRate" : {
             "type" : "number",
-            "description" : "VND for one USD, on the EXCHANGE_RATE row only."
+            "description" : "VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities."
           }
         }
       },
@@ -12894,7 +12918,7 @@
           },
           "complete" : {
             "type" : "boolean",
-            "description" : "The wealth snapshot's own flag: false when a USD record could not be converted for want of a declared rate.",
+            "description" : "The wealth snapshot's own flag: false when a USD asset could not be converted for want of a settings rate, or a USD liability has no rate of its own.",
             "example" : true
           },
           "thresholds" : {

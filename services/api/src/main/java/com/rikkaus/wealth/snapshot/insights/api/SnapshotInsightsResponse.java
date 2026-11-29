@@ -31,8 +31,8 @@ public record SnapshotInsightsResponse(
         @Schema(description = "The zone asOfDate is read in.", example = "Asia/Ho_Chi_Minh") String timeZone,
         @Schema(
                         description =
-                                "The wealth snapshot's own flag: false when a USD record could not be converted for"
-                                        + " want of a declared rate.",
+                                "The wealth snapshot's own flag: false when a USD asset could not be converted for"
+                                        + " want of a settings rate, or a USD liability has no rate of its own.",
                         example = "true")
                 boolean complete,
         SnapshotInsightThresholds thresholds,
@@ -146,9 +146,10 @@ public record SnapshotInsightsResponse(
                                                             + " LOW ones. Debt: every liability. Due: every date within"
                                                             + " the window when ATTENTION, else the nearest one."
                                                             + " Valuation: every stale asset oldest first when"
-                                                            + " ATTENTION, else the oldest. Rate: the rate, then every"
-                                                            + " USD record it converts. Unavailable for want of a rate:"
-                                                            + " the USD records that need one."))
+                                                            + " ATTENTION, else the oldest. Rate: the settings rate, then"
+                                                            + " every USD asset it converts; USD liabilities carry their"
+                                                            + " own rate and are not listed. Unavailable for want of a"
+                                                            + " rate: the USD records that need one."))
                     List<SnapshotInsightEvidence> evidence,
             @Schema(description = "Why nothing could be observed; null unless status is UNAVAILABLE.")
                     UnavailableReason unavailableReason) {}
@@ -230,9 +231,14 @@ public record SnapshotInsightsResponse(
                     BigDecimal amount,
             @Schema(description = "null for EXCHANGE_RATE.", example = "VND") Currency currency,
             @Schema(
-                            description = "amount in VND; null when amount is null or it is USD without a declared rate.",
+                            description =
+                                    "amount in VND; null when amount is null or it is USD without a rate (the settings"
+                                            + " rate for an asset, its own rate for a liability).",
                             example = "7500000000.00")
                     BigDecimal amountVnd,
-            @Schema(description = "VND for one USD, on the EXCHANGE_RATE row only.")
+            @Schema(
+                            description =
+                                    "VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's"
+                                            + " own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities.")
                     BigDecimal usdToVndRate) {}
 }

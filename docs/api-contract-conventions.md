@@ -788,14 +788,18 @@ bank loan whose schedule the user has not entered yet are both storable.
 | | |
 |---|---|
 | Required | `name` (≤120 chars), `category`, `outstandingBalance`, `currency` |
+| Required for USD, refused for VND | `usdToVndRate`, `rateEffectiveDate` — the rate this liability is converted at |
 | Terms, optional | `interestRate`, `startDate`, `maturityDate` |
 | Schedule, optional | `recurringPaymentAmount`, `recurringPaymentFrequency`, `nextPaymentDate` |
 | Also optional | `collateralAssetId`, `notes` (≤2000) |
 | Enumerated | `currency` is `VND` or `USD`; `recurringPaymentFrequency` is `MONTHLY`, `QUARTERLY`, `SEMIANNUAL` or `YEARLY` |
-| Exact decimals | `outstandingBalance` and `recurringPaymentAmount` are `NUMERIC(19, 2)`; `interestRate` is `NUMERIC(7, 4)`. The `@Digits` bounds mirror the columns, so an over-precise value is a named `validation-failed` |
+| Exact decimals | `outstandingBalance` and `recurringPaymentAmount` are `NUMERIC(19, 2)`; `interestRate` is `NUMERIC(7, 4)`; `usdToVndRate` is `NUMERIC(19, 6)` (`@Digits(13, 6)`, as on asset valuations). The `@Digits` bounds mirror the columns, so an over-precise value is a named `validation-failed` |
 
-`outstandingBalance` of exactly `0` is accepted — a card paid down to nothing is a real state.
-Negative is refused. `interestRate` is a **percentage per year** as the user states it, `8.5` meaning
+`outstandingBalance` must be **greater than zero** on create and on `PUT` —
+`outstandingBalance: must be greater than zero`, the server side of the design's *Nhập dư nợ lớn hơn
+0.* (Changed 2026-11-29 by Product Owner decision; until then zero was accepted. The table's check
+constraint still reads `>= 0`, so a row saved at `0` before the change stays readable, and its next
+edit must give a positive balance.) `interestRate` is a **percentage per year** as the user states it, `8.5` meaning
 8.5 % per annum; zero is accepted (an interest-free loan), negative is not, and nothing accrues from
 it. `recurringPaymentAmount` must be strictly positive when present and is the total due each period,
 not split into principal and interest.
@@ -804,6 +808,32 @@ not split into principal and interest.
 echoed as `8.5000` and a balance sent as `2400000000` as `2400000000.00`, so the create response and a
 later read are the same document. (The asset catalog echoes the create body as sent; that difference
 is recorded here rather than hidden.)
+
+### The USD rate on a liability
+
+Since 2026-11-29 (Product Owner decision, Epic #2) each USD liability carries **its own rate**, the
+design's *Tỷ giá USD/VND \** and *Ngày tỷ giá \**, and the wealth snapshot converts it at that rate,
+never at the settings rate: `10.000 USD × 25.100 = 251.000.000 ₫, tỷ giá ngày 12/09/2026`.
+
+| Request | Result |
+|---|---|
+| `USD` with both members | stored; `usdToVndRate` echoed at six decimals (`25100.000000`) |
+| `USD` with neither | `usdToVndRate` and `rateEffectiveDate`: `must be present for a USD liability` |
+| `USD` with one | the missing one: `must be given together with usdToVndRate` / `… with rateEffectiveDate` |
+| `VND` with either | each one sent: `must be absent for a VND liability` |
+| `rateEffectiveDate` after today in `Asia/Ho_Chi_Minh` | `rateEffectiveDate: must not be in the future` |
+| `usdToVndRate` of `0` or less | `usdToVndRate: must be greater than zero` |
+
+The pairing and future-date messages are the asset valuation's (`InputRules.rateSnapshotErrors`); the
+"required for USD" rule is the liability's own. `V16__liability_usd_rate.sql` adds the two columns with
+the same check constraints as `wealth.asset_valuations` (positive, both-or-neither, never on VND).
+
+**Rows that existed before.** V16 copied each owner's settings rate and its effective date onto their
+existing USD liabilities, which is the rate the snapshot had been converting them at, so no total
+moved. A USD liability whose owner had declared no rate keeps `usdToVndRate: null` and
+`rateEffectiveDate: null`; the snapshot leaves it unconverted exactly as before (excluded, totals
+`null`), and its next `PUT` must supply a rate. "Required for USD" is therefore an API rule, not a
+database constraint.
 
 ### Three rules that relate fields
 
@@ -873,7 +903,7 @@ search, filter and other orders are in [Search & basic filters](#search--basic-f
 - There is no row version and no edit-conflict detection, for the reason given under the asset catalog.
 - **Nothing is computed.** No amortisation table, no principal and interest split, no interest
   accrual, no VND conversion of a USD balance, no total across liabilities. Those belong to issues
-  #74, #77 and #65, and to the client's own use of the declared rate.
+  #74, #77 and #65; the wealth snapshot converts a USD liability at its own `usdToVndRate`.
 
 ### Verified by hand, not by the suite
 
@@ -1775,7 +1805,11 @@ asset.valueVnd           = value                       (VND)
                          = round_half_up(value * usdToVndRate, 0 decimals)   (USD, declared rate)
                          = null                        (USD, no rate declared)
 total_assets_vnd         = sum(asset.valueVnd)         over every asset
-total_liabilities_vnd    = sum(liability.outstandingBalanceVnd), converted the same way
+liability.outstandingBalanceVnd
+                         = outstandingBalance                                          (VND)
+                         = round_half_up(outstandingBalance * liability.usdToVndRate, 0) (USD, its own rate)
+                         = null                                  (USD liability with no rate of its own)
+total_liabilities_vnd    = sum(liability.outstandingBalanceVnd)
 net_worth_vnd            = total_assets_vnd - total_liabilities_vnd           (may be negative)
 debt_to_asset_ratio      = total_liabilities_vnd / total_assets_vnd, six decimals, HALF_UP, a fraction
 liquid_asset_value_vnd   = sum(asset.valueVnd) over assets whose liquidity is HIGH
@@ -1784,8 +1818,20 @@ last_data_update         = max(sourceDates[].date)
 
 - An asset's value is the `current_value` of `wealth.assets`, the denormalised copy of its current
   valuation record (#59 keeps the two in step in one transaction), so it is the backbone's "latest asset
-  valuation". The rate snapshot kept on a valuation record is not used: every USD line is converted with
-  the rate the user has declared now, which `exchangeRate` returns with its effective date.
+  valuation". The rate snapshot kept on a valuation record is not used: every USD asset is converted
+  with the rate the user has declared now in settings, which `exchangeRate` returns with its effective
+  date. A USD liability is converted at its own `usdToVndRate`, which its `liabilities` row returns with
+  `rateEffectiveDate`; the settings rate never touches a liability. A due item converts at its
+  liability's rate too. The `EXCHANGE_RATE` source date is listed only when the settings rate converted
+  an asset.
+- **Known gap (accepted 2026-11-29, Product Owner).** Only the wealth snapshot and its insights use the
+  liability's own rate. The cash-flow forecast (`ForecastSourceReader`, `CashFlowForecastService`) and
+  financial health (`FinancialHealthService`) still convert a USD liability's payments and maturity at
+  the **settings** rate, and leave it out as unconvertible when no settings rate is declared. So a
+  5.000 USD loan entered at 25.100 reads `125.500.000 ₫` in the snapshot and `125.100.000 ₫` in
+  forecast and health when the settings rate is 25.020. The advisor report, which combines snapshot and
+  health findings, can show both figures side by side. A follow-up Backend issue extends the
+  per-liability rate to those two readers.
 - Each line is converted on its own through `ConversionTrace` and rounded once to whole đồng; totals are
   sums of those rounded figures, so every total equals the sum of the lines the response carries. VND
   amounts are written with two decimals, like every catalog amount (`502000000.00`).
@@ -1794,7 +1840,7 @@ last_data_update         = max(sourceDates[].date)
 
 ### Partial state
 
-Without a declared rate a USD asset or liability keeps its original `value` or `outstandingBalance` and
+Without a rate — no settings rate for a USD asset, no rate of its own for a USD liability — the line keeps its original `value` or `outstandingBalance` and
 its VND figure is `null`. Every total that contains such a line — `kpis.totalAssets`,
 `kpis.totalLiabilities`, `kpis.liquidAssets`, a category row, a liquidity row — is reported as
 
@@ -2063,7 +2109,7 @@ when it does not, `UNAVAILABLE` when nothing could be observed (`observed` is th
 | `LOW_LIQUIDITY_SHARE` | assets with `liquidity = LOW` / total assets, `FRACTION` (a real `0.000000` when none is LOW) | `GREATER_THAN` `max-low-liquidity-share` (`0.6`) | the `LOW` assets |
 | `UPCOMING_LIABILITY_DUE` | days from `asOfDate` to the nearest next payment or maturity date, `DAYS`, negative when overdue; `date` = that date | `AT_MOST` `due-window-days` (`30`) | `ATTENTION`: every due date within the window (with `30`, exactly `upcomingLiabilityDues.items`); `OK`: the nearest one |
 | `STALE_VALUATION` | age in days of the oldest asset `valuationDate`, `DAYS`; `date` = that date | `GREATER_THAN` `max-valuation-age-days` (`30`) | `ATTENTION`: every asset older than the threshold, oldest first; `OK`: the oldest asset |
-| `STALE_EXCHANGE_RATE` | age in days of the declared rate's `effectiveDate`, `DAYS`; `date` = that date | `GREATER_THAN` `max-exchange-rate-age-days` (`5`) | the rate (`EXCHANGE_RATE`, `usdToVndRate`), then every USD asset and liability it converts |
+| `STALE_EXCHANGE_RATE` | age in days of the declared rate's `effectiveDate`, `DAYS`; `date` = that date | `GREATER_THAN` `max-exchange-rate-age-days` (`5`) | the settings rate (`EXCHANGE_RATE`, `usdToVndRate`), then every USD asset it converts; USD liabilities are not listed, since each carries its own rate |
 
 - A fraction carries `numeratorVnd` and `denominatorVnd`, the snapshot's own VND totals, so
   `7500000000.00 / 12002000000.00 = 0.624896` can be shown as the calculation.
@@ -2076,7 +2122,10 @@ when it does not, `UNAVAILABLE` when nothing could be observed (`observed` is th
   `GET /api/v1/assets/{id}` or `/liabilities/{id}` reads (null for the rate, which
   `GET /api/v1/settings/exchange-rate` reads); `dateKind` says which date the row carries
   (`VALUATION_DATE`, `UPDATED_ON`, `NEXT_PAYMENT_DATE`, `MATURITY_DATE`, `RATE_EFFECTIVE_DATE`), `ageDays`
-  counts back from `asOfDate` and `daysUntilDue` forward to it.
+  counts back from `asOfDate` and `daysUntilDue` forward to it. `usdToVndRate` is the settings rate on
+  the `EXCHANGE_RATE` row and **the liability's own rate on every USD `LIABILITY` row** (balance and due
+  rows alike), so `5000.00 USD → 127252500.00` is shown with the `25450.500000` it was converted at; it
+  is `null` on asset rows and VND liabilities.
 
 ### When an insight is unavailable
 
@@ -2085,12 +2134,12 @@ Nothing that cannot be observed is reported as `0`. The reasons, checked in this
 | `unavailableReason` | When | Rules | `evidence` |
 |---|---|---|---|
 | `NO_ASSETS` | the user has no asset | the three shares, `STALE_VALUATION` | empty |
-| `MISSING_EXCHANGE_RATE` | a USD record cannot be converted for want of a declared rate (the shares and the debt ratio), or no rate is declared at all (`STALE_EXCHANGE_RATE`) | shares, debt ratio, rate | the USD records that need a rate, `amountVnd: null` |
+| `MISSING_EXCHANGE_RATE` | a USD asset cannot be converted for want of a settings rate, or (debt ratio only) a USD liability has no rate of its own; or no settings rate is declared at all (`STALE_EXCHANGE_RATE`) | shares, debt ratio, rate | the USD records that need a rate, `amountVnd: null` (for the rate rule, USD assets only) |
 | `ZERO_TOTAL_ASSETS` | every asset is valued at zero | the three shares | the zero-valued assets |
 | `NO_LIABILITIES` | the user has no liability | `UPCOMING_LIABILITY_DUE` | empty |
 | `NO_DUE_DATES` | no liability states a next payment or maturity date | `UPCOMING_LIABILITY_DUE` | empty |
 
-Without a declared rate, the three share rules and the rate rule are `UNAVAILABLE` while
+Without a settings rate and with a USD asset, the three share rules and the rate rule are `UNAVAILABLE` while
 `UPCOMING_LIABILITY_DUE` and `STALE_VALUATION` are still judged; `complete` is `false`, as in the
 snapshot. A user with only VND records and no debt gets a real `0.000000` debt ratio (`OK`).
 

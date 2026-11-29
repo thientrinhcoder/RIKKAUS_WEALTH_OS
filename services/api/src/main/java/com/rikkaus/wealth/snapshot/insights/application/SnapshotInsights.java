@@ -126,8 +126,9 @@ public record SnapshotInsights(
      *     when overdue
      * @param amount the record's amount in its own currency: an asset's value, a liability's balance, the
      *     recurring payment of a {@code NEXT_PAYMENT_DATE} or the balance of a {@code MATURITY_DATE}
-     * @param amountVnd {@code amount} in VND, null when it is USD and no rate is declared
-     * @param usdToVndRate the declared rate, on the {@code EXCHANGE_RATE} row only
+     * @param amountVnd {@code amount} in VND, null when it is USD and there is no rate to convert it at
+     * @param usdToVndRate the settings rate on the {@code EXCHANGE_RATE} row; a USD liability's own rate
+     *     on that liability's rows; null on asset rows and VND liability rows
      */
     public record Evidence(
             SourceType sourceType,

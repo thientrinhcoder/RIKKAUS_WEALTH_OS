@@ -113,12 +113,13 @@ api "$A" POST /liabilities "{\"name\":\"Vay mua nhà Vietcombank\",\"category\":
 api "$A" POST /liabilities '{"name":"Vay tiêu dùng FE Credit","category":"PERSONAL_LOAN","outstandingBalance":120000000.00,"currency":"VND","interestRate":18,"startDate":"2026-01-10","maturityDate":"2028-01-10","recurringPaymentAmount":5800000.00,"recurringPaymentFrequency":"MONTHLY","nextPaymentDate":"2026-12-10"}'   # C02, L_PERSONAL
 api "$A" POST /liabilities '{"name":"Dư nợ ký quỹ SSI","category":"MARGIN_LOAN","outstandingBalance":350000000.00,"currency":"VND","interestRate":12.5}'   # C03, L_MARGIN
 api "$A" POST /liabilities '{"name":"Thẻ tín dụng Techcombank","category":"CREDIT_CARD_BALANCE","outstandingBalance":38500000.00,"currency":"VND","nextPaymentDate":"2026-11-25"}'   # C04
-api "$A" POST /liabilities '{"name":"Bảo lãnh hợp đồng thiết bị","category":"GUARANTEE_OBLIGATION","outstandingBalance":10000.00,"currency":"USD","startDate":"2026-06-01","maturityDate":"2027-06-01"}'   # C05
+api "$A" POST /liabilities '{"name":"Bảo lãnh hợp đồng thiết bị","category":"GUARANTEE_OBLIGATION","outstandingBalance":10000.00,"currency":"USD","usdToVndRate":25100,"rateEffectiveDate":"2026-09-12","startDate":"2026-06-01","maturityDate":"2027-06-01"}'   # C05
 api "$A" POST /liabilities '{"name":"Nợ người thân mua xe","category":"OTHER_LIABILITY","outstandingBalance":150000000.00,"currency":"VND","recurringPaymentAmount":50000000.00,"recurringPaymentFrequency":"YEARLY","nextPaymentDate":"2027-01-15"}'   # C06, L_OTHER
 ```
 
 C01 must echo `"interestRate":8.5000` and `"collateralAssetId":"<ASSET_A>"`. C03 shows what an absent
-optional field reads back as: `null`, never `0` or `""`. C05 must carry no VND figure anywhere.
+optional field reads back as: `null`, never `0` or `""`. C05 must carry no VND figure anywhere, and must echo `"usdToVndRate":25100.000000` and
+`"rateEffectiveDate":"2026-09-12"`. Every VND row reads back both as `null`.
 
 | Case | Request | Expect |
 |---|---|---|
@@ -126,14 +127,14 @@ optional field reads back as: `null`, never `0` or `""`. C05 must carry no VND f
 | C08 | `"recurringPaymentFrequency":"QUARTERLY"` with an amount | `201` |
 | C09 | `"SEMIANNUAL"` with an amount | `201` |
 | C10 | `"YEARLY"` with an amount | `201` |
-| C11 | `"outstandingBalance":1250.50,"currency":"USD"` | `201`, no converted figure |
+| C11 | `"outstandingBalance":1250.50,"currency":"USD"` with `"usdToVndRate":25150.5,"rateEffectiveDate":"2026-11-20"` | `201`, no converted figure, rate echoed `25150.500000` |
 
 ```bash
 api "$A" POST /liabilities '{"name":"Khoản phải trả đối tác","category":"OTHER_LIABILITY","outstandingBalance":65000000.00,"currency":"VND"}'
 api "$A" POST /liabilities '{"name":"Vay vốn lưu động BIDV","category":"BANK_LOAN","outstandingBalance":500000000.00,"currency":"VND","recurringPaymentAmount":45000000.00,"recurringPaymentFrequency":"QUARTERLY","nextPaymentDate":"2026-12-31"}'
 api "$A" POST /liabilities '{"name":"Vay mua xe VPBank","category":"BANK_LOAN","outstandingBalance":420000000.00,"currency":"VND","recurringPaymentAmount":78000000.00,"recurringPaymentFrequency":"SEMIANNUAL","nextPaymentDate":"2027-03-01"}'
 api "$A" POST /liabilities '{"name":"Vay học phí người thân","category":"OTHER_LIABILITY","outstandingBalance":90000000.00,"currency":"VND","recurringPaymentAmount":30000000.00,"recurringPaymentFrequency":"YEARLY","nextPaymentDate":"2027-09-01"}'
-api "$A" POST /liabilities '{"name":"Thẻ tín dụng USD Citibank","category":"CREDIT_CARD_BALANCE","outstandingBalance":1250.50,"currency":"USD","nextPaymentDate":"2026-12-01"}'
+api "$A" POST /liabilities '{"name":"Thẻ tín dụng USD Citibank","category":"CREDIT_CARD_BALANCE","outstandingBalance":1250.50,"currency":"USD","usdToVndRate":25150.5,"rateEffectiveDate":"2026-11-20","nextPaymentDate":"2026-12-01"}'
 ```
 
 ### R — every required field, missing one at a time
@@ -153,9 +154,9 @@ api "$A" POST /liabilities '{"name":" ","category":"BANK_LOAN","outstandingBala
 
 | Case | Send | Expect |
 |---|---|---|
-| V01 | `"outstandingBalance":-1.00` | `400`, `outstandingBalance: must not be negative` |
+| V01 | `"outstandingBalance":-1.00` | `400`, `outstandingBalance: must be greater than zero` |
 | V02 | `"outstandingBalance":100.123` | `400`, `must have at most 17 integer digits and 2 decimals` |
-| V03 | `"outstandingBalance":0.00` | `201` — a paid-down balance is a real state |
+| V03 | `"outstandingBalance":0.00` | `400`, `outstandingBalance: must be greater than zero` — the design's *Nhập dư nợ lớn hơn 0.* (was `201` before 2026-11-29) |
 | V04 | `"interestRate":-0.5` | `400`, `interestRate: must not be negative` |
 | V05 | `"interestRate":8.12345` | `400`, `must have at most 3 integer digits and 4 decimals` |
 | V06 | `"interestRate":1000` | `400`, same message as V05 |
@@ -284,7 +285,9 @@ api "$B" DELETE "/liabilities/$L_BANK" ''                                       
 | U03 | only `name`, balance, currency, start, maturity | `200`, rate, schedule, collateral and notes all `null`; re-read agrees |
 | U04 | no `name` | `400`, `name: must not be blank` |
 | U05 | maturity before start | `400`, `maturityDate: must not be before the start date` |
-| U06 | `"outstandingBalance":4000.00,"currency":"USD"` | `200`, both changed |
+| U06 | `"outstandingBalance":4000.00,"currency":"USD"` with `"usdToVndRate":25100,"rateEffectiveDate":"2026-09-12"` | `200`, all changed |
+| U07 | the same without the two rate members | `400`, `usdToVndRate` and `rateEffectiveDate`: `must be present for a USD liability` |
+| U08 | `"outstandingBalance":0` | `400`, `outstandingBalance: must be greater than zero` |
 
 ```bash
 api "$A" PUT "/liabilities/$L_PERSONAL" "{\"name\":\"Vay tiêu dùng FE Credit (đã trả 4 kỳ)\",\"outstandingBalance\":96000000.00,\"currency\":\"VND\",\"interestRate\":17.5,\"startDate\":\"2026-01-10\",\"maturityDate\":\"2028-01-10\",\"recurringPaymentAmount\":5800000.00,\"recurringPaymentFrequency\":\"MONTHLY\",\"nextPaymentDate\":\"2027-01-10\",\"collateralAssetId\":\"$ASSET_A2\",\"notes\":\"Đã trả trước 4 kỳ.\"}"
@@ -293,8 +296,45 @@ api "$A" PUT "/liabilities/$L_PERSONAL" '{"name":"Vay tiêu dùng FE Credit","ou
 api "$A" GET "/liabilities/$L_PERSONAL" ''
 api "$A" PUT "/liabilities/$L_PERSONAL" '{"outstandingBalance":96000000.00,"currency":"VND"}'
 api "$A" PUT "/liabilities/$L_PERSONAL" '{"name":"Vay tiêu dùng FE Credit","outstandingBalance":96000000.00,"currency":"VND","startDate":"2026-01-10","maturityDate":"2025-01-10"}'
+api "$A" PUT "/liabilities/$L_PERSONAL" '{"name":"Vay tiêu dùng FE Credit","outstandingBalance":4000.00,"currency":"USD","usdToVndRate":25100,"rateEffectiveDate":"2026-09-12"}'
 api "$A" PUT "/liabilities/$L_PERSONAL" '{"name":"Vay tiêu dùng FE Credit","outstandingBalance":4000.00,"currency":"USD"}'
+api "$A" PUT "/liabilities/$L_PERSONAL" '{"name":"Vay tiêu dùng FE Credit","outstandingBalance":0,"currency":"VND"}'
 ```
+
+### Y — the USD rate
+
+Each USD liability carries its own `usdToVndRate` and `rateEffectiveDate` (the design's *Tỷ giá
+USD/VND \** and *Ngày tỷ giá \**). The wealth snapshot converts it at that rate; the
+[wealth snapshot guide](manual-test-guide-wealth-snapshot.md) checks the conversion.
+
+| Case | Send | Expect |
+|---|---|---|
+| Y01 | USD, both members | `201`, `usdToVndRate` at six decimals |
+| Y02 | USD, neither | `400`, both fields: `must be present for a USD liability` |
+| Y03 | USD, `usdToVndRate` only | `400`, `rateEffectiveDate: must be given together with usdToVndRate` |
+| Y04 | USD, `rateEffectiveDate` only | `400`, `usdToVndRate: must be given together with rateEffectiveDate` |
+| Y05 | VND, both members | `400`, both fields: `must be absent for a VND liability` |
+| Y06 | USD, `rateEffectiveDate` tomorrow in `Asia/Ho_Chi_Minh` | `400`, `rateEffectiveDate: must not be in the future` |
+| Y07 | USD, `"usdToVndRate":0` | `400`, `usdToVndRate: must be greater than zero` |
+| Y08 | USD, `"usdToVndRate":25100.1234567` | `400`, `must have at most 13 integer digits and 6 decimals` |
+
+```bash
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD","usdToVndRate":25300,"rateEffectiveDate":"2026-11-28"}'
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD"}'
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD","usdToVndRate":25300}'
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD","rateEffectiveDate":"2026-11-28"}'
+api "$A" POST /liabilities '{"name":"Vay mua nhà Vietcombank","category":"BANK_LOAN","outstandingBalance":2400000000.00,"currency":"VND","usdToVndRate":25100,"rateEffectiveDate":"2026-09-12"}'
+api "$A" POST /liabilities "{\"name\":\"Vay USD mua xe\",\"category\":\"BANK_LOAN\",\"outstandingBalance\":10000.00,\"currency\":\"USD\",\"usdToVndRate\":25300,\"rateEffectiveDate\":\"$(TZ=Asia/Ho_Chi_Minh date -v+1d +%F)\"}"
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD","usdToVndRate":0,"rateEffectiveDate":"2026-11-28"}'
+api "$A" POST /liabilities '{"name":"Vay USD mua xe","category":"BANK_LOAN","outstandingBalance":10000.00,"currency":"USD","usdToVndRate":25100.1234567,"rateEffectiveDate":"2026-11-28"}'
+```
+
+**A USD liability saved before the rate existed.** `V16__liability_usd_rate.sql` copies the owner's
+settings rate onto it. When the owner had declared none it reads back with both members `null`, and
+its next `PUT` without a rate is refused as in U07. To reproduce: migrate a fresh database with
+`--spring.flyway.target=14` (startup then stops at entity validation, which is expected), insert a USD
+liability for a user with and one for a user without a `wealth.user_settings` rate, then start the API
+normally and read both rows back.
 
 ### A — credentials
 
@@ -353,14 +393,16 @@ docker exec -i rikkaus-pg-issue-62 psql -U rikkaus -d rikkaus -c "SELECT column_
 ```
 
 `outstanding_balance` and `recurring_payment_amount` must be `numeric(19,2)`, `interest_rate`
-`numeric(7,4)`, the four date columns `date`. A `double precision` anywhere is a defect no HTTP case
+`numeric(7,4)`, `usd_to_vnd_rate` `numeric(19,6)`, the five date columns `date`. A `double precision` anywhere is a defect no HTTP case
 reveals.
 
 ```bash
 docker exec -i rikkaus-pg-issue-62 psql -U rikkaus -d rikkaus -c "SELECT conname, contype, confrelid::regclass, confdeltype FROM pg_constraint WHERE conrelid='wealth.liabilities'::regclass ORDER BY conname;"   # S03, S04
 ```
 
-The eleven named `CHECK`s from `V7__liabilities.sql` must all appear, `liabilities_collateral_asset_id_fkey`
+The eleven named `CHECK`s from `V7__liabilities.sql` and the three from `V16__liability_usd_rate.sql`
+(`liabilities_rate_is_positive`, `liabilities_rate_is_complete`, `liabilities_rate_only_for_usd`)
+must all appear, `liabilities_collateral_asset_id_fkey`
 must point at `wealth.assets` with `confdeltype = n` (SET NULL), and `liabilities_user_id_fkey` at
 `wealth.users` with `c` (CASCADE).
 
@@ -377,7 +419,11 @@ with no amount (S09), `interest_rate` of `-0.5` (S10) and a `name` of `'   '` (S
 `liabilities_category_is_known`, `liabilities_outstanding_balance_is_not_negative`,
 `liabilities_currency_is_supported`, `liabilities_maturity_not_before_start`,
 `liabilities_recurring_payment_is_complete`, `liabilities_interest_rate_is_not_negative` and
-`liabilities_name_is_present_and_bounded` in turn, and no `Probe` row afterwards.
+`liabilities_name_is_present_and_bounded` in turn, and no `Probe` row afterwards. Then a VND row with
+`usd_to_vnd_rate` `25100` and `rate_effective_date` `'2026-09-12'` (S13) and a USD row with the rate
+and no date (S14) must raise `liabilities_rate_only_for_usd` and `liabilities_rate_is_complete`. The
+table still accepts an `outstanding_balance` of `0`: "greater than zero" is an API rule, so rows saved
+at `0` before 2026-11-29 stay valid.
 
 Finally read the stored values (S12):
 

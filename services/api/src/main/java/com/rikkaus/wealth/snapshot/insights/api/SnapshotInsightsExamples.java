@@ -81,7 +81,10 @@ final class SnapshotInsightsExamples {
             }
             """;
 
-    /** 148.000.000 ₫ in cash, a 20.000 USD account and a 5.000 USD loan, before any rate is declared. */
+    /**
+     * 148.000.000 ₫ in cash, a 20.000 USD account and a 5.000 USD loan entered at 25.100 ₫, before any
+     * settings rate is declared: the account cannot be converted, the loan converts at its own rate.
+     */
     static final String MISSING_RATE =
             """
             {
@@ -104,8 +107,7 @@ final class SnapshotInsightsExamples {
                   "observed": null,
                   "threshold": {"comparison":"GREATER_THAN","value":0.400000,"unit":"FRACTION"},
                   "evidence": [
-                    {"sourceType":"ASSET","sourceId":"3897dd94-10c9-467d-9998-53dbb6429778","name":"Tài khoản USD","category":"BANK_ACCOUNT","liquidity":"HIGH","dateKind":"VALUATION_DATE","date":"2026-11-21","ageDays":3,"daysUntilDue":null,"overdue":null,"amount":20000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null},
-                    {"sourceType":"LIABILITY","sourceId":"5d55a3cc-4211-4e0c-bcb0-e9b018f99e91","name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","liquidity":null,"dateKind":"UPDATED_ON","date":"2026-11-24","ageDays":0,"daysUntilDue":null,"overdue":null,"amount":5000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null}
+                    {"sourceType":"ASSET","sourceId":"3897dd94-10c9-467d-9998-53dbb6429778","name":"Tài khoản USD","category":"BANK_ACCOUNT","liquidity":"HIGH","dateKind":"VALUATION_DATE","date":"2026-11-21","ageDays":3,"daysUntilDue":null,"overdue":null,"amount":20000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null}
                   ],
                   "unavailableReason": "MISSING_EXCHANGE_RATE"
                 },
@@ -123,7 +125,7 @@ final class SnapshotInsightsExamples {
                   "observed": {"value":20,"unit":"DAYS","subject":null,"numeratorVnd":null,"denominatorVnd":null,"date":"2026-12-14"},
                   "threshold": {"comparison":"AT_MOST","value":30,"unit":"DAYS"},
                   "evidence": [
-                    {"sourceType":"LIABILITY","sourceId":"5d55a3cc-4211-4e0c-bcb0-e9b018f99e91","name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","liquidity":null,"dateKind":"MATURITY_DATE","date":"2026-12-14","ageDays":null,"daysUntilDue":20,"overdue":false,"amount":5000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null}
+                    {"sourceType":"LIABILITY","sourceId":"5d55a3cc-4211-4e0c-bcb0-e9b018f99e91","name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","liquidity":null,"dateKind":"MATURITY_DATE","date":"2026-12-14","ageDays":null,"daysUntilDue":20,"overdue":false,"amount":5000.00,"currency":"USD","amountVnd":125500000.00,"usdToVndRate":25100.000000}
                   ],
                   "unavailableReason": null
                 },
@@ -141,8 +143,7 @@ final class SnapshotInsightsExamples {
                   "observed": null,
                   "threshold": {"comparison":"GREATER_THAN","value":5,"unit":"DAYS"},
                   "evidence": [
-                    {"sourceType":"ASSET","sourceId":"3897dd94-10c9-467d-9998-53dbb6429778","name":"Tài khoản USD","category":"BANK_ACCOUNT","liquidity":"HIGH","dateKind":"VALUATION_DATE","date":"2026-11-21","ageDays":3,"daysUntilDue":null,"overdue":null,"amount":20000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null},
-                    {"sourceType":"LIABILITY","sourceId":"5d55a3cc-4211-4e0c-bcb0-e9b018f99e91","name":"Khoản vay USD từ người thân","category":"PERSONAL_LOAN","liquidity":null,"dateKind":"UPDATED_ON","date":"2026-11-24","ageDays":0,"daysUntilDue":null,"overdue":null,"amount":5000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null}
+                    {"sourceType":"ASSET","sourceId":"3897dd94-10c9-467d-9998-53dbb6429778","name":"Tài khoản USD","category":"BANK_ACCOUNT","liquidity":"HIGH","dateKind":"VALUATION_DATE","date":"2026-11-21","ageDays":3,"daysUntilDue":null,"overdue":null,"amount":20000.00,"currency":"USD","amountVnd":null,"usdToVndRate":null}
                   ],
                   "unavailableReason": "MISSING_EXCHANGE_RATE"
                 }

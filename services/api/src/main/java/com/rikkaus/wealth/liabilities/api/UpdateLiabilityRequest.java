@@ -34,11 +34,11 @@ public record UpdateLiabilityRequest(
                 @Size(max = 120, message = "must be at most 120 characters")
                 String name,
         @Schema(
-                        description = "What is still owed, as the user now states it. Zero is allowed, negative is not.",
+                        description = "What is still owed, as the user now states it. Must be greater than zero.",
                         example = "2376500000.00",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
-                @DecimalMin(value = "0", message = "must not be negative")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
                 @Digits(integer = 17, fraction = 2, message = "must have at most 17 integer digits and 2 decimals")
                 BigDecimal outstandingBalance,
         @Schema(
@@ -47,6 +47,22 @@ public record UpdateLiabilityRequest(
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
                 Currency currency,
+        @Schema(
+                        description =
+                                "VND for one USD, as the user enters it for this liability; the wealth snapshot "
+                                        + "converts the balance at this rate. Required when currency is USD, refused "
+                                        + "when it is VND, and always together with rateEffectiveDate.",
+                        example = "25100.000000")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
+                @Digits(integer = 13, fraction = 6, message = "must have at most 13 integer digits and 6 decimals")
+                BigDecimal usdToVndRate,
+        @Schema(
+                        description =
+                                "The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must "
+                                        + "not be in the future. Required when currency is USD, refused when it is "
+                                        + "VND, and always together with usdToVndRate.",
+                        example = "2026-09-12")
+                LocalDate rateEffectiveDate,
         @Schema(description = "Nominal annual interest rate in percent. Omit to clear it.", example = "8.5")
                 @DecimalMin(value = "0", message = "must not be negative")
                 @Digits(integer = 3, fraction = 4, message = "must have at most 3 integer digits and 4 decimals")
