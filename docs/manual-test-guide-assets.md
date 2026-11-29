@@ -151,9 +151,10 @@ A name of `"   "` must also be refused, as `name` / `must not be blank`.
 
 | Send | Expect |
 |---|---|
-| `"currentValue":"-1.00"` | `currentValue` / `must not be negative` |
+| `"currentValue":"-1.00"` | `currentValue` / `must be greater than zero` |
 | `"currentValue":"100.123"` | `currentValue` / `must have at most 17 integer digits and 2 decimals` |
-| `"currentValue":"0.00"` | `201` — zero is a real state, an emptied holding |
+| `"currentValue":"0.00"` and `"currentValue":0` | `currentValue` / `must be greater than zero` (client copy `Nhập giá trị lớn hơn 0.`) |
+| `"currentValue":0.01` | `201` — the smallest positive amount is accepted |
 | `"quantity":"0"` | `quantity` / `must be greater than zero` |
 | `"quantity":"-5"` | `quantity` / `must be greater than zero` |
 | `"purchaseValue":"-1.00"` | `purchaseValue` / `must not be negative` |

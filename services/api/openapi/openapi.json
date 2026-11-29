@@ -4021,7 +4021,7 @@
       "get" : {
         "tags" : [ "snapshot-insights-controller" ],
         "summary" : "Judge the six insight rules over the signed-in user's wealth snapshot",
-        "description" : "Always six insights, in a fixed order. CATEGORY_CONCENTRATION is the largest asset category over total assets; DEBT_TO_ASSET_RATIO is total liabilities over total assets; LOW_LIQUIDITY_SHARE is the assets marked LOW over total assets, each a six-decimal fraction rounded HALF_UP from the same VND totals GET /api/v1/wealth-snapshot returns. UPCOMING_LIABILITY_DUE is the days from asOfDate to the nearest next payment or maturity date, negative when overdue. STALE_VALUATION is the age in days of the oldest asset valuation; STALE_EXCHANGE_RATE the age of the declared rate's effective date. An insight is ATTENTION when its observed value compares with its threshold as threshold.comparison says, a value equal to a maximum being OK. Thresholds are system reference values configured centrally and returned in thresholds, so a result can be reproduced. An insight that cannot be observed — no asset, no liability, no due date, no declared rate where one is needed, total assets of zero — is UNAVAILABLE with observed null and unavailableReason set; nothing unavailable is reported as zero. A user with no record gets six UNAVAILABLE insights. Computed on every read; nothing is stored. No Vietnamese text is published: the client maps every constant to its copy.",
+        "description" : "Always six insights, in a fixed order. CATEGORY_CONCENTRATION is the largest asset category over total assets; DEBT_TO_ASSET_RATIO is total liabilities over total assets; LOW_LIQUIDITY_SHARE is the assets marked HIGH (kpis.liquidAssets) over total assets, ATTENTION below its minimum, each a six-decimal fraction rounded HALF_UP from the same VND totals GET /api/v1/wealth-snapshot returns. UPCOMING_LIABILITY_DUE is the days from asOfDate to the nearest next payment or maturity date, negative when overdue. STALE_VALUATION is the age in days of the oldest asset valuation; STALE_EXCHANGE_RATE the age of the declared rate's effective date. An insight is ATTENTION when its observed value compares with its threshold as threshold.comparison says, a value equal to its threshold being OK. Thresholds are system reference values configured centrally and returned in thresholds, so a result can be reproduced. An insight that cannot be observed — no asset, no liability, no due date, no declared rate where one is needed, total assets of zero — is UNAVAILABLE with observed null and unavailableReason set; nothing unavailable is reported as zero. A user with no record gets six UNAVAILABLE insights. Computed on every read; nothing is stored. No Vietnamese text is published: the client maps every constant to its copy.",
         "operationId" : "readWealthSnapshotInsights",
         "responses" : {
           "200" : {
@@ -4035,13 +4035,13 @@
                   "the design fixture: 12,002,000,000 VND of assets, a stale rate" : {
                     "description" : "the design fixture: 12,002,000,000 VND of assets, a stale rate",
                     "value" : {
-                      "asOfDate" : "2026-11-24",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "complete" : true,
                       "thresholds" : {
                         "maxCategoryShare" : 0.5,
                         "maxDebtToAssetRatio" : 0.4,
-                        "maxLowLiquidityShare" : 0.6,
+                        "minLiquidShare" : 0.2,
                         "dueWindowDays" : 30,
                         "maxValuationAgeDays" : 30,
                         "maxExchangeRateAgeDays" : 5
@@ -4064,12 +4064,12 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "d714c0bd-c311-4264-a7e6-453cb5254135",
+                          "sourceId" : "9786c9b5-4620-4e60-9fed-b1ccabdea5a1",
                           "name" : "Căn hộ Thảo Điền",
                           "category" : "REAL_ESTATE",
                           "liquidity" : "LOW",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-10-07",
+                          "date" : "2026-10-12",
                           "ageDays" : 48,
                           "daysUntilDue" : null,
                           "overdue" : null,
@@ -4097,12 +4097,12 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "a16f71f4-416f-44d0-94ef-19d56449426d",
+                          "sourceId" : "7c991cd2-aa75-4727-961f-1bb1b2dd5b76",
                           "name" : "Khoản vay mua căn hộ",
                           "category" : "BANK_LOAN",
                           "liquidity" : null,
                           "dateKind" : "UPDATED_ON",
-                          "date" : "2026-11-24",
+                          "date" : "2026-11-29",
                           "ageDays" : 0,
                           "daysUntilDue" : null,
                           "overdue" : null,
@@ -4112,12 +4112,12 @@
                           "usdToVndRate" : null
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "ecdd66f2-ddd6-432f-8a88-79e6e39bc943",
+                          "sourceId" : "3774dc97-72de-4069-9cda-7f816d700964",
                           "name" : "Dư nợ thẻ tín dụng",
                           "category" : "CREDIT_CARD_BALANCE",
                           "liquidity" : null,
                           "dateKind" : "UPDATED_ON",
-                          "date" : "2026-11-24",
+                          "date" : "2026-11-29",
                           "ageDays" : 0,
                           "daysUntilDue" : null,
                           "overdue" : null,
@@ -4131,32 +4131,47 @@
                         "ruleId" : "LOW_LIQUIDITY_SHARE",
                         "status" : "ATTENTION",
                         "observed" : {
-                          "value" : 0.624896,
+                          "value" : 0.154141,
                           "unit" : "FRACTION",
                           "subject" : null,
-                          "numeratorVnd" : 7.5E9,
+                          "numeratorVnd" : 1.85E9,
                           "denominatorVnd" : 1.2002E10,
                           "date" : null
                         },
                         "threshold" : {
-                          "comparison" : "GREATER_THAN",
-                          "value" : 0.6,
+                          "comparison" : "LESS_THAN",
+                          "value" : 0.2,
                           "unit" : "FRACTION"
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "d714c0bd-c311-4264-a7e6-453cb5254135",
-                          "name" : "Căn hộ Thảo Điền",
-                          "category" : "REAL_ESTATE",
-                          "liquidity" : "LOW",
+                          "sourceId" : "dacccd5e-d46d-45e6-a22a-99baa1e86ad2",
+                          "name" : "Tiền gửi kỳ hạn 12 tháng",
+                          "category" : "TERM_DEPOSIT",
+                          "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-10-07",
-                          "ageDays" : 48,
+                          "date" : "2026-11-23",
+                          "ageDays" : 6,
                           "daysUntilDue" : null,
                           "overdue" : null,
-                          "amount" : 7.5E9,
+                          "amount" : 1.2E9,
                           "currency" : "VND",
-                          "amountVnd" : 7.5E9,
+                          "amountVnd" : 1.2E9,
+                          "usdToVndRate" : null
+                        }, {
+                          "sourceType" : "ASSET",
+                          "sourceId" : "43cf8f5a-70c0-4b97-ad39-1c40aeefb091",
+                          "name" : "Tài khoản thanh toán Vietcombank",
+                          "category" : "BANK_ACCOUNT",
+                          "liquidity" : "HIGH",
+                          "dateKind" : "VALUATION_DATE",
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
+                          "daysUntilDue" : null,
+                          "overdue" : null,
+                          "amount" : 6.5E8,
+                          "currency" : "VND",
+                          "amountVnd" : 6.5E8,
                           "usdToVndRate" : null
                         } ],
                         "unavailableReason" : null
@@ -4169,7 +4184,7 @@
                           "subject" : null,
                           "numeratorVnd" : null,
                           "denominatorVnd" : null,
-                          "date" : "2026-12-06"
+                          "date" : "2026-12-11"
                         },
                         "threshold" : {
                           "comparison" : "AT_MOST",
@@ -4178,12 +4193,12 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "a16f71f4-416f-44d0-94ef-19d56449426d",
+                          "sourceId" : "7c991cd2-aa75-4727-961f-1bb1b2dd5b76",
                           "name" : "Khoản vay mua căn hộ",
                           "category" : "BANK_LOAN",
                           "liquidity" : null,
                           "dateKind" : "NEXT_PAYMENT_DATE",
-                          "date" : "2026-12-06",
+                          "date" : "2026-12-11",
                           "ageDays" : null,
                           "daysUntilDue" : 12,
                           "overdue" : false,
@@ -4202,7 +4217,7 @@
                           "subject" : null,
                           "numeratorVnd" : null,
                           "denominatorVnd" : null,
-                          "date" : "2026-10-07"
+                          "date" : "2026-10-12"
                         },
                         "threshold" : {
                           "comparison" : "GREATER_THAN",
@@ -4211,12 +4226,12 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "d714c0bd-c311-4264-a7e6-453cb5254135",
+                          "sourceId" : "9786c9b5-4620-4e60-9fed-b1ccabdea5a1",
                           "name" : "Căn hộ Thảo Điền",
                           "category" : "REAL_ESTATE",
                           "liquidity" : "LOW",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-10-07",
+                          "date" : "2026-10-12",
                           "ageDays" : 48,
                           "daysUntilDue" : null,
                           "overdue" : null,
@@ -4230,7 +4245,7 @@
                         "ruleId" : "STALE_EXCHANGE_RATE",
                         "status" : "ATTENTION",
                         "observed" : {
-                          "value" : 73,
+                          "value" : 78,
                           "unit" : "DAYS",
                           "subject" : null,
                           "numeratorVnd" : null,
@@ -4250,7 +4265,7 @@
                           "liquidity" : null,
                           "dateKind" : "RATE_EFFECTIVE_DATE",
                           "date" : "2026-09-12",
-                          "ageDays" : 73,
+                          "ageDays" : 78,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : null,
@@ -4259,12 +4274,12 @@
                           "usdToVndRate" : 25100.0
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "5590ab36-5bf7-4248-8ddc-b9abb41a11f7",
+                          "sourceId" : "b66d990f-6909-4913-b96b-91cf528c1d54",
                           "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
-                          "liquidity" : "HIGH",
+                          "liquidity" : "MEDIUM",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-19",
+                          "date" : "2026-11-24",
                           "ageDays" : 5,
                           "daysUntilDue" : null,
                           "overdue" : null,
@@ -4280,13 +4295,13 @@
                   "a USD account before a settings rate is declared, and a USD loan at its own rate" : {
                     "description" : "a USD account before a settings rate is declared, and a USD loan at its own rate",
                     "value" : {
-                      "asOfDate" : "2026-11-24",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "complete" : false,
                       "thresholds" : {
                         "maxCategoryShare" : 0.5,
                         "maxDebtToAssetRatio" : 0.4,
-                        "maxLowLiquidityShare" : 0.6,
+                        "minLiquidShare" : 0.2,
                         "dueWindowDays" : 30,
                         "maxValuationAgeDays" : 30,
                         "maxExchangeRateAgeDays" : 5
@@ -4302,13 +4317,13 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "3897dd94-10c9-467d-9998-53dbb6429778",
-                          "name" : "Tài khoản USD",
+                          "sourceId" : "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                          "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
                           "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-21",
-                          "ageDays" : 3,
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
@@ -4328,13 +4343,13 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "3897dd94-10c9-467d-9998-53dbb6429778",
-                          "name" : "Tài khoản USD",
+                          "sourceId" : "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                          "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
                           "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-21",
-                          "ageDays" : 3,
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
@@ -4348,19 +4363,19 @@
                         "status" : "UNAVAILABLE",
                         "observed" : null,
                         "threshold" : {
-                          "comparison" : "GREATER_THAN",
-                          "value" : 0.6,
+                          "comparison" : "LESS_THAN",
+                          "value" : 0.2,
                           "unit" : "FRACTION"
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "3897dd94-10c9-467d-9998-53dbb6429778",
-                          "name" : "Tài khoản USD",
+                          "sourceId" : "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                          "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
                           "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-21",
-                          "ageDays" : 3,
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
@@ -4371,47 +4386,25 @@
                         "unavailableReason" : "MISSING_EXCHANGE_RATE"
                       }, {
                         "ruleId" : "UPCOMING_LIABILITY_DUE",
-                        "status" : "ATTENTION",
-                        "observed" : {
-                          "value" : 20,
-                          "unit" : "DAYS",
-                          "subject" : null,
-                          "numeratorVnd" : null,
-                          "denominatorVnd" : null,
-                          "date" : "2026-12-14"
-                        },
+                        "status" : "UNAVAILABLE",
+                        "observed" : null,
                         "threshold" : {
                           "comparison" : "AT_MOST",
                           "value" : 30,
                           "unit" : "DAYS"
                         },
-                        "evidence" : [ {
-                          "sourceType" : "LIABILITY",
-                          "sourceId" : "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                          "name" : "Khoản vay USD từ người thân",
-                          "category" : "PERSONAL_LOAN",
-                          "liquidity" : null,
-                          "dateKind" : "MATURITY_DATE",
-                          "date" : "2026-12-14",
-                          "ageDays" : null,
-                          "daysUntilDue" : 20,
-                          "overdue" : false,
-                          "amount" : 5000.0,
-                          "currency" : "USD",
-                          "amountVnd" : 1.255E8,
-                          "usdToVndRate" : 25100.0
-                        } ],
-                        "unavailableReason" : null
+                        "evidence" : [ ],
+                        "unavailableReason" : "NO_LIABILITIES"
                       }, {
                         "ruleId" : "STALE_VALUATION",
                         "status" : "OK",
                         "observed" : {
-                          "value" : 3,
+                          "value" : 2,
                           "unit" : "DAYS",
                           "subject" : null,
                           "numeratorVnd" : null,
                           "denominatorVnd" : null,
-                          "date" : "2026-11-21"
+                          "date" : "2026-11-27"
                         },
                         "threshold" : {
                           "comparison" : "GREATER_THAN",
@@ -4420,13 +4413,13 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "3897dd94-10c9-467d-9998-53dbb6429778",
-                          "name" : "Tài khoản USD",
+                          "sourceId" : "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                          "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
                           "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-21",
-                          "ageDays" : 3,
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
@@ -4446,13 +4439,13 @@
                         },
                         "evidence" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "3897dd94-10c9-467d-9998-53dbb6429778",
-                          "name" : "Tài khoản USD",
+                          "sourceId" : "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                          "name" : "Tiền gửi USD",
                           "category" : "BANK_ACCOUNT",
                           "liquidity" : "HIGH",
                           "dateKind" : "VALUATION_DATE",
-                          "date" : "2026-11-21",
-                          "ageDays" : 3,
+                          "date" : "2026-11-27",
+                          "ageDays" : 2,
                           "daysUntilDue" : null,
                           "overdue" : null,
                           "amount" : 20000.0,
@@ -4467,13 +4460,13 @@
                   "a user with no record yet" : {
                     "description" : "a user with no record yet",
                     "value" : {
-                      "asOfDate" : "2026-11-24",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "complete" : true,
                       "thresholds" : {
                         "maxCategoryShare" : 0.5,
                         "maxDebtToAssetRatio" : 0.4,
-                        "maxLowLiquidityShare" : 0.6,
+                        "minLiquidShare" : 0.2,
                         "dueWindowDays" : 30,
                         "maxValuationAgeDays" : 30,
                         "maxExchangeRateAgeDays" : 5
@@ -4505,8 +4498,8 @@
                         "status" : "UNAVAILABLE",
                         "observed" : null,
                         "threshold" : {
-                          "comparison" : "GREATER_THAN",
-                          "value" : 0.6,
+                          "comparison" : "LESS_THAN",
+                          "value" : 0.2,
                           "unit" : "FRACTION"
                         },
                         "evidence" : [ ],
@@ -8797,7 +8790,7 @@
                   "the design #90 baseline: eight findings need attention, eight suggestions" : {
                     "description" : "the design #90 baseline: eight findings need attention, eight suggestions",
                     "value" : {
-                      "asOfDate" : "2026-11-28",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "month" : "2026-11",
                       "disclaimer" : "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -8818,7 +8811,7 @@
                       "unevaluated" : {
                         "count" : 3,
                         "findings" : [ {
-                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:a9e3da71-f958-4f70-b940-5eb18e841324",
+                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:b3287817-27c1-4cd4-a761-db2f4ead1820",
                           "source" : "GOAL_PROJECTION",
                           "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                           "status" : "NOT_EVALUATED",
@@ -8833,16 +8826,16 @@
                           },
                           "affectedRecords" : [ {
                             "sourceType" : "GOAL",
-                            "sourceId" : "a9e3da71-f958-4f70-b940-5eb18e841324",
+                            "sourceId" : "b3287817-27c1-4cd4-a761-db2f4ead1820",
                             "name" : "Quỹ cưới",
-                            "route" : "/api/v1/goals/a9e3da71-f958-4f70-b940-5eb18e841324"
+                            "route" : "/api/v1/goals/b3287817-27c1-4cd4-a761-db2f4ead1820"
                           } ],
                           "dueDate" : "2026-10-31",
                           "relativeDeviation" : null,
                           "noteId" : "USER_ASSUMED_RETURN",
                           "reason" : "TARGET_DATE_PASSED"
                         }, {
-                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:83678758-dd5b-4ab7-bdc6-6659cfc0d948",
+                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:f4b9263f-fd76-4c4a-af9d-110937e4a77a",
                           "source" : "GOAL_PROJECTION",
                           "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                           "status" : "NOT_EVALUATED",
@@ -8857,16 +8850,16 @@
                           },
                           "affectedRecords" : [ {
                             "sourceType" : "GOAL",
-                            "sourceId" : "83678758-dd5b-4ab7-bdc6-6659cfc0d948",
+                            "sourceId" : "f4b9263f-fd76-4c4a-af9d-110937e4a77a",
                             "name" : "Du lịch Nhật Bản cuối năm",
-                            "route" : "/api/v1/goals/83678758-dd5b-4ab7-bdc6-6659cfc0d948"
+                            "route" : "/api/v1/goals/f4b9263f-fd76-4c4a-af9d-110937e4a77a"
                           } ],
                           "dueDate" : "2026-11-30",
                           "relativeDeviation" : null,
                           "noteId" : "USER_ASSUMED_RETURN",
                           "reason" : "NO_CONTRIBUTION_MONTH"
                         }, {
-                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:72ca672c-28f0-44ca-9824-457f0d4f00d2",
+                          "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:1ee97f51-6fdc-4c91-9089-9048178011a6",
                           "source" : "GOAL_PROJECTION",
                           "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                           "status" : "NOT_EVALUATED",
@@ -8881,9 +8874,9 @@
                           },
                           "affectedRecords" : [ {
                             "sourceType" : "GOAL",
-                            "sourceId" : "72ca672c-28f0-44ca-9824-457f0d4f00d2",
+                            "sourceId" : "1ee97f51-6fdc-4c91-9089-9048178011a6",
                             "name" : "Quỹ hưu trí",
-                            "route" : "/api/v1/goals/72ca672c-28f0-44ca-9824-457f0d4f00d2"
+                            "route" : "/api/v1/goals/1ee97f51-6fdc-4c91-9089-9048178011a6"
                           } ],
                           "dueDate" : "2046-12-31",
                           "relativeDeviation" : null,
@@ -8914,18 +8907,59 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                          "sourceId" : "91189a8c-fb66-4385-ae3a-ad1304326463",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                          "route" : "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                          "sourceId" : "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                          "route" : "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.680888,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
+                        "reason" : null
+                      }, {
+                        "findingId" : "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
+                        "source" : "WEALTH_SNAPSHOT",
+                        "ruleId" : "LOW_LIQUIDITY_SHARE",
+                        "status" : "OK",
+                        "tier" : null,
+                        "actionFamily" : null,
+                        "observed" : {
+                          "value" : 0.250125,
+                          "unit" : "FRACTION",
+                          "subject" : null,
+                          "date" : null,
+                          "numeratorVnd" : 3.002E9,
+                          "denominatorVnd" : 1.2002E10
+                        },
+                        "threshold" : {
+                          "comparison" : "LESS_THAN",
+                          "value" : 0.2,
+                          "unit" : "FRACTION",
+                          "property" : "rikkaus.snapshot.insights.min-liquid-share"
+                        },
+                        "affectedRecords" : [ {
+                          "sourceType" : "ASSET",
+                          "sourceId" : "1cfa2960-3f09-40fa-81ac-c071bfd31da4",
+                          "name" : "Danh mục cổ phiếu niêm yết",
+                          "route" : "/api/v1/assets/1cfa2960-3f09-40fa-81ac-c071bfd31da4"
+                        }, {
+                          "sourceType" : "ASSET",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
+                          "name" : "Tài khoản USD",
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
+                        }, {
+                          "sourceType" : "ASSET",
+                          "sourceId" : "92ac29df-2140-42b1-b26d-fc17333a6ad7",
+                          "name" : "Tiền mặt dự phòng",
+                          "route" : "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
+                        } ],
+                        "dueDate" : null,
+                        "relativeDeviation" : 0.250625,
+                        "noteId" : "USER_DECLARED_EXCHANGE_RATE",
                         "reason" : null
                       }, {
                         "findingId" : "FINANCIAL_HEALTH:SPENDING_EXCEEDS_INCOME",
@@ -8950,84 +8984,84 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "6c27c60d-9801-4290-a144-85319edc14f1",
+                          "sourceId" : "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                          "route" : "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                          "sourceId" : "36272ff1-7d9b-4807-a7d5-7712744dc192",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                          "route" : "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "426df132-cc32-4966-a3a9-5d661d96bdac",
+                          "sourceId" : "a9fbbc6b-f2fc-4cef-98a9-a398704f5bcb",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/426df132-cc32-4966-a3a9-5d661d96bdac"
+                          "route" : "/api/v1/cash-flow-entries/a9fbbc6b-f2fc-4cef-98a9-a398704f5bcb"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "25f32cea-7188-4acd-9326-8fb2b097ffa4",
+                          "sourceId" : "dd93c053-2860-493a-9513-dde6838b5020",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/25f32cea-7188-4acd-9326-8fb2b097ffa4"
+                          "route" : "/api/v1/cash-flow-entries/dd93c053-2860-493a-9513-dde6838b5020"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "c1865754-44b6-4e26-9638-138d1543ab32",
+                          "sourceId" : "4296f892-5a5a-40ca-8843-1def1f72a48c",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/c1865754-44b6-4e26-9638-138d1543ab32"
+                          "route" : "/api/v1/cash-flow-entries/4296f892-5a5a-40ca-8843-1def1f72a48c"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "a981b028-d978-4f5b-b9d7-f50672559f4e",
+                          "sourceId" : "27dd2dad-0368-4767-86fc-2b8cbb707493",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/a981b028-d978-4f5b-b9d7-f50672559f4e"
+                          "route" : "/api/v1/cash-flow-entries/27dd2dad-0368-4767-86fc-2b8cbb707493"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "91a1e354-d202-485d-893f-0fc16ca250e1",
+                          "sourceId" : "16fa76ec-d428-4d45-be39-e1cc116b8fb3",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/91a1e354-d202-485d-893f-0fc16ca250e1"
+                          "route" : "/api/v1/cash-flow-entries/16fa76ec-d428-4d45-be39-e1cc116b8fb3"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "27d8f509-8d46-4ace-a428-152674535b2b",
+                          "sourceId" : "e1d96af4-1581-4416-b1f6-ac6a305af90d",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/27d8f509-8d46-4ace-a428-152674535b2b"
+                          "route" : "/api/v1/cash-flow-entries/e1d96af4-1581-4416-b1f6-ac6a305af90d"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66",
+                          "sourceId" : "88925c32-aa59-42e5-b5ce-57e39840c14b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66"
+                          "route" : "/api/v1/cash-flow-entries/88925c32-aa59-42e5-b5ce-57e39840c14b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "366708a7-f76d-47a1-8a17-d1423dd48597",
+                          "sourceId" : "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                          "route" : "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "3dd78bcb-8a86-4dab-b334-07e46b25b2ad",
+                          "sourceId" : "1a77cfbd-8547-41ae-bc2c-d563b6221fe4",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/3dd78bcb-8a86-4dab-b334-07e46b25b2ad"
+                          "route" : "/api/v1/cash-flow-entries/1a77cfbd-8547-41ae-bc2c-d563b6221fe4"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "66183fdd-fd7c-4226-a15c-48984178168b",
+                          "sourceId" : "a39d9258-7152-45cc-b922-672831f1d62f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/66183fdd-fd7c-4226-a15c-48984178168b"
+                          "route" : "/api/v1/cash-flow-entries/a39d9258-7152-45cc-b922-672831f1d62f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "d4923c14-5493-4223-9ad1-bce47b811374",
+                          "sourceId" : "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                          "route" : "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "8d095cfd-ed83-4a54-a656-e2d0c854540b",
+                          "sourceId" : "d0f50708-785d-4221-87d0-f8c29fefcecd",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/8d095cfd-ed83-4a54-a656-e2d0c854540b"
+                          "route" : "/api/v1/cash-flow-entries/d0f50708-785d-4221-87d0-f8c29fefcecd"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "69a8bded-7ad4-42cb-93f0-1c6ec267c87a",
+                          "sourceId" : "842d2419-dce2-409c-b7b4-34a5bdf33dc3",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/69a8bded-7ad4-42cb-93f0-1c6ec267c87a"
+                          "route" : "/api/v1/cash-flow-entries/842d2419-dce2-409c-b7b4-34a5bdf33dc3"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "3403ab97-f0f2-460f-835e-613040c1e767",
+                          "sourceId" : "47581a94-0ad3-44fb-a572-0b81f6f6a6cc",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/3403ab97-f0f2-460f-835e-613040c1e767"
+                          "route" : "/api/v1/cash-flow-entries/47581a94-0ad3-44fb-a572-0b81f6f6a6cc"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : null,
@@ -9056,19 +9090,19 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "670965f3-f35a-44af-91c9-b5995dd22e89",
+                          "sourceId" : "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                           "name" : null,
-                          "route" : "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                          "route" : "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
                           "name" : null,
-                          "route" : "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "6c27c60d-9801-4290-a144-85319edc14f1",
+                          "sourceId" : "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                          "route" : "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : null,
@@ -9097,49 +9131,49 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "670965f3-f35a-44af-91c9-b5995dd22e89",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
                           "name" : null,
-                          "route" : "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                          "sourceId" : "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                           "name" : null,
-                          "route" : "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                          "route" : "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "7c741a7f-0cae-4982-b94d-b7e92b76f39f",
+                          "sourceId" : "2626a1ff-b0ec-48a6-b833-e606cc44e53d",
                           "name" : null,
-                          "route" : "/api/v1/assets/7c741a7f-0cae-4982-b94d-b7e92b76f39f"
+                          "route" : "/api/v1/assets/2626a1ff-b0ec-48a6-b833-e606cc44e53d"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "27d8f509-8d46-4ace-a428-152674535b2b",
+                          "sourceId" : "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/27d8f509-8d46-4ace-a428-152674535b2b"
+                          "route" : "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "366708a7-f76d-47a1-8a17-d1423dd48597",
+                          "sourceId" : "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                          "route" : "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "66183fdd-fd7c-4226-a15c-48984178168b",
+                          "sourceId" : "a39d9258-7152-45cc-b922-672831f1d62f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/66183fdd-fd7c-4226-a15c-48984178168b"
+                          "route" : "/api/v1/cash-flow-entries/a39d9258-7152-45cc-b922-672831f1d62f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "6c27c60d-9801-4290-a144-85319edc14f1",
+                          "sourceId" : "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                          "route" : "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "8d095cfd-ed83-4a54-a656-e2d0c854540b",
+                          "sourceId" : "d0f50708-785d-4221-87d0-f8c29fefcecd",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/8d095cfd-ed83-4a54-a656-e2d0c854540b"
+                          "route" : "/api/v1/cash-flow-entries/d0f50708-785d-4221-87d0-f8c29fefcecd"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "d4923c14-5493-4223-9ad1-bce47b811374",
+                          "sourceId" : "e1d96af4-1581-4416-b1f6-ac6a305af90d",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                          "route" : "/api/v1/cash-flow-entries/e1d96af4-1581-4416-b1f6-ac6a305af90d"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 9.0,
@@ -9168,49 +9202,49 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "366708a7-f76d-47a1-8a17-d1423dd48597",
+                          "sourceId" : "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                          "route" : "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "d4923c14-5493-4223-9ad1-bce47b811374",
+                          "sourceId" : "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                          "route" : "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                          "sourceId" : "36272ff1-7d9b-4807-a7d5-7712744dc192",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                          "route" : "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "25f32cea-7188-4acd-9326-8fb2b097ffa4",
+                          "sourceId" : "dd93c053-2860-493a-9513-dde6838b5020",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/25f32cea-7188-4acd-9326-8fb2b097ffa4"
+                          "route" : "/api/v1/cash-flow-entries/dd93c053-2860-493a-9513-dde6838b5020"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "c1865754-44b6-4e26-9638-138d1543ab32",
+                          "sourceId" : "4296f892-5a5a-40ca-8843-1def1f72a48c",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/c1865754-44b6-4e26-9638-138d1543ab32"
+                          "route" : "/api/v1/cash-flow-entries/4296f892-5a5a-40ca-8843-1def1f72a48c"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "91a1e354-d202-485d-893f-0fc16ca250e1",
+                          "sourceId" : "16fa76ec-d428-4d45-be39-e1cc116b8fb3",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/91a1e354-d202-485d-893f-0fc16ca250e1"
+                          "route" : "/api/v1/cash-flow-entries/16fa76ec-d428-4d45-be39-e1cc116b8fb3"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66",
+                          "sourceId" : "88925c32-aa59-42e5-b5ce-57e39840c14b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66"
+                          "route" : "/api/v1/cash-flow-entries/88925c32-aa59-42e5-b5ce-57e39840c14b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "3dd78bcb-8a86-4dab-b334-07e46b25b2ad",
+                          "sourceId" : "1a77cfbd-8547-41ae-bc2c-d563b6221fe4",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/3dd78bcb-8a86-4dab-b334-07e46b25b2ad"
+                          "route" : "/api/v1/cash-flow-entries/1a77cfbd-8547-41ae-bc2c-d563b6221fe4"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "3403ab97-f0f2-460f-835e-613040c1e767",
+                          "sourceId" : "47581a94-0ad3-44fb-a572-0b81f6f6a6cc",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/3403ab97-f0f2-460f-835e-613040c1e767"
+                          "route" : "/api/v1/cash-flow-entries/47581a94-0ad3-44fb-a572-0b81f6f6a6cc"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.742063,
@@ -9239,31 +9273,31 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "670965f3-f35a-44af-91c9-b5995dd22e89",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
                           "name" : null,
-                          "route" : "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                          "sourceId" : "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                           "name" : null,
-                          "route" : "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                          "route" : "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                          "sourceId" : "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                           "name" : null,
-                          "route" : "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                          "route" : "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                          "sourceId" : "91189a8c-fb66-4385-ae3a-ad1304326463",
                           "name" : null,
-                          "route" : "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                          "route" : "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                         } ],
                         "dueDate" : "2026-11-30",
                         "relativeDeviation" : 11.807882,
                         "noteId" : "USER_DECLARED_EXCHANGE_RATE",
                         "reason" : null
                       }, {
-                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:2084813d-f020-4be0-81bb-5eec7a40c58c",
+                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:10bd275c-9faa-4d66-af8c-e8729ae46955",
                         "source" : "GOAL_PROJECTION",
                         "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                         "status" : "OK",
@@ -9285,9 +9319,9 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "GOAL",
-                          "sourceId" : "2084813d-f020-4be0-81bb-5eec7a40c58c",
+                          "sourceId" : "10bd275c-9faa-4d66-af8c-e8729ae46955",
                           "name" : "Quỹ dự phòng 6 tháng",
-                          "route" : "/api/v1/goals/2084813d-f020-4be0-81bb-5eec7a40c58c"
+                          "route" : "/api/v1/goals/10bd275c-9faa-4d66-af8c-e8729ae46955"
                         } ],
                         "dueDate" : "2027-11-30",
                         "relativeDeviation" : -0.104,
@@ -9317,43 +9351,12 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                          "sourceId" : "2a6b3270-fd14-4943-9d27-26c528febc16",
                           "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                          "route" : "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.249792,
-                        "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
-                        "reason" : null
-                      }, {
-                        "findingId" : "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
-                        "source" : "WEALTH_SNAPSHOT",
-                        "ruleId" : "LOW_LIQUIDITY_SHARE",
-                        "status" : "ATTENTION",
-                        "tier" : 3,
-                        "actionFamily" : "RECONCILE_CASH_WITH_RESERVE",
-                        "observed" : {
-                          "value" : 0.624896,
-                          "unit" : "FRACTION",
-                          "subject" : null,
-                          "date" : null,
-                          "numeratorVnd" : 7.5E9,
-                          "denominatorVnd" : 1.2002E10
-                        },
-                        "threshold" : {
-                          "comparison" : "GREATER_THAN",
-                          "value" : 0.6,
-                          "unit" : "FRACTION",
-                          "property" : "rikkaus.snapshot.insights.max-low-liquidity-share"
-                        },
-                        "affectedRecords" : [ {
-                          "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
-                          "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
-                        } ],
-                        "dueDate" : null,
-                        "relativeDeviation" : 0.041493,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9364,7 +9367,7 @@
                         "tier" : 1,
                         "actionFamily" : "RECONCILE_CASH_WITH_OBLIGATIONS",
                         "observed" : {
-                          "value" : 2,
+                          "value" : 1,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-11-30",
@@ -9379,17 +9382,17 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                          "sourceId" : "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                          "route" : "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                          "sourceId" : "91189a8c-fb66-4385-ae3a-ad1304326463",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                          "route" : "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                         } ],
                         "dueDate" : "2026-11-30",
-                        "relativeDeviation" : 0.933333,
+                        "relativeDeviation" : 0.966667,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9400,7 +9403,7 @@
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
                         "observed" : {
-                          "value" : 48,
+                          "value" : 49,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-10-11",
@@ -9415,12 +9418,12 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                          "sourceId" : "2a6b3270-fd14-4943-9d27-26c528febc16",
                           "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                          "route" : "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.6,
+                        "relativeDeviation" : 0.633333,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9431,7 +9434,7 @@
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
                         "observed" : {
-                          "value" : 77,
+                          "value" : 78,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-09-12",
@@ -9451,12 +9454,12 @@
                           "route" : "/api/v1/settings/exchange-rate"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "670965f3-f35a-44af-91c9-b5995dd22e89",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
                           "name" : "Tài khoản USD",
-                          "route" : "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 14.4,
+                        "relativeDeviation" : 14.6,
                         "noteId" : "USER_DECLARED_EXCHANGE_RATE",
                         "reason" : null
                       }, {
@@ -9482,16 +9485,16 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                          "sourceId" : "36272ff1-7d9b-4807-a7d5-7712744dc192",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                          "route" : "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.222222,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
-                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94",
                         "source" : "GOAL_PROJECTION",
                         "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                         "status" : "ATTENTION",
@@ -9513,16 +9516,16 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "GOAL",
-                          "sourceId" : "78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+                          "sourceId" : "53050c36-f244-4b15-952d-2db00496fd94",
                           "name" : "Mua nhà phố Thủ Đức",
-                          "route" : "/api/v1/goals/78660fea-fd3f-4d2f-9758-f3840c40b3a4"
+                          "route" : "/api/v1/goals/53050c36-f244-4b15-952d-2db00496fd94"
                         } ],
                         "dueDate" : "2029-11-30",
                         "relativeDeviation" : 0.1051,
                         "noteId" : "USER_ASSUMED_RETURN",
                         "reason" : null
                       }, {
-                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541",
+                        "findingId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
                         "source" : "GOAL_PROJECTION",
                         "ruleId" : "GOAL_CONTRIBUTION_COVERAGE",
                         "status" : "ATTENTION",
@@ -9544,9 +9547,9 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "GOAL",
-                          "sourceId" : "9252f931-370d-4381-b9d1-1f940e27c541",
+                          "sourceId" : "d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
                           "name" : "Học phí đại học cho con",
-                          "route" : "/api/v1/goals/9252f931-370d-4381-b9d1-1f940e27c541"
+                          "route" : "/api/v1/goals/d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4"
                         } ],
                         "dueDate" : "2034-08-31",
                         "relativeDeviation" : 0.331,
@@ -9564,17 +9567,17 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:UPCOMING_LIABILITY_DUE" ],
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                          "sourceId" : "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                          "route" : "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                          "sourceId" : "91189a8c-fb66-4385-ae3a-ad1304326463",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                          "route" : "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                         } ],
                         "dueDate" : "2026-11-30",
-                        "relativeDeviation" : 0.933333,
+                        "relativeDeviation" : 0.966667,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       }, {
                         "suggestionId" : "WEALTH_SNAPSHOT:CATEGORY_CONCENTRATION",
@@ -9587,9 +9590,9 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:CATEGORY_CONCENTRATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                          "sourceId" : "2a6b3270-fd14-4943-9d27-26c528febc16",
                           "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                          "route" : "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.249792,
@@ -9605,70 +9608,52 @@
                         "findingIds" : [ "FINANCIAL_HEALTH:INCOME_CONCENTRATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                          "sourceId" : "36272ff1-7d9b-4807-a7d5-7712744dc192",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                          "route" : "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.222222,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       }, {
-                        "suggestionId" : "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
+                        "suggestionId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94",
                         "rank" : 4,
-                        "priority" : false,
-                        "tier" : 3,
-                        "actionFamily" : "RECONCILE_CASH_WITH_RESERVE",
-                        "actionId" : "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-                        "action" : "You may compare your cash reserve with the assets that are slower to turn into cash, such as Căn hộ Thảo Điền, then review the result.",
-                        "findingIds" : [ "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE" ],
-                        "affectedRecords" : [ {
-                          "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
-                          "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
-                        } ],
-                        "dueDate" : null,
-                        "relativeDeviation" : 0.041493,
-                        "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
-                      }, {
-                        "suggestionId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4",
-                        "rank" : 5,
                         "priority" : false,
                         "tier" : 4,
                         "actionFamily" : "REVIEW_GOAL_PLAN",
                         "actionId" : "CONSIDER_GOAL_PLAN_OPTIONS",
                         "action" : "You may consider raising the monthly contribution, moving the target date, or adjusting the target amount of Mua nhà phố Thủ Đức, then review the result.",
-                        "findingIds" : [ "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4" ],
+                        "findingIds" : [ "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94" ],
                         "affectedRecords" : [ {
                           "sourceType" : "GOAL",
-                          "sourceId" : "78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+                          "sourceId" : "53050c36-f244-4b15-952d-2db00496fd94",
                           "name" : "Mua nhà phố Thủ Đức",
-                          "route" : "/api/v1/goals/78660fea-fd3f-4d2f-9758-f3840c40b3a4"
+                          "route" : "/api/v1/goals/53050c36-f244-4b15-952d-2db00496fd94"
                         } ],
                         "dueDate" : "2029-11-30",
                         "relativeDeviation" : 0.1051,
                         "noteIds" : [ "USER_ASSUMED_RETURN" ]
                       }, {
-                        "suggestionId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541",
-                        "rank" : 6,
+                        "suggestionId" : "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
+                        "rank" : 5,
                         "priority" : false,
                         "tier" : 4,
                         "actionFamily" : "REVIEW_GOAL_PLAN",
                         "actionId" : "CONSIDER_GOAL_PLAN_OPTIONS",
                         "action" : "You may consider raising the monthly contribution, moving the target date, or adjusting the target amount of Học phí đại học cho con, then review the result.",
-                        "findingIds" : [ "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541" ],
+                        "findingIds" : [ "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4" ],
                         "affectedRecords" : [ {
                           "sourceType" : "GOAL",
-                          "sourceId" : "9252f931-370d-4381-b9d1-1f940e27c541",
+                          "sourceId" : "d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
                           "name" : "Học phí đại học cho con",
-                          "route" : "/api/v1/goals/9252f931-370d-4381-b9d1-1f940e27c541"
+                          "route" : "/api/v1/goals/d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4"
                         } ],
                         "dueDate" : "2034-08-31",
                         "relativeDeviation" : 0.331,
                         "noteIds" : [ "USER_ASSUMED_RETURN" ]
                       }, {
                         "suggestionId" : "WEALTH_SNAPSHOT:STALE_EXCHANGE_RATE",
-                        "rank" : 7,
+                        "rank" : 6,
                         "priority" : false,
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
@@ -9682,16 +9667,16 @@
                           "route" : "/api/v1/settings/exchange-rate"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "670965f3-f35a-44af-91c9-b5995dd22e89",
+                          "sourceId" : "a1185672-3c42-4727-a637-7d880736b8bb",
                           "name" : "Tài khoản USD",
-                          "route" : "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                          "route" : "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 14.4,
+                        "relativeDeviation" : 14.6,
                         "noteIds" : [ "USER_DECLARED_EXCHANGE_RATE" ]
                       }, {
                         "suggestionId" : "WEALTH_SNAPSHOT:STALE_VALUATION",
-                        "rank" : 8,
+                        "rank" : 7,
                         "priority" : false,
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
@@ -9700,12 +9685,12 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:STALE_VALUATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                          "sourceId" : "2a6b3270-fd14-4943-9d27-26c528febc16",
                           "name" : "Căn hộ Thảo Điền",
-                          "route" : "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                          "route" : "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.6,
+                        "relativeDeviation" : 0.633333,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       } ]
                     }
@@ -9713,7 +9698,7 @@
                   "a stressed month: three tier-1 findings merge into one suggestion" : {
                     "description" : "a stressed month: three tier-1 findings merge into one suggestion",
                     "value" : {
-                      "asOfDate" : "2026-11-28",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "month" : "2026-11",
                       "disclaimer" : "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -9758,14 +9743,14 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                          "sourceId" : "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                          "route" : "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "c7a494d3-634f-4a08-a0da-177f3864da36",
+                          "sourceId" : "76b42fdb-3f83-4277-a612-40639fbc7636",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                          "route" : "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.117918,
@@ -9795,9 +9780,9 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                          "sourceId" : "ed8778e5-41ce-4086-946a-74a060d8fdea",
                           "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                          "route" : "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.980654,
@@ -9811,27 +9796,32 @@
                         "tier" : 3,
                         "actionFamily" : "RECONCILE_CASH_WITH_RESERVE",
                         "observed" : {
-                          "value" : 0.990327,
+                          "value" : 0.009673,
                           "unit" : "FRACTION",
                           "subject" : null,
                           "date" : null,
-                          "numeratorVnd" : 4.3E9,
+                          "numeratorVnd" : 4.2E7,
                           "denominatorVnd" : 4.342E9
                         },
                         "threshold" : {
-                          "comparison" : "GREATER_THAN",
-                          "value" : 0.6,
+                          "comparison" : "LESS_THAN",
+                          "value" : 0.2,
                           "unit" : "FRACTION",
-                          "property" : "rikkaus.snapshot.insights.max-low-liquidity-share"
+                          "property" : "rikkaus.snapshot.insights.min-liquid-share"
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
-                          "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
+                          "name" : "Tài khoản thanh toán",
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
+                        }, {
+                          "sourceType" : "ASSET",
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
+                          "name" : "Tiền mặt",
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.650545,
+                        "relativeDeviation" : 0.951635,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9842,7 +9832,7 @@
                         "tier" : 1,
                         "actionFamily" : "RECONCILE_CASH_WITH_OBLIGATIONS",
                         "observed" : {
-                          "value" : 2,
+                          "value" : 1,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-11-30",
@@ -9857,17 +9847,17 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "c7a494d3-634f-4a08-a0da-177f3864da36",
+                          "sourceId" : "76b42fdb-3f83-4277-a612-40639fbc7636",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                          "route" : "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                          "sourceId" : "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                          "route" : "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                         } ],
                         "dueDate" : "2026-11-30",
-                        "relativeDeviation" : 0.933333,
+                        "relativeDeviation" : 0.966667,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9878,7 +9868,7 @@
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
                         "observed" : {
-                          "value" : 52,
+                          "value" : 53,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-10-07",
@@ -9893,12 +9883,12 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                          "sourceId" : "ed8778e5-41ce-4086-946a-74a060d8fdea",
                           "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                          "route" : "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.733333,
+                        "relativeDeviation" : 0.766667,
                         "noteId" : "MANUAL_ENTRY_NOT_RECONCILED",
                         "reason" : null
                       }, {
@@ -9909,7 +9899,7 @@
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
                         "observed" : {
-                          "value" : 77,
+                          "value" : 78,
                           "unit" : "DAYS",
                           "subject" : null,
                           "date" : "2026-09-12",
@@ -9929,7 +9919,7 @@
                           "route" : "/api/v1/settings/exchange-rate"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 14.4,
+                        "relativeDeviation" : 14.6,
                         "noteId" : "USER_DECLARED_EXCHANGE_RATE",
                         "reason" : null
                       }, {
@@ -9955,39 +9945,39 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                          "sourceId" : "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                          "route" : "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : null,
@@ -10016,44 +10006,44 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
                           "name" : null,
-                          "route" : "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                           "name" : null,
-                          "route" : "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : null,
@@ -10082,44 +10072,44 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                           "name" : null,
-                          "route" : "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
                           "name" : null,
-                          "route" : "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.766667,
@@ -10148,19 +10138,19 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 2.137066,
@@ -10189,24 +10179,24 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                           "name" : null,
-                          "route" : "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
                           "name" : null,
-                          "route" : "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "c7a494d3-634f-4a08-a0da-177f3864da36",
+                          "sourceId" : "76b42fdb-3f83-4277-a612-40639fbc7636",
                           "name" : null,
-                          "route" : "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                          "route" : "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                          "sourceId" : "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                           "name" : null,
-                          "route" : "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                          "route" : "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                         } ],
                         "dueDate" : "2026-11-30",
                         "relativeDeviation" : 0.172414,
@@ -10235,9 +10225,9 @@
                         },
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.666667,
@@ -10255,57 +10245,57 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:UPCOMING_LIABILITY_DUE", "FINANCIAL_HEALTH:LIQUIDITY_SHORT_FOR_UPCOMING_OBLIGATIONS", "FINANCIAL_HEALTH:FORECAST_CASH_NEGATIVE" ],
                         "affectedRecords" : [ {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "c7a494d3-634f-4a08-a0da-177f3864da36",
+                          "sourceId" : "76b42fdb-3f83-4277-a612-40639fbc7636",
                           "name" : "Thẻ tín dụng",
-                          "route" : "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                          "route" : "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                         }, {
                           "sourceType" : "LIABILITY",
-                          "sourceId" : "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                          "sourceId" : "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                           "name" : "Khoản vay mua căn hộ",
-                          "route" : "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                          "route" : "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                           "name" : null,
-                          "route" : "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
                           "name" : null,
-                          "route" : "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         } ],
                         "dueDate" : "2026-11-30",
-                        "relativeDeviation" : 0.933333,
+                        "relativeDeviation" : 0.966667,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED", "FORECAST_FROM_ENTERED_SCHEDULES" ]
                       }, {
                         "suggestionId" : "FINANCIAL_HEALTH:HIGH_DEBT_PAYMENT_BURDEN",
@@ -10318,19 +10308,19 @@
                         "findingIds" : [ "FINANCIAL_HEALTH:HIGH_DEBT_PAYMENT_BURDEN" ],
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 2.137066,
@@ -10346,39 +10336,39 @@
                         "findingIds" : [ "FINANCIAL_HEALTH:SPENDING_EXCEEDS_INCOME" ],
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                          "sourceId" : "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                          "route" : "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : null,
@@ -10394,65 +10384,65 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:CATEGORY_CONCENTRATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                          "sourceId" : "ed8778e5-41ce-4086-946a-74a060d8fdea",
                           "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                          "route" : "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.980654,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       }, {
-                        "suggestionId" : "FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE",
+                        "suggestionId" : "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE+FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE",
                         "rank" : 5,
                         "priority" : false,
                         "tier" : 3,
                         "actionFamily" : "RECONCILE_CASH_WITH_RESERVE",
                         "actionId" : "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-                        "action" : "You may compare your cash reserve with the reference number of months of essential expenses, then review the result.",
-                        "findingIds" : [ "FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE" ],
+                        "action" : "You may compare the cash you can use at once, such as Tài khoản thanh toán, with your reserve and upcoming needs, then review the result.",
+                        "findingIds" : [ "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE", "FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE" ],
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "0ee7f292-42fa-4285-8fb9-8429bc61f820",
-                          "name" : null,
-                          "route" : "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                          "sourceId" : "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
+                          "name" : "Tài khoản thanh toán",
+                          "route" : "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                         }, {
                           "sourceType" : "ASSET",
-                          "sourceId" : "6038c40e-eb37-491f-b732-b565d0a83a4f",
-                          "name" : null,
-                          "route" : "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                          "sourceId" : "460aa344-166f-4a33-ad9b-d0733c254d1b",
+                          "name" : "Tiền mặt",
+                          "route" : "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                          "sourceId" : "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                          "route" : "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                          "sourceId" : "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                          "route" : "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                          "sourceId" : "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                          "route" : "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                          "sourceId" : "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                          "route" : "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e1178763-ffff-458a-ba94-4e077a8f0935",
+                          "sourceId" : "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                          "route" : "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                         }, {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "e3129117-6064-4873-8918-de46290be58c",
+                          "sourceId" : "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                          "route" : "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.766667,
+                        "relativeDeviation" : 0.951635,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       }, {
                         "suggestionId" : "FINANCIAL_HEALTH:INCOME_CONCENTRATION",
@@ -10465,34 +10455,16 @@
                         "findingIds" : [ "FINANCIAL_HEALTH:INCOME_CONCENTRATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "CASH_FLOW_ENTRY",
-                          "sourceId" : "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                          "sourceId" : "89323daf-a885-4497-aa33-adfab8788f6b",
                           "name" : null,
-                          "route" : "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                          "route" : "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                         } ],
                         "dueDate" : null,
                         "relativeDeviation" : 0.666667,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       }, {
-                        "suggestionId" : "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
-                        "rank" : 7,
-                        "priority" : false,
-                        "tier" : 3,
-                        "actionFamily" : "RECONCILE_CASH_WITH_RESERVE",
-                        "actionId" : "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-                        "action" : "You may compare your cash reserve with the assets that are slower to turn into cash, such as Căn hộ cho thuê Quận 2, then review the result.",
-                        "findingIds" : [ "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE" ],
-                        "affectedRecords" : [ {
-                          "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
-                          "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
-                        } ],
-                        "dueDate" : null,
-                        "relativeDeviation" : 0.650545,
-                        "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
-                      }, {
                         "suggestionId" : "WEALTH_SNAPSHOT:STALE_EXCHANGE_RATE",
-                        "rank" : 8,
+                        "rank" : 7,
                         "priority" : false,
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
@@ -10506,11 +10478,11 @@
                           "route" : "/api/v1/settings/exchange-rate"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 14.4,
+                        "relativeDeviation" : 14.6,
                         "noteIds" : [ "USER_DECLARED_EXCHANGE_RATE" ]
                       }, {
                         "suggestionId" : "WEALTH_SNAPSHOT:STALE_VALUATION",
-                        "rank" : 9,
+                        "rank" : 8,
                         "priority" : false,
                         "tier" : 5,
                         "actionFamily" : "REFRESH_RECORD",
@@ -10519,12 +10491,12 @@
                         "findingIds" : [ "WEALTH_SNAPSHOT:STALE_VALUATION" ],
                         "affectedRecords" : [ {
                           "sourceType" : "ASSET",
-                          "sourceId" : "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                          "sourceId" : "ed8778e5-41ce-4086-946a-74a060d8fdea",
                           "name" : "Căn hộ cho thuê Quận 2",
-                          "route" : "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                          "route" : "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                         } ],
                         "dueDate" : null,
-                        "relativeDeviation" : 0.733333,
+                        "relativeDeviation" : 0.766667,
                         "noteIds" : [ "MANUAL_ENTRY_NOT_RECONCILED" ]
                       } ]
                     }
@@ -10532,7 +10504,7 @@
                   "a user with no record yet" : {
                     "description" : "a user with no record yet",
                     "value" : {
-                      "asOfDate" : "2026-11-28",
+                      "asOfDate" : "2026-11-29",
                       "timeZone" : "Asia/Ho_Chi_Minh",
                       "month" : "2026-11",
                       "disclaimer" : "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -10599,10 +10571,10 @@
                           "actionFamily" : null,
                           "observed" : null,
                           "threshold" : {
-                            "comparison" : "GREATER_THAN",
-                            "value" : 0.6,
+                            "comparison" : "LESS_THAN",
+                            "value" : 0.2,
                             "unit" : "FRACTION",
-                            "property" : "rikkaus.snapshot.insights.max-low-liquidity-share"
+                            "property" : "rikkaus.snapshot.insights.min-liquid-share"
                           },
                           "affectedRecords" : [ ],
                           "dueDate" : null,
@@ -10938,18 +10910,18 @@
             "example" : "VND"
           },
           "usdToVndRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "How many VND one USD buys, as declared by the user. Null until declared.",
             "example" : 25100.0
           },
           "effectiveDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The date the user declares the rate took effect. Not the time it was stored.",
             "example" : "2026-09-12"
           },
           "updatedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "When the server stored the declaration.",
             "example" : "2026-09-12T02:42:00Z"
@@ -10985,7 +10957,7 @@
             "example" : "an.nguyen@example.com"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The name the user chose, or the Google name if they never chose one.",
             "example" : "An Nguyễn"
           }
@@ -11111,58 +11083,58 @@
             "example" : "VND"
           },
           "usdToVndRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "VND for one USD, as the user entered it for this liability; the rate the wealth snapshot converts it at. Null for VND. Also null on a USD liability stored before rates were per liability whose owner had declared no rate; the next edit must supply one.",
             "example" : 25100.0
           },
           "rateEffectiveDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
             "example" : "2026-09-12"
           },
           "interestRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Nominal annual rate in percent. Null when not recorded.",
             "example" : 8.5
           },
           "startDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "When the liability began. Null when not recorded.",
             "example" : "2024-03-15"
           },
           "maturityDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "When it is due to be settled. Null when not recorded.",
             "example" : "2044-03-15"
           },
           "recurringPaymentAmount" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The total due each period. Null when there is no recurring payment.",
             "example" : 2.35E7
           },
           "recurringPaymentFrequency" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "How often it falls due. Null when there is no recurring payment.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY", null ],
             "example" : "MONTHLY"
           },
           "nextPaymentDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The next date a payment is due. Null when not recorded.",
             "example" : "2026-12-05"
           },
           "collateralAssetId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The pledged asset, owned by the same user. Null when none, or when that asset was deleted.",
             "example" : "a81d4f27-6c3e-4b19-8f55-0d2e7c9a3b64"
           },
           "notes" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The user's own note. Null when not recorded.",
             "example" : "Thế chấp căn hộ Thảo Điền."
           },
@@ -11275,12 +11247,12 @@
             "example" : "2030-12-31"
           },
           "plannedMonthlyContribution" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Planned monthly contribution. Null when not stated.",
             "example" : 2.5E7
           },
           "expectedAnnualReturnPercent" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The user's assumed annual return in percent. Null when no assumption.",
             "example" : 7.0
           },
@@ -11412,9 +11384,9 @@
             "example" : "RECURRING"
           },
           "recurrence" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "MONTHLY"
           },
           "effectiveDate" : {
@@ -11424,25 +11396,25 @@
             "example" : "2026-01-01"
           },
           "endDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The last date a recurring entry applies. Null when open-ended or one-time.",
             "example" : "2029-06-30"
           },
           "linkedAssetId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The user's asset this entry refers to. Null when unlinked.",
             "example" : "a81d4f27-6c3e-4b19-8f55-0d2e7c9a3b64"
           },
           "linkedLiabilityId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The user's liability this entry refers to. Null when unlinked.",
             "example" : "7d3e9a14-2c6b-4f81-a0d5-6b8e1f4c2a97"
           },
           "notes" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The user's own note. Null when not recorded.",
             "example" : "Lương tháng"
           },
@@ -11583,48 +11555,48 @@
             "example" : "HIGH"
           },
           "purchaseValue" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Purchase value or cost basis. Null when not recorded.",
             "example" : 19500.0
           },
           "purchaseDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "When the asset was acquired. Null when not recorded.",
             "example" : "2024-03-18"
           },
           "quantity" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Units held. Null when not recorded.",
             "example" : 20000.0
           },
           "institution" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Where it is held or stored. Null when not recorded.",
             "example" : "Ngân hàng An Tín"
           },
           "notes" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The user's own note. Null when not recorded.",
             "example" : "Tiền gửi dự phòng bằng USD."
           },
           "symbol" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Ticker, ISIN or fund code. Null when not recorded.",
             "example" : "VCB"
           },
           "costPerUnit" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "What one unit cost. Null when not recorded.",
             "example" : 21800.0
           },
           "currentPricePerUnit" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "What one unit is worth now. Null when not recorded. currentValue is not derived from it.",
             "example" : 24150.0
           },
           "interestRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Interest rate or expected yield as a percent per year, so 6.2500 is 6.25%. Null when not recorded.",
             "example" : 6.25
           },
@@ -11779,9 +11751,9 @@
             "example" : "catalog/assets"
           },
           "category" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "BUG, IDEA, QUESTION or OTHER; null when the user did not choose one.",
-            "enum" : [ "BUG", "IDEA", "QUESTION", "OTHER" ],
+            "enum" : [ "BUG", "IDEA", "QUESTION", "OTHER", null ],
             "example" : "BUG"
           },
           "message" : {
@@ -11822,7 +11794,7 @@
             "example" : "an.nguyen@example.com"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "An Nguyễn"
           }
         }
@@ -11900,9 +11872,9 @@
           },
           "currentValue" : {
             "type" : "number",
-            "description" : "What the asset is worth, in this asset's currency. Entered by the user; there is no price feed. Zero is allowed, negative is not.",
+            "description" : "What the asset is worth, in this asset's currency. Entered by the user; there is no price feed. Must be greater than zero.",
             "example" : 20000.0,
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "currency" : {
             "type" : "string",
@@ -12001,9 +11973,9 @@
         "properties" : {
           "value" : {
             "type" : "number",
-            "description" : "What the asset is worth, in the asset's own currency. The original amount, never a converted one. Zero is allowed, negative is not.",
+            "description" : "What the asset is worth, in the asset's own currency. The original amount, never a converted one. Must be greater than zero.",
             "example" : 21250.0,
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "currency" : {
             "type" : "string",
@@ -12079,23 +12051,23 @@
             "example" : "2026-09-14"
           },
           "usdToVndRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The USD/VND rate the user applied when recording this value. Null on a VND record, and null when the user did not capture it.",
             "example" : 25100.0
           },
           "rateEffectiveDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The date the user states that rate took effect. Null whenever usdToVndRate is.",
             "example" : "2026-09-12"
           },
           "note" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The user's note, or the reason for a correction. Null when not given.",
             "example" : "Cập nhật số dư sau khi đối chiếu sao kê."
           },
           "correctsValuationId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The record this one corrects, when it is a correction. Null otherwise.",
             "example" : "6d2f8a41-3b9c-4e07-8f15-2a7c4e9b0d63"
@@ -12164,18 +12136,18 @@
             "minItems" : 7
           },
           "dashboardReviewedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "When the user first reviewed their dashboard. Null until the client records it.",
             "example" : "2026-11-14T12:05:41.208Z"
           },
           "completedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "When the user completed the flow. Null unless status is COMPLETED."
           },
           "dismissedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "When the user dismissed the flow. Null unless status is DISMISSED."
           }
@@ -12236,7 +12208,7 @@
             "example" : "USD"
           },
           "valueVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "value in VND; null when USD and no rate is declared.",
             "example" : 5.02E8
           },
@@ -12257,7 +12229,7 @@
             "example" : "REAL_ESTATE"
           },
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The sum, or null when a record is excluded.",
             "example" : 6.1E9
           },
@@ -12313,7 +12285,7 @@
             "example" : false
           },
           "amount" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The recurring payment for PAYMENT, the outstanding balance for MATURITY, in the liability's currency. Null when no recurring payment is stated.",
             "example" : 1.875E7
           },
@@ -12323,7 +12295,7 @@
             "example" : "VND"
           },
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "amount in VND at the liability's own rate; null when amount is null or it is USD and the liability has no rate.",
             "example" : 1.875E7
           }
@@ -12359,12 +12331,12 @@
             "description" : "Every liability's outstanding balance, converted to VND."
           },
           "netWorth" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "totalAssets minus totalLiabilities; may be negative. Null when either amountVnd is null.",
             "example" : 1.047E10
           },
           "debtToAssetRatio" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "totalLiabilities / totalAssets as a fraction, six decimals, HALF_UP (0.127645 is 12.7645 %). Null when total assets are zero or either amountVnd is null.",
             "example" : 0.127645
           },
@@ -12373,7 +12345,7 @@
             "description" : "Assets whose liquidity is HIGH, converted to VND."
           },
           "lastDataUpdate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The newest date in sourceDates; null when there is no source.",
             "example" : "2026-09-19"
@@ -12428,37 +12400,37 @@
             "example" : "VND"
           },
           "usdToVndRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "VND for one USD, the liability's own rate that outstandingBalanceVnd is converted at. Null for VND, and on a USD liability that has no rate yet.",
             "example" : 25100.0
           },
           "rateEffectiveDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
             "example" : "2026-09-12"
           },
           "outstandingBalanceVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "outstandingBalance in VND at the liability's own usdToVndRate; null when USD and the liability has no rate.",
             "example" : 1.5E9
           },
           "nextPaymentDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "example" : "2026-12-20"
           },
           "maturityDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "example" : "2041-09-20"
           },
           "recurringPaymentAmount" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "example" : 1.875E7
           },
           "recurringPaymentFrequency" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "MONTHLY"
           },
           "updatedOn" : {
@@ -12479,7 +12451,7 @@
             "example" : "HIGH"
           },
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The sum, or null when a record is excluded.",
             "example" : 3.18E9
           },
@@ -12555,7 +12527,11 @@
             "example" : "VND"
           },
           "exchangeRate" : {
-            "$ref" : "#/components/schemas/WealthSnapshotExchangeRate",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/WealthSnapshotExchangeRate"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The USD/VND rate declared in settings, which every USD asset is converted with; null when none is declared. USD liabilities are converted at their own usdToVndRate instead."
           },
           "complete" : {
@@ -12619,13 +12595,13 @@
             "example" : "ASSET"
           },
           "sourceId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The asset or liability; null for EXCHANGE_RATE.",
             "example" : "6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531"
           },
           "name" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Its name; null for EXCHANGE_RATE.",
             "example" : "Danh mục cổ phiếu HOSE"
           },
@@ -12642,7 +12618,7 @@
         "description" : "A sum over records that may include unconverted USD ones. amountVnd is null when any record is excluded; knownAmountVnd is always the sum of the converted records.",
         "properties" : {
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The total, or null when excludedRecordCount > 0.",
             "example" : 1.2002E10
           },
@@ -12707,7 +12683,11 @@
             "example" : "ATTENTION"
           },
           "observed" : {
-            "$ref" : "#/components/schemas/SnapshotInsightObserved",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SnapshotInsightObserved"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "What the rule measured; null exactly when status is UNAVAILABLE."
           },
           "threshold" : {
@@ -12721,9 +12701,9 @@
             }
           },
           "unavailableReason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Why nothing could be observed; null unless status is UNAVAILABLE.",
-            "enum" : [ "NO_ASSETS", "NO_LIABILITIES", "NO_DUE_DATES", "MISSING_EXCHANGE_RATE", "ZERO_TOTAL_ASSETS" ]
+            "enum" : [ "NO_ASSETS", "NO_LIABILITIES", "NO_DUE_DATES", "MISSING_EXCHANGE_RATE", "ZERO_TOTAL_ASSETS", null ]
           }
         }
       },
@@ -12737,23 +12717,23 @@
             "example" : "ASSET"
           },
           "sourceId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "GET /api/v1/assets/{id} or /api/v1/liabilities/{id} reads it; null for EXCHANGE_RATE, which GET /api/v1/settings/exchange-rate reads.",
             "example" : "6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531"
           },
           "name" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "null for EXCHANGE_RATE.",
             "example" : "Căn hộ Thảo Điền"
           },
           "category" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The asset or liability category code; null for EXCHANGE_RATE.",
             "example" : "REAL_ESTATE"
           },
           "liquidity" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "HIGH, MEDIUM or LOW for an asset; null otherwise.",
             "example" : "LOW"
           },
@@ -12769,38 +12749,38 @@
             "example" : "2026-10-07"
           },
           "ageDays" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "asOfDate minus date, for VALUATION_DATE, UPDATED_ON and RATE_EFFECTIVE_DATE; null otherwise.",
             "example" : 48
           },
           "daysUntilDue" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "date minus asOfDate, for NEXT_PAYMENT_DATE and MATURITY_DATE, negative when overdue; null otherwise."
           },
           "overdue" : {
-            "type" : "boolean",
+            "type" : [ "boolean", "null" ],
             "description" : "date is before asOfDate; set on due rows only."
           },
           "amount" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "In the record's currency: an asset's value, a liability's outstanding balance, the recurring payment for NEXT_PAYMENT_DATE (null when none is stated) or the balance for MATURITY_DATE; null for EXCHANGE_RATE.",
             "example" : 7.5E9
           },
           "currency" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "null for EXCHANGE_RATE.",
-            "enum" : [ "VND", "USD" ],
+            "enum" : [ "VND", "USD", null ],
             "example" : "VND"
           },
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "amount in VND; null when amount is null or it is USD without a rate (the settings rate for an asset, its own rate for a liability).",
             "example" : 7.5E9
           },
           "usdToVndRate" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities."
           }
         }
@@ -12820,22 +12800,22 @@
             "example" : "FRACTION"
           },
           "subject" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The largest asset category for CATEGORY_CONCENTRATION; null otherwise.",
             "example" : "REAL_ESTATE"
           },
           "numeratorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "For a FRACTION, the VND amount divided; null for DAYS.",
             "example" : 7.5E9
           },
           "denominatorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "For a FRACTION, the VND amount divided by; null for DAYS.",
             "example" : 1.2002E10
           },
           "date" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "For DAYS, the date counted: the nearest due date, the oldest valuation date or the rate's effective date; null for a FRACTION."
           }
@@ -12847,8 +12827,8 @@
         "properties" : {
           "comparison" : {
             "type" : "string",
-            "description" : "GREATER_THAN: ATTENTION when observed.value > value. AT_MOST: ATTENTION when observed.value <= value.",
-            "enum" : [ "GREATER_THAN", "AT_MOST" ],
+            "description" : "GREATER_THAN: ATTENTION when observed.value > value. LESS_THAN: ATTENTION when observed.value < value. AT_MOST: ATTENTION when observed.value <= value.",
+            "enum" : [ "GREATER_THAN", "LESS_THAN", "AT_MOST" ],
             "example" : "GREATER_THAN"
           },
           "value" : {
@@ -12876,10 +12856,10 @@
             "description" : "DEBT_TO_ASSET_RATIO is ATTENTION above this ratio.",
             "example" : 0.4
           },
-          "maxLowLiquidityShare" : {
+          "minLiquidShare" : {
             "type" : "number",
-            "description" : "LOW_LIQUIDITY_SHARE is ATTENTION above this share.",
-            "example" : 0.6
+            "description" : "LOW_LIQUIDITY_SHARE is ATTENTION when the liquid (HIGH) share is below this.",
+            "example" : 0.2
           },
           "dueWindowDays" : {
             "type" : "integer",
@@ -13131,33 +13111,41 @@
             "example" : 57
           },
           "daysPastTargetDate" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "Days since the target date. Null unless EXPIRED.",
             "example" : 22
           },
           "requiredMonthlyContribution" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The level monthly contribution that reaches the target, rounded up to a whole 1,000 VND; 0.00 when nothing more is needed. Null when not ACTIVE, or when the expected return is missing and the goal is not yet funded.",
             "example" : 2.1371E7
           },
           "contributionCoveragePercent" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "plannedMonthlyContribution / requiredMonthlyContribution × 100, rounded down to 2 decimals; 100.00 when nothing is required. Null when either is unavailable.",
             "example" : 116.98
           },
           "status" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Coverage against the system reference thresholds in the assumptions. Null whenever the coverage is unavailable, including every DUE_THIS_MONTH and EXPIRED goal.",
-            "enum" : [ "ON_TRACK", "AT_RISK", "BEHIND" ],
+            "enum" : [ "ON_TRACK", "AT_RISK", "BEHIND", null ],
             "example" : "ON_TRACK"
           },
           "projectedAtTargetDate" : {
-            "$ref" : "#/components/schemas/GoalProjectionBreakdown",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GoalProjectionBreakdown"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The projected amount at the target date as its two parts. Null unless ACTIVE with both a planned contribution and an expected return."
           },
           "calculation" : {
-            "$ref" : "#/components/schemas/GoalProjectionCalculation",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GoalProjectionCalculation"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "Intermediate figures for redoing the arithmetic. Null unless ACTIVE with an expected return."
           },
           "unavailableReasons" : {
@@ -13203,7 +13191,7 @@
             "example" : "USER_ENTERED"
           },
           "value" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The value as canonical text: a plain decimal, an ISO date or month, or an identifier. Null when the user did not state it or it is NOT_MODELLED.",
             "example" : "6.00"
           }
@@ -13365,7 +13353,11 @@
             }
           },
           "exchangeRate" : {
-            "$ref" : "#/components/schemas/FinancialHealthExchangeRate",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinancialHealthExchangeRate"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The declared USD/VND rate every USD record was converted with; null when none is declared."
           }
         }
@@ -13380,21 +13372,21 @@
             "example" : "LIQUID_ASSETS_OVER_MONTHLY_RECURRING_ESSENTIAL_EXPENSE"
           },
           "numeratorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The VND amount divided: the sum of the NUMERATOR or SHARE_PART sources with an amountVnd. null for the minimum balance and when UNAVAILABLE.",
             "example" : 1.85E9
           },
           "denominatorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The VND amount divided by: the sum of the DENOMINATOR sources' monthly equivalents for the reserve, the month's total income or expense for a share or the burden. null for the minimum balance and when UNAVAILABLE.",
             "example" : 6.16E7
           },
           "referenceVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "For FORECAST_MINIMUM_CASH_BALANCE: the month of recurring essential expense the value is banded against (OK at and above it, WATCH from zero, ATTENTION below zero); null otherwise or when it cannot be known."
           },
           "observedOn" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "For FORECAST_MINIMUM_CASH_BALANCE: the earliest date the lowest balance is reached."
           },
@@ -13439,7 +13431,7 @@
             "example" : "COMPLETE"
           },
           "value" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "MONTHS at one decimal, a FRACTION at six (HALF_UP), or VND at two; null exactly when UNAVAILABLE. Never 0 in place of a missing denominator.",
             "example" : 30.0
           },
@@ -13449,25 +13441,25 @@
             "example" : "MONTHS"
           },
           "band" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "OK, WATCH or ATTENTION against thresholds (the minimum balance against calculation.referenceVnd and zero); HIGH, MEDIUM or LOW for PASSIVE_INCOME_SHARE, informational only. null when not determined.",
-            "enum" : [ "OK", "WATCH", "ATTENTION", "HIGH", "MEDIUM", "LOW" ],
+            "enum" : [ "OK", "WATCH", "ATTENTION", "HIGH", "MEDIUM", "LOW", null ],
             "example" : "OK"
           },
           "bandNotDeterminedReason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Why band is null; null when band is set.",
-            "enum" : [ "INDICATOR_UNAVAILABLE", "PARTIAL_INPUTS", "NO_RECURRING_ESSENTIAL_EXPENSES" ]
+            "enum" : [ "INDICATOR_UNAVAILABLE", "PARTIAL_INPUTS", "NO_RECURRING_ESSENTIAL_EXPENSES", null ]
           },
           "unavailableReason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Why nothing could be computed; set exactly when UNAVAILABLE.",
-            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE" ]
+            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE", null ]
           },
           "partialReason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "What the value leaves out; set exactly when PARTIAL.",
-            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE" ]
+            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE", null ]
           },
           "calculation" : {
             "$ref" : "#/components/schemas/FinancialHealthCalculation"
@@ -13489,12 +13481,12 @@
             "example" : "FRACTION"
           },
           "subject" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The largest income category for INCOME_CONCENTRATION; null otherwise.",
             "example" : "SALARY"
           },
           "date" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The date of the lowest balance for FORECAST_CASH_NEGATIVE; null otherwise."
           }
@@ -13546,12 +13538,16 @@
             "example" : "ATTENTION"
           },
           "dependsOn" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The indicator whose value the rule judges; null when it reads the records itself.",
-            "enum" : [ "EMERGENCY_RESERVE_MONTHS", "DEBT_PAYMENT_BURDEN", "FORECAST_MINIMUM_CASH_BALANCE", "PASSIVE_INCOME_SHARE", "ESSENTIAL_EXPENSE_SHARE" ]
+            "enum" : [ "EMERGENCY_RESERVE_MONTHS", "DEBT_PAYMENT_BURDEN", "FORECAST_MINIMUM_CASH_BALANCE", "PASSIVE_INCOME_SHARE", "ESSENTIAL_EXPENSE_SHARE", null ]
           },
           "observed" : {
-            "$ref" : "#/components/schemas/FinancialHealthObserved",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinancialHealthObserved"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "What the rule measured; null exactly when NOT_EVALUATED."
           },
           "threshold" : {
@@ -13565,9 +13561,9 @@
             }
           },
           "notEvaluatedReason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Why the rule was not judged; set exactly when NOT_EVALUATED.",
-            "enum" : [ "INDICATOR_PARTIAL", "INDICATOR_UNAVAILABLE", "NO_CASH_FLOW_IN_MONTH", "NO_INCOME", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "MISSING_EXCHANGE_RATE" ]
+            "enum" : [ "INDICATOR_PARTIAL", "INDICATOR_UNAVAILABLE", "NO_CASH_FLOW_IN_MONTH", "NO_INCOME", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "MISSING_EXCHANGE_RATE", null ]
           }
         }
       },
@@ -13613,17 +13609,17 @@
             "example" : "VND"
           },
           "amountVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "amount in VND; null when it is USD and no rate is declared.",
             "example" : 1.32E8
           },
           "cadence" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry, a liability's payment frequency; null for a one-time entry or an asset.",
             "example" : "MONTHLY"
           },
           "monthlyEquivalentVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "For a reserve DENOMINATOR row: amountVnd divided by the months its cadence spans (1, 3 or 12), HALF_UP to two decimals; null otherwise."
           }
         }
@@ -13639,7 +13635,7 @@
             "example" : "GREATER_THAN"
           },
           "value" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Zero for spending and forecast, a configured value, or for liquidity the VND sum of the obligations in assumptions.obligationWindow; null only when that sum holds a USD amount with no declared rate.",
             "example" : 0.6
           },
@@ -13649,7 +13645,7 @@
             "example" : "FRACTION"
           },
           "property" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The rikkaus.cashflow.health property the value comes from (for liquidity, the window it is summed over); null for a threshold fixed by the rule.",
             "example" : "max-income-source-share"
           }
@@ -13740,7 +13736,11 @@
             "example" : "VND"
           },
           "exchangeRate" : {
-            "$ref" : "#/components/schemas/MonthlyCashFlowReportRate",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MonthlyCashFlowReportRate"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The USD/VND rate the user has declared, applied to every USD line. Null when none is declared, in which case no USD line is converted."
           },
           "complete" : {
@@ -13826,7 +13826,7 @@
             "example" : 1.875E7
           },
           "sharePercent" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Percent of the type's total at one decimal. The rows of one composition are apportioned by largest remainder so they sum to exactly 100.0. Null when the type's total is zero.",
             "example" : 20.4
           },
@@ -13879,18 +13879,18 @@
             "example" : "DEPOSIT_INTEREST"
           },
           "recurrence" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Null for a one-time entry.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "YEARLY"
           },
           "linkedAssetId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "The asset the entry is linked to. Null when it has none."
           },
           "notes" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The entry's note. Null when it has none.",
             "example" : "Lãi tiền gửi USD"
           },
@@ -13905,7 +13905,7 @@
             "example" : "USD"
           },
           "amount" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The amount in VND: the original for a VND entry, originalAmount times exchangeRate.usdToVndRate rounded half-up to whole dong for a USD one. Null for a USD entry when no rate is declared.",
             "example" : 3.012E7
           }
@@ -13921,7 +13921,7 @@
             "example" : 2.25E7
           },
           "sharePercentOfIncome" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "total as a percent of total income, one decimal. Null when there is no income.",
             "example" : 12.5
           },
@@ -14067,9 +14067,9 @@
             "example" : "VND"
           },
           "recurrence" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "MONTHLY"
           }
         }
@@ -14357,8 +14357,11 @@
             "example" : "VND"
           },
           "exchangeRate" : {
-            "type" : "null",
-            "$ref" : "#/components/schemas/CashFlowForecastExchangeRate",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CashFlowForecastExchangeRate"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The rate USD amounts were converted with. Null when the user has declared none."
           },
           "openingBalanceCategories" : {
@@ -14370,8 +14373,11 @@
             }
           },
           "notProjected" : {
-            "type" : "null",
-            "$ref" : "#/components/schemas/CashFlowForecastDateRange",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CashFlowForecastDateRange"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The days between today and the horizon that are not projected. Null when there are none."
           }
         }
@@ -14495,12 +14501,12 @@
             "example" : "ASSET"
           },
           "sourceId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "description" : "null for EXCHANGE_RATE, which has no identifier."
           },
           "name" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The record's name as the user entered it; null when the upstream evidence carries none (financial-health rows, the exchange rate).",
             "example" : "Căn hộ Thảo Điền"
           },
@@ -14537,19 +14543,23 @@
             "example" : "ATTENTION"
           },
           "tier" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "Priority tier 1 to 5 when ATTENTION, null otherwise: 1 upcoming obligations and liquidity, 2 the period's cash flow, 3 reserve and structure, 4 goals, 5 data freshness.",
             "example" : 3
           },
           "actionFamily" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Set exactly when ATTENTION.",
-            "enum" : [ "RECONCILE_CASH_WITH_OBLIGATIONS", "REVIEW_PERIOD_SPENDING", "REVIEW_DEBT_PAYMENTS", "RECONCILE_CASH_WITH_RESERVE", "REVIEW_INCOME_SOURCES", "REVIEW_ASSET_CONCENTRATION", "REVIEW_DEBT_LEVEL", "REVIEW_GOAL_PLAN", "REFRESH_RECORD" ],
+            "enum" : [ "RECONCILE_CASH_WITH_OBLIGATIONS", "REVIEW_PERIOD_SPENDING", "REVIEW_DEBT_PAYMENTS", "RECONCILE_CASH_WITH_RESERVE", "REVIEW_INCOME_SOURCES", "REVIEW_ASSET_CONCENTRATION", "REVIEW_DEBT_LEVEL", "REVIEW_GOAL_PLAN", "REFRESH_RECORD", null ],
             "example" : "REVIEW_ASSET_CONCENTRATION"
           },
           "observed" : {
-            "$ref" : "#/components/schemas/AdvisorObserved",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AdvisorObserved"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The upstream observation, unchanged; null exactly when NOT_EVALUATED."
           },
           "threshold" : {
@@ -14563,13 +14573,13 @@
             }
           },
           "dueDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "UPCOMING_LIABILITY_DUE: the nearest due date. LIQUIDITY_SHORT_FOR_UPCOMING_OBLIGATIONS: the earliest payment or maturity in the window. A goal: its target date. null otherwise.",
             "example" : "2026-11-30"
           },
           "relativeDeviation" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "|observed.value - threshold.value| / threshold.value, six decimals HALF_UP; for a goal (100 - coverage) / 100, negative when the plan covers more than required. null when the threshold is zero or a value is missing.",
             "example" : 0.249792
           },
@@ -14580,7 +14590,7 @@
             "example" : "MANUAL_ENTRY_NOT_RECONCILED"
           },
           "reason" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Set exactly when NOT_EVALUATED: the upstream unavailableReason or notEvaluatedReason, or a goal's first unavailableReasons entry (TIMELINE_<timeline> when it has none).",
             "example" : "NO_LIABILITIES"
           }
@@ -14601,22 +14611,22 @@
             "example" : "FRACTION"
           },
           "subject" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The upstream subject, such as the largest category; null otherwise.",
             "example" : "REAL_ESTATE"
           },
           "date" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The upstream observed date; null otherwise."
           },
           "numeratorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Snapshot: the upstream numerator. Health: the numerator of the indicator in dependsOn. Goal: the planned monthly contribution. null otherwise.",
             "example" : 7.5E9
           },
           "denominatorVnd" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "Snapshot: the upstream denominator. Health: the denominator of the indicator in dependsOn. Goal: the required monthly contribution. null otherwise.",
             "example" : 1.2002E10
           }
@@ -14765,12 +14775,12 @@
             }
           },
           "dueDate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date",
             "description" : "The nearest of the findings' due dates."
           },
           "relativeDeviation" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "The largest of the findings' relative deviations."
           },
           "noteIds" : {
@@ -14794,7 +14804,7 @@
             "example" : "GREATER_THAN"
           },
           "value" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "description" : "null only when the upstream threshold is itself an unconvertible sum.",
             "example" : 0.5
           },
@@ -14804,7 +14814,7 @@
             "example" : "FRACTION"
           },
           "property" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The fully qualified configuration property the value comes from, when there is one.",
             "example" : "rikkaus.snapshot.insights.max-category-share"
           }

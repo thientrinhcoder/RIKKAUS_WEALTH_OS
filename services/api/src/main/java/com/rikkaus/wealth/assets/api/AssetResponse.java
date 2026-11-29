@@ -5,6 +5,7 @@ import com.rikkaus.wealth.assets.domain.AssetCategory;
 import com.rikkaus.wealth.assets.domain.AssetCurrency;
 import com.rikkaus.wealth.assets.domain.AssetLiquidity;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -63,31 +64,31 @@ public record AssetResponse(
         @Schema(description = "How readily the user judges it can be turned into cash.", example = "HIGH")
                 AssetLiquidity liquidity,
         @Schema(description = "Purchase value or cost basis. Null when not recorded.", example = "19500.00")
-                BigDecimal purchaseValue,
+                @Nullable BigDecimal purchaseValue,
         @Schema(description = "When the asset was acquired. Null when not recorded.", example = "2024-03-18")
-                LocalDate purchaseDate,
+                @Nullable LocalDate purchaseDate,
         @Schema(description = "Units held. Null when not recorded.", example = "20000.000000")
-                BigDecimal quantity,
+                @Nullable BigDecimal quantity,
         @Schema(description = "Where it is held or stored. Null when not recorded.", example = "Ngân hàng An Tín")
-                String institution,
+                @Nullable String institution,
         @Schema(description = "The user's own note. Null when not recorded.", example = "Tiền gửi dự phòng bằng USD.")
-                String notes,
+                @Nullable String notes,
         @Schema(description = "Ticker, ISIN or fund code. Null when not recorded.", example = "VCB")
-                String symbol,
+                @Nullable String symbol,
         @Schema(description = "What one unit cost. Null when not recorded.", example = "21800.000000")
-                BigDecimal costPerUnit,
+                @Nullable BigDecimal costPerUnit,
         @Schema(
                         description =
                                 "What one unit is worth now. Null when not recorded. currentValue is not derived "
                                         + "from it.",
                         example = "24150.000000")
-                BigDecimal currentPricePerUnit,
+                @Nullable BigDecimal currentPricePerUnit,
         @Schema(
                         description =
                                 "Interest rate or expected yield as a percent per year, so 6.2500 is 6.25%. Null "
                                         + "when not recorded.",
                         example = "6.2500")
-                BigDecimal interestRate,
+                @Nullable BigDecimal interestRate,
         @Schema(description = "When the server first stored this asset.", example = "2026-09-12T02:42:11.503Z")
                 Instant createdAt,
         @Schema(description = "When the server last stored a change to it.", example = "2026-09-12T02:42:11.503Z")

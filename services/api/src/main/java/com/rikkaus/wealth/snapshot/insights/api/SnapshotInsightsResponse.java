@@ -15,6 +15,7 @@ import com.rikkaus.wealth.snapshot.insights.application.SnapshotInsights.Unavail
 import com.rikkaus.wealth.snapshot.insights.application.SnapshotInsights.Unit;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -56,7 +57,7 @@ public record SnapshotInsightsResponse(
                 new SnapshotInsightThresholds(
                         thresholds.maxCategoryShare(),
                         thresholds.maxDebtToAssetRatio(),
-                        thresholds.maxLowLiquidityShare(),
+                        thresholds.minLiquidShare(),
                         thresholds.dueWindowDays(),
                         thresholds.maxValuationAgeDays(),
                         thresholds.maxExchangeRateAgeDays()),
@@ -110,8 +111,10 @@ public record SnapshotInsightsResponse(
                     BigDecimal maxCategoryShare,
             @Schema(description = "DEBT_TO_ASSET_RATIO is ATTENTION above this ratio.", example = "0.400000")
                     BigDecimal maxDebtToAssetRatio,
-            @Schema(description = "LOW_LIQUIDITY_SHARE is ATTENTION above this share.", example = "0.600000")
-                    BigDecimal maxLowLiquidityShare,
+            @Schema(
+                            description = "LOW_LIQUIDITY_SHARE is ATTENTION when the liquid (HIGH) share is below this.",
+                            example = "0.200000")
+                    BigDecimal minLiquidShare,
             @Schema(
                             description =
                                     "UPCOMING_LIABILITY_DUE is ATTENTION when the nearest due date is at most this"
@@ -135,7 +138,7 @@ public record SnapshotInsightsResponse(
                             example = "ATTENTION")
                     Status status,
             @Schema(description = "What the rule measured; null exactly when status is UNAVAILABLE.")
-                    SnapshotInsightObserved observed,
+                    @Nullable SnapshotInsightObserved observed,
             SnapshotInsightThreshold threshold,
             @ArraySchema(
                             arraySchema =
@@ -152,7 +155,7 @@ public record SnapshotInsightsResponse(
                                                             + " rate: the USD records that need one."))
                     List<SnapshotInsightEvidence> evidence,
             @Schema(description = "Why nothing could be observed; null unless status is UNAVAILABLE.")
-                    UnavailableReason unavailableReason) {}
+                    @Nullable UnavailableReason unavailableReason) {}
 
     @Schema(description = "The measured value and how it was obtained.")
     public record SnapshotInsightObserved(
@@ -166,23 +169,23 @@ public record SnapshotInsightsResponse(
             @Schema(
                             description = "The largest asset category for CATEGORY_CONCENTRATION; null otherwise.",
                             example = "REAL_ESTATE")
-                    String subject,
+                    @Nullable String subject,
             @Schema(description = "For a FRACTION, the VND amount divided; null for DAYS.", example = "7500000000.00")
-                    BigDecimal numeratorVnd,
+                    @Nullable BigDecimal numeratorVnd,
             @Schema(description = "For a FRACTION, the VND amount divided by; null for DAYS.", example = "12002000000.00")
-                    BigDecimal denominatorVnd,
+                    @Nullable BigDecimal denominatorVnd,
             @Schema(
                             description =
                                     "For DAYS, the date counted: the nearest due date, the oldest valuation date or the"
                                             + " rate's effective date; null for a FRACTION.")
-                    LocalDate date) {}
+                    @Nullable LocalDate date) {}
 
     @Schema(description = "The system reference threshold the rule was judged against.")
     public record SnapshotInsightThreshold(
             @Schema(
                             description =
-                                    "GREATER_THAN: ATTENTION when observed.value > value. AT_MOST: ATTENTION when"
-                                            + " observed.value <= value.",
+                                    "GREATER_THAN: ATTENTION when observed.value > value. LESS_THAN: ATTENTION when"
+                                            + " observed.value < value. AT_MOST: ATTENTION when observed.value <= value.",
                             example = "GREATER_THAN")
                     Comparison comparison,
             @Schema(example = "0.500000") BigDecimal value,
@@ -196,12 +199,12 @@ public record SnapshotInsightsResponse(
                                     "GET /api/v1/assets/{id} or /api/v1/liabilities/{id} reads it; null for"
                                             + " EXCHANGE_RATE, which GET /api/v1/settings/exchange-rate reads.",
                             example = "6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531")
-                    UUID sourceId,
-            @Schema(description = "null for EXCHANGE_RATE.", example = "Căn hộ Thảo Điền") String name,
+                    @Nullable UUID sourceId,
+            @Schema(description = "null for EXCHANGE_RATE.", example = "Căn hộ Thảo Điền") @Nullable String name,
             @Schema(description = "The asset or liability category code; null for EXCHANGE_RATE.", example = "REAL_ESTATE")
-                    String category,
+                    @Nullable String category,
             @Schema(description = "HIGH, MEDIUM or LOW for an asset; null otherwise.", example = "LOW")
-                    String liquidity,
+                    @Nullable String liquidity,
             @Schema(
                             description =
                                     "Which date this row carries: an asset's VALUATION_DATE, a liability's UPDATED_ON"
@@ -215,30 +218,30 @@ public record SnapshotInsightsResponse(
                                     "asOfDate minus date, for VALUATION_DATE, UPDATED_ON and RATE_EFFECTIVE_DATE;"
                                             + " null otherwise.",
                             example = "48")
-                    Integer ageDays,
+                    @Nullable Integer ageDays,
             @Schema(
                             description =
                                     "date minus asOfDate, for NEXT_PAYMENT_DATE and MATURITY_DATE, negative when"
                                             + " overdue; null otherwise.")
-                    Integer daysUntilDue,
-            @Schema(description = "date is before asOfDate; set on due rows only.") Boolean overdue,
+                    @Nullable Integer daysUntilDue,
+            @Schema(description = "date is before asOfDate; set on due rows only.") @Nullable Boolean overdue,
             @Schema(
                             description =
                                     "In the record's currency: an asset's value, a liability's outstanding balance, the"
                                             + " recurring payment for NEXT_PAYMENT_DATE (null when none is stated) or the"
                                             + " balance for MATURITY_DATE; null for EXCHANGE_RATE.",
                             example = "7500000000.00")
-                    BigDecimal amount,
-            @Schema(description = "null for EXCHANGE_RATE.", example = "VND") Currency currency,
+                    @Nullable BigDecimal amount,
+            @Schema(description = "null for EXCHANGE_RATE.", example = "VND") @Nullable Currency currency,
             @Schema(
                             description =
                                     "amount in VND; null when amount is null or it is USD without a rate (the settings"
                                             + " rate for an asset, its own rate for a liability).",
                             example = "7500000000.00")
-                    BigDecimal amountVnd,
+                    @Nullable BigDecimal amountVnd,
             @Schema(
                             description =
                                     "VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's"
                                             + " own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities.")
-                    BigDecimal usdToVndRate) {}
+                    @Nullable BigDecimal usdToVndRate) {}
 }

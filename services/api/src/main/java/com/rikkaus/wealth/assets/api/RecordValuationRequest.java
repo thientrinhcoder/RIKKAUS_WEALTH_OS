@@ -34,11 +34,11 @@ public record RecordValuationRequest(
         @Schema(
                         description =
                                 "What the asset is worth, in the asset's own currency. The original amount, "
-                                        + "never a converted one. Zero is allowed, negative is not.",
+                                        + "never a converted one. Must be greater than zero.",
                         example = "21250.00",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
-                @DecimalMin(value = "0", message = "must not be negative")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
                 @Digits(integer = 17, fraction = 2, message = "must have at most 17 integer digits and 2 decimals")
                 BigDecimal value,
         @Schema(

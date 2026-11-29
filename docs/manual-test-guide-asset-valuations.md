@@ -184,7 +184,8 @@ Against `$USD` unless stated.
 
 | Send | Expect |
 |---|---|
-| `"value":"-1.00"` | `value` / `must not be negative` |
+| `"value":"-1.00"` | `value` / `must be greater than zero` |
+| `"value":"0.00"` | `value` / `must be greater than zero`; the asset and its history are unchanged |
 | `"value":"100.123"` | `value` / `must have at most 17 integer digits and 2 decimals` |
 | `"usdToVndRate":"0"` with a date | `usdToVndRate` / `must be greater than zero` |
 | `"usdToVndRate":"25100.1234567"` with a date | `usdToVndRate` / `must have at most 13 integer digits and 6 decimals` |
@@ -196,7 +197,7 @@ Against `$USD` unless stated.
 | `"note":"  Ghi chú.  "` | `201`, `note` read back as `Ghi chú.` |
 | `"note":"   "` | `201`, `note` read back as `null` |
 | `"currency":"EUR"` | `400` `malformed-request`, no `errors` array |
-| against `$VND`: `"value":"0.00"`, `$TODAY` | `201`, `current: true`; `GET /assets/$VND` answers `0.00` — an emptied holding is a real state. Run this one last in the section: it changes the VND asset |
+| against `$VND`: `"value":"150000000.00"`, `$TODAY` | `201`, `current: true`; `GET /assets/$VND` answers `150000000.00`. Run this one last in the section: it changes the VND asset |
 
 ### Dates
 

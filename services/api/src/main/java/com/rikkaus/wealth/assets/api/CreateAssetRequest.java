@@ -60,11 +60,11 @@ public record CreateAssetRequest(
         @Schema(
                         description =
                                 "What the asset is worth, in this asset's currency. Entered by the user; there "
-                                        + "is no price feed. Zero is allowed, negative is not.",
+                                        + "is no price feed. Must be greater than zero.",
                         example = "20000.00",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "must not be null")
-                @DecimalMin(value = "0", message = "must not be negative")
+                @DecimalMin(value = "0", inclusive = false, message = "must be greater than zero")
                 @Digits(integer = 17, fraction = 2, message = "must have at most 17 integer digits and 2 decimals")
                 BigDecimal currentValue,
         @Schema(

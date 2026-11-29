@@ -8,6 +8,7 @@ import com.rikkaus.wealth.goals.projection.application.GoalProjection.Timeline;
 import com.rikkaus.wealth.goals.projection.application.GoalProjection.UnavailableReason;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -56,34 +57,34 @@ record GoalProjectionResponse(
         @Schema(
                         description = "Days since the target date. Null unless EXPIRED.",
                         example = "22")
-                Integer daysPastTargetDate,
+                @Nullable Integer daysPastTargetDate,
         @Schema(
                         description =
                                 "The level monthly contribution that reaches the target, rounded up to a whole 1,000"
                                         + " VND; 0.00 when nothing more is needed. Null when not ACTIVE, or when the"
                                         + " expected return is missing and the goal is not yet funded.",
                         example = "21371000.00")
-                BigDecimal requiredMonthlyContribution,
+                @Nullable BigDecimal requiredMonthlyContribution,
         @Schema(
                         description =
                                 "plannedMonthlyContribution / requiredMonthlyContribution × 100, rounded down to 2"
                                         + " decimals; 100.00 when nothing is required. Null when either is unavailable.",
                         example = "116.98")
-                BigDecimal contributionCoveragePercent,
+                @Nullable BigDecimal contributionCoveragePercent,
         @Schema(
                         description =
                                 "Coverage against the system reference thresholds in the assumptions. Null whenever"
                                         + " the coverage is unavailable, including every DUE_THIS_MONTH and EXPIRED goal.",
                         example = "ON_TRACK")
-                GoalProjectionStatus status,
+                @Nullable GoalProjectionStatus status,
         @Schema(
                         description =
                                 "The projected amount at the target date as its two parts. Null unless ACTIVE with both"
                                         + " a planned contribution and an expected return.")
-                BreakdownResponse projectedAtTargetDate,
+                @Nullable BreakdownResponse projectedAtTargetDate,
         @Schema(
                         description = "Intermediate figures for redoing the arithmetic. Null unless ACTIVE with an expected return.")
-                CalculationResponse calculation,
+                @Nullable CalculationResponse calculation,
         @Schema(description = "Why each null output is null. Empty when every output is available.")
                 List<UnavailableReason> unavailableReasons,
         @Schema(description = "Every assumption behind the projection, in a fixed order, with who supplied it.")
@@ -180,7 +181,7 @@ record GoalProjectionResponse(
                                     "The value as canonical text: a plain decimal, an ISO date or month, or an"
                                             + " identifier. Null when the user did not state it or it is NOT_MODELLED.",
                             example = "6.00")
-                    String value) {}
+                    @Nullable String value) {}
 
     @Schema(name = "GoalProjectionMethod", description = "The projection method in words, as implemented.")
     record MethodResponse(

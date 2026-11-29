@@ -7,6 +7,7 @@ import com.rikkaus.wealth.cashflow.domain.CashFlowRecurrence;
 import com.rikkaus.wealth.cashflow.reporting.application.MonthlyCashFlowReport;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -32,7 +33,7 @@ public record MonthlyCashFlowReportResponse(
                         description =
                                 "The USD/VND rate the user has declared, applied to every USD line. Null when none is"
                                         + " declared, in which case no USD line is converted.")
-                Rate exchangeRate,
+                @Nullable Rate exchangeRate,
         @Schema(
                         description =
                                 "False when a USD line could not be converted for lack of a rate. The totals then"
@@ -106,7 +107,7 @@ public record MonthlyCashFlowReportResponse(
                                             + " apportioned by largest remainder so they sum to exactly 100.0. Null"
                                             + " when the type's total is zero.",
                             example = "20.4")
-                    BigDecimal sharePercent,
+                    @Nullable BigDecimal sharePercent,
             @Schema(description = "How many lines of the month are in this category.", example = "1")
                     int occurrenceCount,
             @Schema(
@@ -130,7 +131,7 @@ public record MonthlyCashFlowReportResponse(
             @Schema(
                             description = "total as a percent of total income, one decimal. Null when there is no income.",
                             example = "12.5")
-                    BigDecimal sharePercentOfIncome,
+                    @Nullable BigDecimal sharePercentOfIncome,
             @Schema(description = "One row per linked asset, largest amount first, then by assetId.")
                     List<AssetIncome> byAsset,
             Unassigned unassigned) {
@@ -192,9 +193,9 @@ public record MonthlyCashFlowReportResponse(
             @Schema(example = "INCOME") CashFlowEntryType entryType,
             @Schema(example = "DEPOSIT_INTEREST") CashFlowCategory category,
             @Schema(description = "Null for a one-time entry.", example = "YEARLY")
-                    CashFlowRecurrence recurrence,
-            @Schema(description = "The asset the entry is linked to. Null when it has none.") UUID linkedAssetId,
-            @Schema(description = "The entry's note. Null when it has none.", example = "Lãi tiền gửi USD") String notes,
+                    @Nullable CashFlowRecurrence recurrence,
+            @Schema(description = "The asset the entry is linked to. Null when it has none.") @Nullable UUID linkedAssetId,
+            @Schema(description = "The entry's note. Null when it has none.", example = "Lãi tiền gửi USD") @Nullable String notes,
             @Schema(description = "The entry's amount in its own currency.", example = "1200.00")
                     BigDecimal originalAmount,
             @Schema(example = "USD") Currency originalCurrency,
@@ -204,7 +205,7 @@ public record MonthlyCashFlowReportResponse(
                                             + " exchangeRate.usdToVndRate rounded half-up to whole dong for a USD one."
                                             + " Null for a USD entry when no rate is declared.",
                             example = "30120000.00")
-                    BigDecimal amount) {
+                    @Nullable BigDecimal amount) {
 
         static Line of(MonthlyCashFlowReport.Line line) {
             CashFlowEntry entry = line.occurrence().entry();

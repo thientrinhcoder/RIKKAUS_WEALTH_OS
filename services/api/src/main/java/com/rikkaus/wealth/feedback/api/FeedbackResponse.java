@@ -3,6 +3,7 @@ package com.rikkaus.wealth.feedback.api;
 import com.rikkaus.wealth.feedback.domain.FeedbackCategory;
 import com.rikkaus.wealth.feedback.domain.FeedbackEntry;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -17,7 +18,7 @@ public record FeedbackResponse(
                 UUID id,
         @Schema(description = "The screen code it was sent from.", example = "catalog/assets") String screen,
         @Schema(description = "BUG, IDEA, QUESTION or OTHER; null when the user did not choose one.", example = "BUG")
-                FeedbackCategory category,
+                @Nullable FeedbackCategory category,
         @Schema(
                         description = "The user's own words, as stored.",
                         example =

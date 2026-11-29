@@ -24,6 +24,7 @@ import com.rikkaus.wealth.cashflow.health.application.FinancialHealth.Unit;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -195,7 +196,7 @@ public record FinancialHealthResponse(
                                             + " loan is not added.")
                     List<CashFlowCategory> debtPaymentCategories,
             @Schema(description = "The declared USD/VND rate every USD record was converted with; null when none is declared.")
-                    FinancialHealthExchangeRate exchangeRate) {}
+                    @Nullable FinancialHealthExchangeRate exchangeRate) {}
 
     @Schema(description = "Two days, both included.")
     public record DateRange(
@@ -260,7 +261,7 @@ public record FinancialHealthResponse(
                                     "MONTHS at one decimal, a FRACTION at six (HALF_UP), or VND at two; null exactly"
                                             + " when UNAVAILABLE. Never 0 in place of a missing denominator.",
                             example = "30.0")
-                    BigDecimal value,
+                    @Nullable BigDecimal value,
             @Schema(example = "MONTHS") Unit unit,
             @Schema(
                             description =
@@ -268,10 +269,10 @@ public record FinancialHealthResponse(
                                             + " calculation.referenceVnd and zero); HIGH, MEDIUM or LOW for"
                                             + " PASSIVE_INCOME_SHARE, informational only. null when not determined.",
                             example = "OK")
-                    Band band,
-            @Schema(description = "Why band is null; null when band is set.") BandNotDeterminedReason bandNotDeterminedReason,
-            @Schema(description = "Why nothing could be computed; set exactly when UNAVAILABLE.") Reason unavailableReason,
-            @Schema(description = "What the value leaves out; set exactly when PARTIAL.") Reason partialReason,
+                    @Nullable Band band,
+            @Schema(description = "Why band is null; null when band is set.") @Nullable BandNotDeterminedReason bandNotDeterminedReason,
+            @Schema(description = "Why nothing could be computed; set exactly when UNAVAILABLE.") @Nullable Reason unavailableReason,
+            @Schema(description = "What the value leaves out; set exactly when PARTIAL.") @Nullable Reason partialReason,
             FinancialHealthCalculation calculation) {}
 
     @Schema(description = "How the value was obtained and the records behind it.")
@@ -282,22 +283,22 @@ public record FinancialHealthResponse(
                                     "The VND amount divided: the sum of the NUMERATOR or SHARE_PART sources with an"
                                             + " amountVnd. null for the minimum balance and when UNAVAILABLE.",
                             example = "1850000000.00")
-                    BigDecimal numeratorVnd,
+                    @Nullable BigDecimal numeratorVnd,
             @Schema(
                             description =
                                     "The VND amount divided by: the sum of the DENOMINATOR sources' monthly"
                                             + " equivalents for the reserve, the month's total income or expense for a"
                                             + " share or the burden. null for the minimum balance and when UNAVAILABLE.",
                             example = "61600000.00")
-                    BigDecimal denominatorVnd,
+                    @Nullable BigDecimal denominatorVnd,
             @Schema(
                             description =
                                     "For FORECAST_MINIMUM_CASH_BALANCE: the month of recurring essential expense the"
                                             + " value is banded against (OK at and above it, WATCH from zero, ATTENTION"
                                             + " below zero); null otherwise or when it cannot be known.")
-                    BigDecimal referenceVnd,
+                    @Nullable BigDecimal referenceVnd,
             @Schema(description = "For FORECAST_MINIMUM_CASH_BALANCE: the earliest date the lowest balance is reached.")
-                    LocalDate observedOn,
+                    @Nullable LocalDate observedOn,
             @ArraySchema(
                             arraySchema =
                                     @Schema(
@@ -324,8 +325,8 @@ public record FinancialHealthResponse(
                             example = "ATTENTION")
                     Status status,
             @Schema(description = "The indicator whose value the rule judges; null when it reads the records itself.")
-                    IndicatorId dependsOn,
-            @Schema(description = "What the rule measured; null exactly when NOT_EVALUATED.") FinancialHealthObserved observed,
+                    @Nullable IndicatorId dependsOn,
+            @Schema(description = "What the rule measured; null exactly when NOT_EVALUATED.") @Nullable FinancialHealthObserved observed,
             FinancialHealthThreshold threshold,
             @ArraySchema(
                             arraySchema =
@@ -338,7 +339,7 @@ public record FinancialHealthResponse(
                                                             + " Concentration: the occurrences of the largest category."))
                     List<FinancialHealthSource> evidence,
             @Schema(description = "Why the rule was not judged; set exactly when NOT_EVALUATED.")
-                    NotEvaluatedReason notEvaluatedReason) {}
+                    @Nullable NotEvaluatedReason notEvaluatedReason) {}
 
     @Schema(description = "The measured value.")
     public record FinancialHealthObserved(
@@ -351,9 +352,9 @@ public record FinancialHealthResponse(
                     BigDecimal value,
             @Schema(example = "FRACTION") Unit unit,
             @Schema(description = "The largest income category for INCOME_CONCENTRATION; null otherwise.", example = "SALARY")
-                    String subject,
+                    @Nullable String subject,
             @Schema(description = "The date of the lowest balance for FORECAST_CASH_NEGATIVE; null otherwise.")
-                    LocalDate date) {}
+                    @Nullable LocalDate date) {}
 
     @Schema(description = "What the rule was judged against.")
     public record FinancialHealthThreshold(
@@ -367,14 +368,14 @@ public record FinancialHealthResponse(
                                             + " the obligations in assumptions.obligationWindow; null only when that sum"
                                             + " holds a USD amount with no declared rate.",
                             example = "0.600000")
-                    BigDecimal value,
+                    @Nullable BigDecimal value,
             @Schema(example = "FRACTION") Unit unit,
             @Schema(
                             description =
                                     "The rikkaus.cashflow.health property the value comes from (for liquidity, the"
                                             + " window it is summed over); null for a threshold fixed by the rule.",
                             example = "max-income-source-share")
-                    String property) {}
+                    @Nullable String property) {}
 
     @Schema(description = "One source record and the figures read from it.")
     public record FinancialHealthSource(
@@ -396,16 +397,16 @@ public record FinancialHealthResponse(
             @Schema(description = "In the record's own currency.", example = "132000000.00") BigDecimal amount,
             @Schema(example = "VND") Currency currency,
             @Schema(description = "amount in VND; null when it is USD and no rate is declared.", example = "132000000.00")
-                    BigDecimal amountVnd,
+                    @Nullable BigDecimal amountVnd,
             @Schema(
                             description =
                                     "MONTHLY, QUARTERLY or YEARLY for a recurring entry, a liability's payment"
                                             + " frequency; null for a one-time entry or an asset.",
                             example = "MONTHLY")
-                    String cadence,
+                    @Nullable String cadence,
             @Schema(
                             description =
                                     "For a reserve DENOMINATOR row: amountVnd divided by the months its cadence spans"
                                             + " (1, 3 or 12), HALF_UP to two decimals; null otherwise.")
-                    BigDecimal monthlyEquivalentVnd) {}
+                    @Nullable BigDecimal monthlyEquivalentVnd) {}
 }

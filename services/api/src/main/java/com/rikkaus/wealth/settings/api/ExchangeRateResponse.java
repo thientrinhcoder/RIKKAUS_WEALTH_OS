@@ -2,6 +2,7 @@ package com.rikkaus.wealth.settings.api;
 
 import com.rikkaus.wealth.settings.domain.UserSettings;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,16 +25,16 @@ public record ExchangeRateResponse(
         @Schema(
                         description = "How many VND one USD buys, as declared by the user. Null until declared.",
                         example = "25100.000000")
-                BigDecimal usdToVndRate,
+                @Nullable BigDecimal usdToVndRate,
         @Schema(
                         description =
                                 "The date the user declares the rate took effect. Not the time it was stored.",
                         example = "2026-09-12")
-                LocalDate effectiveDate,
+                @Nullable LocalDate effectiveDate,
         @Schema(
                         description = "When the server stored the declaration.",
                         example = "2026-09-12T02:42:00Z")
-                Instant updatedAt) {
+                @Nullable Instant updatedAt) {
 
     static ExchangeRateResponse of(UserSettings settings) {
         return new ExchangeRateResponse(
