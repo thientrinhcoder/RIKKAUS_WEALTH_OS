@@ -30,9 +30,9 @@ export interface UnsavedChangesDialogProps {
 export function UnsavedChangesDialog({
   isDirty,
   visible,
-  title = 'Thay đổi chưa được lưu',
-  consequence = 'Nếu rời khỏi đây, những thay đổi bạn vừa nhập sẽ mất.',
-  discardLabel = 'Rời đi và bỏ thay đổi',
+  title = 'Giữ thay đổi chưa lưu?',
+  consequence = 'Nội dung bạn vừa nhập chưa được gửi. Tiếp tục chỉnh sửa để giữ nội dung hoặc xác nhận bỏ thay đổi.',
+  discardLabel = 'Bỏ thay đổi',
   keepEditingLabel = 'Tiếp tục chỉnh sửa',
   onDiscard,
   onKeepEditing,

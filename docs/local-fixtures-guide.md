@@ -54,7 +54,7 @@ are computed from today in `Asia/Ho_Chi_Minh`, so the fixture holds whatever day
 
 | Record | Value |
 |---|---|
-| Exchange rate | 1 USD = 25.100 VND, effective 12/09/2026 |
+| Exchange rate | Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026 |
 | `Tài khoản thanh toán Vietcombank` | 650.000.000 ₫, valued 2 days ago |
 | `Tiền gửi kỳ hạn 12 tháng` | 1.200.000.000 ₫ |
 | `Danh mục cổ phiếu HOSE` | 2.150.000.000 ₫ |

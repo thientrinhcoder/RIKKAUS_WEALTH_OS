@@ -3,7 +3,7 @@
 > Status: Approved design baseline  
 > Owner: Product Design  
 > Applies to: MVP 1A–1D, Expo/React Native/React Native Web  
-> Last updated: 2026-09-13
+> Last updated: 2026-11-28 (private-banking refresh adopted by the Product Owner)
 
 ## 1. Purpose and authority
 
@@ -93,11 +93,14 @@ section titles, and printable summaries. When the two conflict, clarity and acce
 ### Required characteristics
 
 - Warm light canvas, white data surfaces, deep ink text, and restrained borders.
-- Deep teal is the primary interactive color; heritage navy anchors the brand.
-- Antique gold is a decorative/highlight accent, not the default CTA or a status color.
+- Deep navy is the primary interactive color; brand navy carries the top app bar and the
+  structural rules on cards and dialogs.
+- Bronze (`heritageGold`) and light gold (`goldLight`) are decorative accents, not the default
+  CTA or a status color.
 - Typography and spacing establish hierarchy; shadows and gradients do not.
 - Financial figures use tabular numerals.
-- Cards use moderate rounding and quiet elevation rather than glass effects.
+- Cards, inputs and buttons are nearly square (2pt radius) with a navy top rule and quiet
+  elevation rather than glass effects.
 
 ### Prohibited characteristics
 
@@ -119,23 +122,26 @@ and cross-platform rendering are verified.
 
 | Token | Baseline | Use |
 |---|---:|---|
-| `color.canvas` | `#F7F5EF` | Warm application background |
+| `color.canvas` | `#F6F4EF` | Warm application background |
 | `color.surface` | `#FFFFFF` | Cards, forms, sheets, dialogs |
-| `color.surfaceSubtle` | `#EFEBE2` | Grouped sections and quiet highlights |
-| `color.ink` | `#17212B` | Primary text and financial values |
-| `color.inkSecondary` | `#52606D` | Secondary text and metadata |
-| `color.border` | `#D7D2C7` | Decorative dividers and card separation |
-| `color.controlBorder` | `#8B877E` | Input and interactive-control boundaries |
-| `color.brandNavy` | `#182B45` | Brand anchors and heritage moments |
-| `color.primary` | `#0F5C5A` | Primary actions, active navigation, links |
-| `color.primaryPressed` | `#0B4746` | Pressed primary state |
-| `color.primaryContainer` | `#D9EFEC` | Selected and informational tonal surfaces |
-| `color.heritageGold` | `#A87428` | Large decorative accents and editorial rules only |
-| `color.success` | `#1E6A45` | Positive state with text/icon label |
+| `color.surfaceSubtle` | `#F1EEE7` | Grouped sections and quiet highlights |
+| `color.ink` | `#121A26` | Primary text and financial values |
+| `color.inkSecondary` | `#5A6472` | Secondary text and metadata |
+| `color.border` | `#DDD8CD` | Decorative dividers and card separation |
+| `color.controlBorder` | `#858992` | Input and interactive-control boundaries; see the note below the contrast table |
+| `color.brandNavy` | `#0A2240` | Top app bar, card top rules, dialog top border, active navigation line |
+| `color.primary` | `#0F2E57` | Primary actions, active navigation, links |
+| `color.primaryPressed` | `#0A2240` | Pressed primary state |
+| `color.primaryContainer` | `#E8EDF4` | Selected and informational tonal surfaces |
+| `color.heritageGold` | `#8A6A3F` | Bronze; large decorative accents and editorial rules only |
+| `color.success` | `#15803D` | Positive state with text/icon label |
 | `color.warning` | `#8A5A00` | Attention/stale state with text/icon label |
-| `color.error` | `#B42318` | Error and destructive actions |
-| `color.info` | `#2458A6` | Neutral informational state |
-| `color.focus` | `#147D79` | Visible focus ring |
+| `color.error` | `#A6192E` | Error and destructive actions |
+| `color.info` | `#1F4E8C` | Neutral informational state |
+| `color.focus` | `#1F4E8C` | Visible focus ring |
+| `color.rule` | `#121A26` | Section-head and table rules |
+| `color.goldLight` | `#C9A66B` | Decorative rule under the navy top app bar; never text on a light surface |
+| `color.scrim` | `rgba(10, 34, 64, 0.62)` | Modal and sheet backdrop |
 
 Light mode is the required MVP baseline. A dark theme is not implied by this document. If dark
 mode enters approved scope, define and contrast-test a complete semantic token set; do not invert
@@ -150,32 +156,37 @@ appears in still meets its threshold.
 
 | Foreground | Background | Required for | Ratio | Threshold |
 |---|---|---|---:|---:|
-| `color.ink` | `canvas`, `surface`, `surfaceSubtle` | Normal text | 14.95 / 16.29 / 13.70 | 4.5:1 |
-| `color.inkSecondary` | `canvas`, `surface`, `surfaceSubtle` | Normal text | 5.92 / 6.46 / 5.43 | 4.5:1 |
-| `color.primary` | `canvas`, `surface`, `primaryContainer` | Normal text | 7.14 / 7.78 / 6.49 | 4.5:1 |
-| `color.primaryPressed` | `canvas`, `surface` | Normal text | 9.61 / 10.48 | 4.5:1 |
-| `color.surface` | `primary`, `primaryPressed` | Text on filled action | 7.78 / 10.48 | 4.5:1 |
-| `color.success` | `canvas`, `surface` | Normal text | 6.01 / 6.56 | 4.5:1 |
-| `color.warning` | `canvas`, `surface` | Normal text | 5.44 / 5.93 | 4.5:1 |
-| `color.error` | `canvas`, `surface` | Normal text | 6.03 / 6.57 | 4.5:1 |
-| `color.surface` | `error` | Text on destructive action | 6.57 | 4.5:1 |
-| `color.info` | `canvas`, `surface` | Normal text | 6.37 / 6.95 | 4.5:1 |
-| `color.brandNavy` | `canvas`, `surface` | Normal text | 13.10 / 14.28 | 4.5:1 |
-| `color.surface` | `brandNavy` | Text on brand anchor | 14.28 | 4.5:1 |
-| `color.controlBorder` | `canvas`, `surface`, `surfaceSubtle` | Control boundary graphic | 3.28 / 3.58 / 3.01 | 3:1 |
-| `color.focus` | `canvas`, `surface`, `surfaceSubtle` | Focus ring graphic | 4.54 / 4.95 / 4.16 | 3:1 |
-| `color.heritageGold` | `canvas`, `surface` | Large text and decorative accent only | 3.71 / 4.04 | 3:1 |
+| `color.ink` | `canvas`, `surface`, `surfaceSubtle` | Normal text | 15.90 / 17.48 / 15.08 | 4.5:1 |
+| `color.inkSecondary` | `canvas`, `surface`, `surfaceSubtle` | Normal text | 5.46 / 6.00 / 5.18 | 4.5:1 |
+| `color.primary` | `canvas`, `surface`, `primaryContainer` | Normal text | 12.34 / 13.56 / 11.53 | 4.5:1 |
+| `color.primaryPressed` | `canvas`, `surface` | Normal text | 14.52 / 15.96 | 4.5:1 |
+| `color.surface` | `primary`, `primaryPressed` | Text on filled action | 13.56 / 15.96 | 4.5:1 |
+| `color.success` | `canvas`, `surface` | Normal text | 4.56 / 5.02 | 4.5:1 |
+| `color.warning` | `canvas`, `surface` | Normal text | 5.39 / 5.93 | 4.5:1 |
+| `color.error` | `canvas`, `surface` | Normal text | 6.82 / 7.50 | 4.5:1 |
+| `color.surface` | `error` | Text on a filled error surface | 7.50 | 4.5:1 |
+| `color.info` | `canvas`, `surface` | Normal text | 7.56 / 8.31 | 4.5:1 |
+| `color.brandNavy` | `canvas`, `surface` | Normal text | 14.52 / 15.96 | 4.5:1 |
+| `color.surface` | `brandNavy` | Text on the top app bar | 15.96 | 4.5:1 |
+| `color.goldLight` | `brandNavy` | Rule under the top app bar | 6.95 | 3:1 |
+| `color.controlBorder` | `canvas`, `surface`, `surfaceSubtle` | Control boundary graphic | 3.19 / 3.51 / 3.03 | 3:1 |
+| `color.focus` | `canvas`, `surface`, `surfaceSubtle` | Focus ring graphic | 7.56 / 8.31 / 7.17 | 3:1 |
+| `color.heritageGold` | `canvas`, `surface` | Large text and decorative accent only | 4.53 / 4.98 | 3:1 |
 
-Two results are intentional and must not be "corrected" by changing a token value:
+Three results are intentional and must not be "corrected" by changing a token value:
 
-- `color.heritageGold` meets the 3:1 large-text and graphic threshold but not the 4.5:1 normal-text
-  threshold. This matches its approved restriction to large decorative accents and editorial rules;
-  it is never used for normal body text, financial values, or control labels.
-- `color.border` reaches only 1.38:1 on `canvas` and 1.51:1 on `surface`. It is a decorative
+- `color.heritageGold` (bronze) now clears 4.5:1 on `canvas` by 0.03, but its use stays restricted
+  to large decorative accents and editorial rules. Passing the normal-text threshold does not
+  license it for body text, financial values, or control labels; section 4 still forbids that.
+- `color.border` reaches only 1.29:1 on `canvas` and 1.42:1 on `surface`. It is a decorative
   divider, not a meaningful UI graphic, so the 3:1 threshold does not apply to it. This is why
   `color.border` must never be the only visual boundary for an input or interactive control.
+- `color.controlBorder` is `#858992`, not the `#8C909A` shown in the review HTML. `#8C909A` clears
+  3:1 only on `surface` (3.20:1) and fails on `canvas` (2.91:1) and `surfaceSubtle` (2.76:1).
+  The Product Owner chose on 2026-11-28 to darken it about 5% in the same hue rather than accept
+  a control boundary below AA.
 
-`color.controlBorder` on `color.surfaceSubtle` passes at 3.01:1 with almost no margin. Treat both
+`color.controlBorder` on `color.surfaceSubtle` passes at 3.03:1 with almost no margin. Treat both
 tokens as frozen for the MVP: any darkening of `surfaceSubtle` or lightening of `controlBorder`
 drops this pair below AA.
 
@@ -197,24 +208,25 @@ not the design authority. Use these approved mappings:
 | `color.border` | `colors.outlineVariant`; decorative separation only |
 | `color.controlBorder` | `colors.outline`; interactive boundaries |
 
-Keep `color.brandNavy`, `color.primaryPressed`, `color.heritageGold`, `color.success`,
-`color.warning`, `color.info`, and `color.focus` as typed project-theme extensions because MD3 has
+Keep `color.brandNavy`, `color.primaryPressed`, `color.heritageGold`, `color.goldLight`,
+`color.rule`, `color.success`, `color.warning`, `color.info`, and `color.focus` as typed
+project-theme extensions because MD3 has
 no single faithful role for their approved meaning. Frontend issue #37 owns the implementation of
 this adapter and must keep the MVP theme light-only.
 
 ### 5.2 Typography
 
-- Primary family: **IBM Plex Sans**, with system sans-serif fallback.
-- Brand/editorial family: **Noto Serif Display**, with a suitable system serif fallback.
-- Serif is optional and restricted to wordmark, display titles at 24pt or larger, printable cover
-  titles, and the net-worth hero label. Critical values remain sans-serif.
+- Primary family: **Inter** 400/500/600, with system sans-serif fallback.
+- Brand/editorial family: **Source Serif 4** 300/400/500, with Georgia or a system serif fallback.
+- Serif is restricted to the wordmark, display titles at 24pt or larger, printable cover titles,
+  and the net-worth hero. Forms, navigation, tables, charts and body copy stay sans-serif.
 - All Vietnamese diacritics must render correctly at every supported weight before a font is
   approved for production.
 - Use tabular figures for amounts, percentages, dates, rates, and chart labels.
 
 | Role | Size / line height | Weight | Typical use |
 |---|---:|---:|---|
-| Display | 32 / 40 | 600 | Net-worth value, rare hero moments |
+| Display | 32 / 40 | Source Serif 4 300 | Net-worth value, rare hero moments |
 | Heading 1 | 24 / 32 | 600 | Screen title |
 | Heading 2 | 20 / 28 | 600 | Section title |
 | Title | 18 / 24 | 600 | Cards and dialogs |
@@ -222,6 +234,11 @@ this adapter and must keep the MVP theme light-only.
 | Body strong | 16 / 24 | 600 | Important labels and row values |
 | Supporting | 14 / 20 | 400–500 | Dates, helper text, metadata |
 | Label | 12 / 16 | 500 | Compact labels; never critical body content |
+| Button label | 12 / 16 | 600, uppercase, tracking 0.09em | Every button variant |
+| Status label | 11 / 16 | 600, uppercase, tracking 0.12em | Status indicator pill |
+
+Button and status labels are uppercase. Verify the longest Vietnamese label at 360px; a label
+that would wrap past two lines is shortened in copy, not truncated.
 
 Map these roles to Paper typography as follows: Display to `displaySmall`, Heading 1 to
 `headlineSmall`, Heading 2 to `titleLarge`, Title to `titleMedium`, Body to `bodyLarge`, Body
@@ -239,23 +256,42 @@ and rows vertically rather than hiding or clipping amounts and labels.
 - Minimum touch target: 44×44pt on iOS/web and 48×48dp on Android.
 - Minimum gap between adjacent touch targets: 8pt.
 - Form control height: at least 48pt; primary button height: 52–56pt.
-- Card radius: 12–16pt; input radius: 10–12pt; sheet/dialog radius: 20–24pt.
+- Card radius: 2pt; input and button radius: 2pt; sheet/dialog radius: 4pt.
 - Use a restrained elevation scale: flat, raised card, modal. Borders are preferred over shadows
   for ordinary grouping.
 - Interactive-control boundaries use `color.controlBorder`; the quieter `color.border` must not
   be the only visual boundary for an input or control.
 - Long forms and explanatory text use a maximum content width of 640–720px on large screens.
-- The shell's bounded content area uses a maximum width of 1120px at 1024px and above, centred
-  within the remaining space beside the sidebar. The 640–720px measure above is the narrower
-  limit for long forms and explanatory prose inside that area, not the width of the area itself.
+- The shell's bounded content area uses a maximum width of 720px at 1024px and above, centred
+  within the remaining space beside the sidebar (Product Owner decision, 2026-11-28). This is the
+  current value; revisit it if later MVP 1 tables need more width.
 
 The approved elevation recipes are:
 
 - Flat: level 0, no shadow, with the ordinary `color.border` separation where grouping is needed.
-- Raised card: Paper elevation level 1 or the platform equivalent of
-  `0 2px 8px rgba(24, 43, 69, 0.12)`; use only when interaction or hierarchy needs separation.
+- Raised card: Paper elevation level 1 or the platform equivalent of the two-layer
+  `0 1px 2px rgba(10, 34, 64, 0.06), 0 8px 24px rgba(10, 34, 64, 0.08)`; use only when interaction
+  or hierarchy needs separation.
 - Modal: Paper elevation level 3 or the platform equivalent of
-  `0 12px 32px rgba(24, 43, 69, 0.22)` over an `rgba(23, 33, 43, 0.56)` scrim.
+  `0 24px 48px rgba(10, 34, 64, 0.28)` over the `color.scrim` `rgba(10, 34, 64, 0.62)`.
+
+### 5.3.1 Component chrome
+
+- **Top app bar:** 64pt, `color.brandNavy` fill, the white Source Serif 4 wordmark `Rikkaus`
+  (500, uppercase, tracking 0.22em), the route title, and a 40pt circular avatar with the user's
+  initials. A 2pt `color.goldLight` rule runs along its bottom edge.
+- **Card:** `color.surface`, 1pt `color.border`, a 2pt `color.brandNavy` top rule, 24pt padding,
+  2pt radius.
+- **Dialog and sheet:** a 3pt `color.brandNavy` top border, 32pt top padding, 24pt side and bottom
+  padding, 4pt radius, and a `color.border` rule above the action row.
+- **Buttons:** primary is a `color.primary` fill with white text. Secondary is a white fill with a
+  `color.primary` border and text. Tonal is transparent with a `color.primary` border and fills
+  with `color.primaryContainer` on hover or press. Destructive is a white fill with
+  `color.error` text and border and keeps its alert icon. Text buttons have no border. All use the
+  button label role.
+- **Status indicator:** an 8pt dot and the status label inside a tinted, bordered pill per tone
+  (for example warning: fill `#FBEFD9`, border `#E8C98A`, text `color.warning`).
+- **Skeleton:** bars with a 1pt `color.border` and no radius, under a visible `Đang tải` status.
 
 ### 5.4 Icons and imagery
 
@@ -289,19 +325,19 @@ The mobile bottom navigation contains exactly five labeled destinations, in this
 4. **Mục tiêu**
 5. **Nhận định**
 
-The bottom bar divides its width between all five, which on a 393pt phone leaves each about 78pt.
-"Tài sản & Nợ" does not fit there on one line, and wrapping it made its item taller than its
-neighbours. The bottom bar therefore shows **TS & Nợ** for that destination, on a single line that
-never wraps. The rail, the sidebar and the top app bar show the full name, and the full name is
-always what assistive technology announces.
+Every chrome shows the full name **Tài sản & Nợ**, including the bottom bar (Product Owner
+decision, 2026-11-28). In the bottom bar the label uses the label role (11pt below 400pt wide)
+and may wrap to a second line, as the review HTML does at 360px; it never truncates. The bar's row
+stretches every item to the same height, so a wrapped label does not misalign its neighbours.
 
 Below 340pt a fifth of the width cannot hold a readable label beside the icon, so the bottom bar
 drops the visible text and shows the icon alone. This is the one exception to section 5.4's rule
 that navigation icons always carry a text label: a clipped word is worse than none, and the
 accessible name is unchanged, so a screen reader user loses nothing.
 
-Profile and settings open from the top app bar avatar. Do not add a hamburger menu for primary
-destinations. Do not mix a drawer and bottom navigation at the same hierarchy level.
+The top app bar avatar, labelled `Mở xác nhận đăng xuất`, opens the sign-out confirmation in
+one tap (Product Owner decision, 2026-11-28); there is no separate profile page in MVP 0. Do not
+add a hamburger menu for primary destinations. Do not mix a drawer and bottom navigation at the same hierarchy level.
 
 A destination may carry an optional badge. A badge means "this destination has something that
 needs your attention now", never an unread-message count or a growth figure. It shows a count
@@ -311,8 +347,9 @@ a separate focusable element. No badge is required for MVP 0.
 
 ### 6.2 Global create action
 
-A labeled **Thêm** action remains reachable from the lower thumb zone and opens a short action
-sheet for:
+A labeled **Thêm** action remains reachable from the lower thumb zone. It is pinned bottom-right
+above the bottom navigation on phones, and bottom-left of the content area on tablet and desktop.
+It opens the **Thêm bản ghi** sheet, with a short description and a **Hủy** button, for:
 
 - Tài sản.
 - Công nợ.
@@ -331,9 +368,11 @@ back behavior, drafts, keyboard avoidance, validation, and deep links remain pre
   when this improves comparison.
 - Widths of 1024px and above use a stable left sidebar and a centered, bounded content area.
 - Names, order, selected state, and information hierarchy remain consistent across breakpoints.
-- The active destination is marked by a filled indicator behind its icon and a heavier label, not
+- The active destination is marked by a 2pt `color.brandNavy` inset line and a heavier label, not
   by colour alone, so it stays identifiable under section 12's rule against colour-only
-  distinctions.
+  distinctions. The line sits on the top edge of the item in the bottom bar. In the rail and the
+  sidebar it sits on the left edge, and the item also takes a `color.primaryContainer` fill.
+- The rail is 96pt wide and the sidebar 240pt.
 - Avoid nested scroll areas and horizontal page scrolling.
 - Fixed bars reserve space for safe-area insets and never cover content or primary actions.
 - System back, iOS swipe-back, and Android predictive back must not be intercepted by custom
@@ -650,6 +689,10 @@ applicable items:
 - Accessibility and responsive behavior are part of design acceptance, not a final polish phase.
 - Pilot feedback may change these guidelines. Record approved changes here with the affected
   principle or token; do not preserve obsolete alternatives in production guidance.
+- 2026-11-28: the Product Owner adopted the private-banking refresh of the review HTML (commit
+  `134b23f`) in full, including the 720px content width, the full `Tài sản & Nợ` bottom-bar label
+  and the inset navigation indicator. Where the HTML and an older rule here disagreed, the HTML
+  won, with one exception: `color.controlBorder` was darkened to `#858992` to stay above AA.
 - The approved issue #36 evidence is the
   [`design-system-responsive-shell-review.html`](design-system-responsive-shell-review.html)
   design-contract review board. It illustrates this contract but is not a second source of truth

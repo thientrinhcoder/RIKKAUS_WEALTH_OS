@@ -3,28 +3,30 @@ import { colors, radius, sizing, spacing } from '@/ui/tokens';
 describe('semantic color roles', () => {
   it('defines every approved role with its baseline value', () => {
     expect(colors).toEqual({
-      canvas: '#F7F5EF',
+      canvas: '#F6F4EF',
       surface: '#FFFFFF',
-      surfaceSubtle: '#EFEBE2',
-      ink: '#17212B',
-      inkSecondary: '#52606D',
-      border: '#D7D2C7',
-      controlBorder: '#8B877E',
-      brandNavy: '#182B45',
-      primary: '#0F5C5A',
-      primaryPressed: '#0B4746',
-      primaryContainer: '#D9EFEC',
-      heritageGold: '#A87428',
-      success: '#1E6A45',
+      surfaceSubtle: '#F1EEE7',
+      ink: '#121A26',
+      inkSecondary: '#5A6472',
+      border: '#DDD8CD',
+      controlBorder: '#858992',
+      brandNavy: '#0A2240',
+      primary: '#0F2E57',
+      primaryPressed: '#0A2240',
+      primaryContainer: '#E8EDF4',
+      heritageGold: '#8A6A3F',
+      success: '#15803D',
       warning: '#8A5A00',
-      error: '#B42318',
-      info: '#2458A6',
-      focus: '#147D79',
+      error: '#A6192E',
+      info: '#1F4E8C',
+      focus: '#1F4E8C',
+      rule: '#121A26',
+      goldLight: '#C9A66B',
     });
   });
 
-  it('exposes exactly the seventeen roles the contract names', () => {
-    expect(Object.keys(colors)).toHaveLength(17);
+  it('exposes exactly the nineteen roles the contract names', () => {
+    expect(Object.keys(colors)).toHaveLength(19);
   });
 });
 
@@ -70,20 +72,13 @@ describe('sizing constraints', () => {
     expect(sizing.contentMaxWidth).toBeLessThanOrEqual(720);
   });
 
-  it('bounds the shell content area to 1120px on desktop', () => {
-    expect(sizing.shellContentMaxWidth).toBe(1120);
+  it('bounds the shell content area to 720px on desktop', () => {
+    expect(sizing.shellContentMaxWidth).toBe(720);
   });
 });
 
 describe('radius scale', () => {
-  it('keeps each surface radius inside its approved band', () => {
-    expect(radius.card).toBeGreaterThanOrEqual(12);
-    expect(radius.card).toBeLessThanOrEqual(16);
-    expect(radius.input).toBeGreaterThanOrEqual(10);
-    expect(radius.input).toBeLessThanOrEqual(12);
-    expect(radius.sheet).toBeGreaterThanOrEqual(20);
-    expect(radius.sheet).toBeLessThanOrEqual(24);
-    expect(radius.dialog).toBeGreaterThanOrEqual(20);
-    expect(radius.dialog).toBeLessThanOrEqual(24);
+  it('uses the near-square radii of the private-banking chrome', () => {
+    expect(radius).toEqual({ card: 2, input: 2, sheet: 4, dialog: 4 });
   });
 });

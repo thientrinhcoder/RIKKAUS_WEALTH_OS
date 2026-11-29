@@ -7,7 +7,7 @@ import { screen, within } from '@testing-library/react-native';
 
 import { AppShell } from '@/components/shell';
 import { DESTINATIONS } from '@/components/shell/destinations';
-import { sizing } from '@/ui/tokens';
+import { colors, sizing } from '@/ui/tokens';
 import { renderWithProviders } from '../../test/test-utils';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
@@ -111,12 +111,12 @@ describe('active destination', () => {
   });
 });
 
-describe('profile and settings entry', () => {
-  it('is reachable from the top app bar avatar rather than primary navigation', async () => {
+describe('sign-out entry', () => {
+  it('is the top app bar avatar rather than primary navigation', async () => {
     atWidth(375);
     await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
 
-    expect(screen.getByRole('button', { name: 'Hồ sơ và cài đặt' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mở xác nhận đăng xuất' })).toBeTruthy();
   });
 });
 
@@ -173,18 +173,18 @@ describe('the create action', () => {
 });
 
 describe('the selected destination is visible without colour', () => {
-  it('gives the active destination a filled indicator and a heavier label', async () => {
+  it('marks only the active destination with the navy inset line', async () => {
     atWidth(375);
     await renderWithProviders(<AppShell activeRoute={DESTINATIONS[2].route}>{null}</AppShell>);
 
     for (const destination of DESTINATIONS) {
-      const indicator = screen.getByTestId(`shell-destination-${destination.key}-indicator`);
-      const style = StyleSheet.flatten(indicator.props.style) as { backgroundColor?: string };
-      const filled = style.backgroundColor !== undefined;
+      const item = screen.getByTestId(`shell-destination-${destination.key}`);
+      const style = StyleSheet.flatten(item.props.style) as { borderTopColor?: string };
+      const lined = style.borderTopColor === colors.brandNavy;
 
-      expect({ key: destination.key, filled }).toEqual({
+      expect({ key: destination.key, lined }).toEqual({
         key: destination.key,
-        filled: destination.route === DESTINATIONS[2].route,
+        lined: destination.route === DESTINATIONS[2].route,
       });
     }
   });
@@ -201,7 +201,7 @@ describe('the selected destination is visible without colour', () => {
     const other = label(DESTINATIONS[0].key, DESTINATIONS[0].shortLabel);
 
     expect(StyleSheet.flatten(active.props.style)).toMatchObject({ fontWeight: '600' });
-    expect(StyleSheet.flatten(other.props.style)).toMatchObject({ fontWeight: '400' });
+    expect(StyleSheet.flatten(other.props.style)).toMatchObject({ fontWeight: '500' });
   });
 });
 

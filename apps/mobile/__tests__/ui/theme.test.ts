@@ -59,8 +59,10 @@ describe('elevation recipes', () => {
 
   it('carries the documented web shadow equivalents and the modal scrim', () => {
     expect(elevation.flat.webShadow).toBeNull();
-    expect(elevation.raisedCard.webShadow).toBe('0 2px 8px rgba(24, 43, 69, 0.12)');
-    expect(elevation.modal.webShadow).toBe('0 12px 32px rgba(24, 43, 69, 0.22)');
-    expect(elevation.modal.scrim).toBe('rgba(23, 33, 43, 0.56)');
+    expect(elevation.raisedCard.webShadow).toBe(
+      '0 1px 2px rgba(10, 34, 64, 0.06), 0 8px 24px rgba(10, 34, 64, 0.08)',
+    );
+    expect(elevation.modal.webShadow).toBe('0 24px 48px rgba(10, 34, 64, 0.28)');
+    expect(elevation.modal.scrim).toBe('rgba(10, 34, 64, 0.62)');
   });
 });

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
 import { BottomSheet } from '@/components/overlay';
-import { spacing } from '@/ui/tokens';
+import { radius, sizing, spacing } from '@/ui/tokens';
+import { useAppTheme } from '@/ui/theme';
 
 /**
  * The five record types the global create action offers, per section 6.2.
@@ -35,6 +36,7 @@ interface CreateActionProps {
  * tap outside is a safe way out.
  */
 export function CreateAction({ onSelectRecordType }: CreateActionProps) {
+  const theme = useAppTheme();
   const [open, setOpen] = useState(false);
 
   const choose = (recordType: CreateRecordType) => {
@@ -54,25 +56,28 @@ export function CreateAction({ onSelectRecordType }: CreateActionProps) {
       </ActionButton>
 
       <BottomSheet
-        accessibilityLabel="Thêm bản ghi mới"
+        accessibilityLabel="Thêm bản ghi"
+        dismissLabel="Hủy"
         onDismiss={() => setOpen(false)}
         testID="shell-create-sheet"
         visible={open}
       >
         <Text accessibilityRole="header" variant="titleMedium">
-          Thêm bản ghi mới
+          Thêm bản ghi
+        </Text>
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+          Chọn loại bản ghi. Biểu mẫu sẽ mở thành một màn hình riêng để giữ bản nháp và đường quay
+          lại.
         </Text>
 
         <View style={styles.options}>
           {CREATE_RECORD_TYPES.map((recordType) => (
-            <ActionButton
+            <OptionRow
               key={recordType.key}
+              label={recordType.label}
               onPress={() => choose(recordType)}
               testID={`shell-create-${recordType.key}`}
-              variant="text"
-            >
-              {recordType.label}
-            </ActionButton>
+            />
           ))}
         </View>
       </BottomSheet>
@@ -80,8 +85,44 @@ export function CreateAction({ onSelectRecordType }: CreateActionProps) {
   );
 }
 
+/**
+ * A record-type choice: sentence case on a bordered row, unlike the uppercase action buttons,
+ * matching the design's sheet options.
+ */
+function OptionRow({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <TouchableRipple
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.option, { borderColor: theme.colors.outlineVariant }]}
+      testID={testID}
+    >
+      <Text variant="bodyMedium">{label}</Text>
+    </TouchableRipple>
+  );
+}
+
 const styles = StyleSheet.create({
   options: {
-    gap: spacing.xs,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  option: {
+    borderRadius: radius.input,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: sizing.minTouchTarget.android,
+    paddingHorizontal: spacing.md,
   },
 });

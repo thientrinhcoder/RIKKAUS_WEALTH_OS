@@ -10,7 +10,7 @@ import { fontAssets } from '@/ui/fonts';
 
 /**
  * Hold the splash screen until the approved typefaces are ready. Without this the first
- * screen paints in a fallback family and then reflows when IBM Plex Sans arrives, which is
+ * screen paints in a fallback family and then reflows when Inter arrives, which is
  * exactly the layout shift section 5.5 tells us not to put in front of financial values.
  */
 void SplashScreen.preventAutoHideAsync();

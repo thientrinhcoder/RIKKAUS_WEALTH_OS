@@ -12,10 +12,9 @@ export interface Destination {
   /** The full name, used by the rail, the sidebar and the top app bar title. */
   label: string;
   /**
-   * The bottom bar gives each of five destinations a fifth of the width, which on a 393pt phone
-   * is about 78pt. "Tài sản & Nợ" does not fit on one line there and wrapped onto two, which
-   * pushed the bar taller than its neighbours. The short form is what the bottom bar shows; it
-   * is never the accessible name, so a screen reader still hears the full label.
+   * What the bottom bar shows. Since the 2026-11-28 design refresh every destination shows its
+   * full name there too; the field stays so a future label can be shortened without touching the
+   * chromes. It is never the accessible name.
    */
   shortLabel: string;
   icon: string;
@@ -36,7 +35,7 @@ export const DESTINATIONS = [
   {
     key: 'holdings',
     label: 'Tài sản & Nợ',
-    shortLabel: 'TS & Nợ',
+    shortLabel: 'Tài sản & Nợ',
     icon: 'wallet-outline',
     route: '/holdings',
   },

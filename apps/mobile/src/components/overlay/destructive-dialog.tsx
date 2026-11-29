@@ -33,7 +33,7 @@ export function DestructiveDialog({
   title,
   consequence,
   confirmLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = 'Hủy',
   onConfirm,
   onCancel,
   testID = 'destructive-dialog',

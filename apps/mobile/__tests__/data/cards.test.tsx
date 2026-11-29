@@ -56,9 +56,8 @@ describe('card shell', () => {
     expect(flattenedStyle('card').minHeight).toBeGreaterThanOrEqual(sizing.minTouchTarget.ios);
   });
 
-  it('uses a card radius inside the approved band', () => {
-    expect(radius.card).toBeGreaterThanOrEqual(12);
-    expect(radius.card).toBeLessThanOrEqual(16);
+  it('uses the near-square card radius', () => {
+    expect(radius.card).toBe(2);
   });
 });
 

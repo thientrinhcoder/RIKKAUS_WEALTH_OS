@@ -2,8 +2,9 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from 'react-native-paper';
 import type { IconSource } from 'react-native-paper/lib/typescript/components/Icon';
 
-import { sizing } from '@/ui/tokens';
+import { radius, sizing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
+import { labelRoles } from '@/ui/typography';
 
 /**
  * The shared Button family required by docs/design-guidelines.md section 16.2.
@@ -21,16 +22,16 @@ export const ACTION_BUTTON_VARIANTS = [
 
 export type ActionButtonVariant = (typeof ACTION_BUTTON_VARIANTS)[number];
 
-/** Paper mode per approved variant. Destructive reuses the filled treatment, recoloured. */
-const PAPER_MODE: Record<
-  ActionButtonVariant,
-  'contained' | 'outlined' | 'contained-tonal' | 'text'
-> = {
+/**
+ * Paper mode per approved variant (section 5.3.1). Secondary, tonal and destructive are all
+ * bordered: secondary on white, tonal transparent, destructive white with an error border.
+ */
+const PAPER_MODE: Record<ActionButtonVariant, 'contained' | 'outlined' | 'text'> = {
   primary: 'contained',
   secondary: 'outlined',
-  tonal: 'contained-tonal',
+  tonal: 'outlined',
   text: 'text',
-  destructive: 'contained',
+  destructive: 'outlined',
 };
 
 /**
@@ -124,6 +125,20 @@ export function ActionButton({
    */
   const resolvedLabel = accessibilityLabel ?? (typeof children === 'string' ? children : undefined);
 
+  const borderColor =
+    variant === 'destructive'
+      ? theme.colors.error
+      : variant === 'secondary' || variant === 'tonal'
+        ? theme.colors.primary
+        : undefined;
+
+  const fill =
+    variant === 'destructive' || variant === 'secondary'
+      ? theme.colors.surface
+      : variant === 'tonal'
+        ? 'transparent'
+        : undefined;
+
   return (
     <Button
       accessibilityLabel={resolvedLabel}
@@ -133,8 +148,9 @@ export function ActionButton({
        * which is what prevents a duplicate submit.
        */
       accessibilityState={{ busy: loading, disabled }}
-      buttonColor={variant === 'destructive' ? theme.colors.error : undefined}
+      buttonColor={fill}
       contentStyle={[styles.content, { minHeight }, isIconOnly && { minWidth: minHeight }]}
+      labelStyle={labelRoles.buttonLabel}
       disabled={inactive}
       icon={resolvedIcon}
       loading={loading}
@@ -151,9 +167,13 @@ export function ActionButton({
               onPress();
             }
       }
-      style={style}
+      /**
+       * MD3 rounds a button to five times the theme roundness, so the 2pt control radius of
+       * section 5.3 is set on the button itself.
+       */
+      style={[styles.shape, borderColor !== undefined && !inactive && { borderColor }, style]}
       testID={testID}
-      textColor={variant === 'destructive' ? theme.colors.onError : undefined}
+      textColor={variant === 'destructive' ? theme.colors.error : undefined}
     >
       {children}
     </Button>
@@ -161,6 +181,9 @@ export function ActionButton({
 }
 
 const styles = StyleSheet.create({
+  shape: {
+    borderRadius: radius.input,
+  },
   content: {
     alignItems: 'center',
     justifyContent: 'center',

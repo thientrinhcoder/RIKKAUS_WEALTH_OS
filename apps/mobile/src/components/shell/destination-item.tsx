@@ -1,7 +1,8 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, Text, TouchableRipple } from 'react-native-paper';
 
-import { radius, sizing, spacing } from '@/ui/tokens';
+import { sansFamilyFor } from '@/ui/fonts';
+import { rules, sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import type { Destination } from './destinations';
 
@@ -35,6 +36,13 @@ interface DestinationItemProps {
   labelVariant?: 'full' | 'short';
   /** When false the label is not rendered, leaving the icon and its accessible name. */
   showLabel?: boolean;
+  /**
+   * Where the active inset line sits (section 6.3): on the top edge in the bottom bar, on the
+   * left edge with a container fill in the rail and the sidebar.
+   */
+  indicator?: 'top' | 'left';
+  /** Narrow phones step the label down to 11pt so the full name fits a fifth of the width. */
+  compactLabel?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -45,10 +53,17 @@ export function DestinationItem({
   orientation,
   labelVariant = 'full',
   showLabel = true,
+  indicator = 'left',
+  compactLabel = false,
   style,
 }: DestinationItemProps) {
   const theme = useAppTheme();
-  const tint = selected ? theme.colors.primary : theme.colors.onSurfaceVariant;
+  const tint = selected ? theme.colors.brandNavy : theme.colors.onSurfaceVariant;
+  const selectedStyle: ViewStyle | undefined = selected
+    ? indicator === 'top'
+      ? { borderTopColor: theme.colors.brandNavy }
+      : { backgroundColor: theme.colors.primaryContainer, borderLeftColor: theme.colors.brandNavy }
+    : undefined;
   const visibleLabel = labelVariant === 'short' ? destination.shortLabel : destination.label;
 
   return (
@@ -63,27 +78,42 @@ export function DestinationItem({
        */
       aria-selected={selected}
       onPress={() => onPress(destination)}
-      style={[styles.item, orientation === 'horizontal' && styles.horizontal, style]}
+      style={[
+        styles.item,
+        indicator === 'top' ? styles.indicatorTop : styles.indicatorLeft,
+        orientation === 'horizontal' && styles.horizontal,
+        selectedStyle,
+        style,
+      ]}
       testID={`shell-destination-${destination.key}`}
     >
       <View style={orientation === 'vertical' ? styles.vertical : styles.horizontalInner}>
         {/**
-         * The active destination carries a filled pill behind its icon and a heavier label, not
-         * just a different colour. Section 12 forbids a distinction that exists only in colour,
-         * and a tint change alone was genuinely hard to see.
+         * The active destination carries a 2pt navy inset line on the item edge and a heavier
+         * label, not just a different colour. Section 12 forbids a distinction that exists only
+         * in colour.
          */}
-        <View
-          style={[styles.iconSlot, selected && { backgroundColor: theme.colors.primaryContainer }]}
-          testID={`shell-destination-${destination.key}-indicator`}
-        >
-          <Icon color={tint} size={24} source={destination.icon} />
+        <View style={styles.iconSlot} testID={`shell-destination-${destination.key}-indicator`}>
+          <Icon color={tint} size={22} source={destination.icon} />
         </View>
 
         {showLabel ? (
           <Text
-            /** Never wraps: a two-line label makes this item taller than its siblings. */
-            numberOfLines={1}
-            style={{ color: tint, fontWeight: selected ? '600' : '400' }}
+            /**
+             * The bottom bar may wrap the full name onto a second line at narrow widths (the
+             * review HTML does the same) rather than truncate it. The bar's row stretches every
+             * item to the same height, so a wrapped label never misaligns its neighbours.
+             */
+            numberOfLines={orientation === 'vertical' ? 2 : undefined}
+            style={[
+              {
+                color: tint,
+                fontFamily: sansFamilyFor(selected ? '600' : '500'),
+                fontWeight: selected ? '600' : '500',
+              },
+              orientation === 'vertical' && styles.verticalLabel,
+              compactLabel && styles.compactLabel,
+            ]}
             variant={orientation === 'vertical' ? 'labelSmall' : 'labelLarge'}
           >
             {visibleLabel}
@@ -109,12 +139,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  indicatorTop: {
+    borderTopColor: 'transparent',
+    borderTopWidth: rules.activeIndicator,
+  },
+  indicatorLeft: {
+    borderLeftColor: 'transparent',
+    borderLeftWidth: rules.activeIndicator,
+  },
   iconSlot: {
     alignItems: 'center',
-    borderRadius: radius.sheet,
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
+  },
+  verticalLabel: {
+    letterSpacing: 12 * 0.06,
+    textAlign: 'center',
+  },
+  compactLabel: {
+    fontSize: 11,
+    letterSpacing: 0,
   },
   horizontalInner: {
     alignItems: 'center',

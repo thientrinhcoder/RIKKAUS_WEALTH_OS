@@ -16,7 +16,10 @@ interface AppShellProps {
   activeRoute: string;
   children: ReactNode;
   onNavigate?: (destination: Destination) => void;
-  onOpenProfile?: () => void;
+  /** Initials shown in the top app bar avatar. */
+  initials?: string;
+  /** The avatar opens the sign-out confirmation; the caller owns that dialog. */
+  onPressAvatar?: () => void;
   onCreate?: (recordType: CreateRecordType) => void;
 }
 
@@ -33,7 +36,8 @@ export function AppShell({
   activeRoute,
   children,
   onNavigate = () => {},
-  onOpenProfile = () => {},
+  initials = '',
+  onPressAvatar = () => {},
   onCreate = () => {},
 }: AppShellProps) {
   const theme = useAppTheme();
@@ -53,12 +57,16 @@ export function AppShell({
         {sideChrome}
 
         <View style={styles.main}>
-          <TopAppBar onOpenProfile={onOpenProfile} title={titleForRoute(activeRoute)} />
+          <TopAppBar
+            initials={initials}
+            onPressAvatar={onPressAvatar}
+            title={titleForRoute(activeRoute)}
+          />
 
           <View
             style={[
               styles.content,
-              { paddingHorizontal: horizontalPadding },
+              { paddingHorizontal: horizontalPadding, paddingBottom: CREATE_CLEARANCE },
               /**
                * Section 5.3 bounds the shell's content area at desktop widths only. Below that
                * the column is already the width of the screen, so a maxWidth would do nothing
@@ -72,11 +80,18 @@ export function AppShell({
           </View>
 
           {/**
-           * Anchored inside the shell, above the bottom navigation. The #36 review found this
-           * action escaping the shell border on mobile, so its containment is asserted rather
-           * than assumed.
+           * Pinned inside the shell (section 6.2): bottom-right above the bottom navigation on
+           * phones, bottom-left of the content area on tablet and desktop. The content reserves
+           * CREATE_CLEARANCE at its foot so the action never covers the last row.
            */}
-          <View style={[styles.createSlot, { paddingHorizontal: horizontalPadding }]}>
+          <View
+            style={[
+              styles.createSlot,
+              mode === 'bottom'
+                ? { bottom: spacing.md, right: horizontalPadding }
+                : { bottom: spacing.lg, left: horizontalPadding },
+            ]}
+          >
             <CreateAction onSelectRecordType={onCreate} />
           </View>
         </View>
@@ -86,6 +101,9 @@ export function AppShell({
     </View>
   );
 }
+
+/** The create action's 52pt height plus the gap above and below it. */
+const CREATE_CLEARANCE = sizing.primaryButtonHeight + spacing.lg + spacing.md;
 
 const styles = StyleSheet.create({
   root: {
@@ -105,7 +123,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   createSlot: {
-    alignItems: 'flex-end',
-    paddingBottom: spacing.md,
+    position: 'absolute',
   },
 });

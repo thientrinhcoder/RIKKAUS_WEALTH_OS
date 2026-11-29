@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    width: 248,
+    width: 240,
   },
 });

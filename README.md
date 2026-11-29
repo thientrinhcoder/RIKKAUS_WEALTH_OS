@@ -70,9 +70,8 @@ What you can use after signing in:
 
 | URL | What it shows |
 |---|---|
-| `http://localhost:8081/` | The app shell with the five destinations: Tổng quan, Tài sản & Nợ, Dòng tiền, Mục tiêu, Nhận định. Domain screens are still placeholders; they are built by later epics. |
+| `http://localhost:8081/` | The app shell with the five destinations: Tổng quan, Tài sản & Nợ, Dòng tiền, Mục tiêu, Nhận định. The avatar in the top bar opens the sign-out confirmation. Domain screens are still placeholders; they are built by later epics. |
 | `http://localhost:8081/settings/exchange-rate` | The destination of the first-sign-in step. Only the title exists today; the rate form is a later task. Declare a rate through the API (`PUT /api/v1/settings/exchange-rate`) until then. |
-| `http://localhost:8081/profile` | The signed-in account and sign-out. |
 | `http://localhost:8081/catalog/money` | The design-system catalog (also `shell`, `forms`, `data`, `states`, `overlays`). |
 | `http://localhost:8081/diagnostics` | API connectivity check. |
 | `http://localhost:8080/swagger-ui/index.html` | Swagger UI for every backend endpoint (`local` profile only). |

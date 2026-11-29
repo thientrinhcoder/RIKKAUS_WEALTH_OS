@@ -34,6 +34,25 @@ export function currencyUnit(currency: CurrencyCode): string {
   return CURRENCY_DISPLAY[currency].unit;
 }
 
+/**
+ * What a money input needs to know about its currency, kept here so the generic form kit never
+ * encodes a currency rule: VND is entered in whole đồng, USD to the cent with a decimal comma.
+ * Spread into `CurrencyField`: `<CurrencyField {...currencyInputOptions('USD')} />`.
+ */
+export function currencyInputOptions(currency: CurrencyCode): {
+  unit: string;
+  allowDecimal: boolean;
+  maxFractionDigits: number;
+} {
+  const display = CURRENCY_DISPLAY[currency];
+
+  return {
+    unit: display.unit,
+    allowDecimal: display.maxFractionDigits > 0,
+    maxFractionDigits: display.maxFractionDigits,
+  };
+}
+
 /** `12.002.000.000`, `1.250,50` — the number alone, without its unit. */
 export function formatAmount(amount: DecimalString, currency: CurrencyCode): string {
   return formatDecimal(amount, CURRENCY_DISPLAY[currency]);

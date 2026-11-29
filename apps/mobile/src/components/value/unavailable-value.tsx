@@ -12,12 +12,18 @@ export interface UnavailableValueProps {
   reason: string;
   /** The type scale of the value this stands in for, so the layout does not jump. */
   variant?: 'displaySmall' | 'titleLarge' | 'bodyLarge';
+  /**
+   * The leading dash stands in for a missing amount. A ratio that cannot be calculated shows the
+   * words alone, as the design does, so percentages pass `false`.
+   */
+  dash?: boolean;
   testID?: string;
 }
 
 export function UnavailableValue({
   reason,
   variant = 'bodyLarge',
+  dash = true,
   testID = 'unavailable-value',
 }: UnavailableValueProps) {
   const theme = useAppTheme();
@@ -32,7 +38,7 @@ export function UnavailableValue({
     >
       {/* The dash is the shape; the label carries the meaning, so colour is never alone. */}
       <Text style={{ color: theme.colors.onSurfaceVariant }} variant={variant}>
-        {`— ${UNAVAILABLE_VALUE_LABEL}`}
+        {dash ? `— ${UNAVAILABLE_VALUE_LABEL}` : UNAVAILABLE_VALUE_LABEL}
       </Text>
       <Text
         style={{ color: theme.colors.onSurfaceVariant }}

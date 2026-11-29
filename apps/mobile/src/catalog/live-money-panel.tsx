@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -127,6 +128,7 @@ async function loadLiveData(client: ApiClient): Promise<LiveData> {
 }
 
 export function LiveMoneyPanel() {
+  const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
   const configured = isApiBaseUrlConfigured(readApiBaseUrlFromEnv());
@@ -205,7 +207,9 @@ export function LiveMoneyPanel() {
           asOf={settings.rate?.effectiveDate ?? null}
           datePrefix="hiệu lực"
           maxAgeDays={PANEL_MAX_RATE_AGE_DAYS}
+          onUpdate={() => router.push('/settings/exchange-rate' as never)}
           testID="live-rate-freshness"
+          updateLabel="Cập nhật tỷ giá"
         />
         <TimestampText
           instant={settings.updatedAt}

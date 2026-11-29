@@ -208,12 +208,12 @@ describe('actions while a submission is in flight', () => {
 
     fireEvent.press(submitButton());
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Huỷ' })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Hủy' })).toBeDisabled());
 
     await act(async () => {
       resolveSubmit();
     });
 
-    expect(screen.getByRole('button', { name: 'Huỷ' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Hủy' })).not.toBeDisabled();
   });
 });

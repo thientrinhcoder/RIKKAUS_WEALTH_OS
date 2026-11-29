@@ -34,9 +34,9 @@ export default function StatesCatalog() {
       />
 
       <EmptyState
-        actionLabel="Thêm tài sản đầu tiên"
-        detail="Thêm tài sản để bắt đầu theo dõi giá trị ròng."
-        message="Chưa có tài sản nào"
+        actionLabel="Mở hướng dẫn Thêm"
+        detail="Dùng Thêm để chọn loại bản ghi."
+        message="Chưa có tài sản để hiển thị."
         onAction={() => {}}
         testID="catalog-empty"
       />
@@ -60,10 +60,10 @@ export default function StatesCatalog() {
       />
 
       <ErrorState
-        message="Không lưu được định giá mới."
+        message="Không thể tải dữ liệu"
         onRetry={() => {}}
         onSafeReturn={() => {}}
-        preserved="Giá trị bạn vừa nhập vẫn được giữ lại."
+        preserved="Dữ liệu đã nhập được giữ nguyên. Kiểm tra kết nối và thử lại."
         retryLabel="Thử lại"
         safeReturnLabel="Quay lại danh sách"
         testID="catalog-error"
@@ -96,7 +96,7 @@ export default function StatesCatalog() {
 
       <Banner
         actionLabel="Cập nhật tỷ giá"
-        message={`Đang dùng tỷ giá ${EXCHANGE_RATE.pair}, cập nhật ${EXCHANGE_RATE.updatedOn}.`}
+        message={`Đang dùng ${EXCHANGE_RATE.line}.`}
         onAction={() => {}}
         onDismiss={() => {}}
         testID="catalog-banner"

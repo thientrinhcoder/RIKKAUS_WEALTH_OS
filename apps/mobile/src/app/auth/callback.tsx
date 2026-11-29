@@ -41,7 +41,7 @@ export default function AuthCallbackScreen() {
               <ActionButton
                 onPress={() => router.replace('/sign-in')}
                 testID="auth-callback-back"
-                variant="primary"
+                variant="secondary"
               >
                 Về màn hình đầu
               </ActionButton>

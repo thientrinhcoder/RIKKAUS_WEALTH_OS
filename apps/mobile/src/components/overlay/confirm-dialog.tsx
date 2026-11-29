@@ -13,6 +13,11 @@ export interface ConfirmDialogProps {
   body: string;
   confirmLabel: string;
   cancelLabel?: string;
+  /**
+   * `destructive` when confirming ends something the user cannot undo from here, such as a
+   * session. It changes the confirm button's treatment only; every dismissal route still cancels.
+   */
+  confirmVariant?: 'primary' | 'destructive';
   onConfirm: () => void;
   onCancel: () => void;
   testID?: string;
@@ -27,7 +32,8 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = 'Hủy',
+  confirmVariant = 'primary',
   onConfirm,
   onCancel,
   testID = 'confirm-dialog',
@@ -50,11 +56,11 @@ export function ConfirmDialog({
 
       <View style={styles.actions}>
         {/** Cancel comes first in reading and tab order: the safe route is the easy one. */}
-        <ActionButton onPress={onCancel} testID={`${testID}-cancel`} variant="text">
+        <ActionButton onPress={onCancel} testID={`${testID}-cancel`} variant="secondary">
           {cancelLabel}
         </ActionButton>
 
-        <ActionButton onPress={onConfirm} testID={`${testID}-confirm`} variant="primary">
+        <ActionButton onPress={onConfirm} testID={`${testID}-confirm`} variant={confirmVariant}>
           {confirmLabel}
         </ActionButton>
       </View>

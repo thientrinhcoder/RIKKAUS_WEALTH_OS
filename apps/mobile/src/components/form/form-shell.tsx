@@ -47,7 +47,7 @@ export function FormShell({
   onCancel,
   onFocusField,
   submitLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = 'Hủy',
   successMessage,
   onUndoSubmit,
   testID = 'form',

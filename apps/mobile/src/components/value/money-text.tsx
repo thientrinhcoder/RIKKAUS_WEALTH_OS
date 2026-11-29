@@ -79,6 +79,7 @@ export function PercentText({
   if (value === null) {
     return (
       <UnavailableValue
+        dash={false}
         reason={unavailableReason}
         testID={testID}
         variant={variant === 'bodyMedium' ? 'bodyLarge' : variant}

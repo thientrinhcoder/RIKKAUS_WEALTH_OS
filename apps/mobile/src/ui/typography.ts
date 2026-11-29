@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 
-import { SANS_FAMILY_BY_WEIGHT, type SansWeight } from './fonts';
+import { SANS_FAMILY_BY_WEIGHT, SERIF_FAMILY_BY_WEIGHT, type SansWeight } from './fonts';
 
 /**
  * The eight typography roles from docs/design-guidelines.md section 5.2 and their approved
@@ -58,10 +58,11 @@ const TABULAR: TextStyle['fontVariant'] = ['tabular-nums'];
 export const typographyRoles: Record<TypographyRole, TypographyRoleStyle> = {
   display: {
     paperVariant: 'displaySmall',
-    fontFamily: SANS_FAMILY_BY_WEIGHT['600'],
+    /** Section 5.2: the one role that defaults to the serif, at its light weight. */
+    fontFamily: SERIF_FAMILY_BY_WEIGHT['300'],
     fontSize: 32,
     lineHeight: 40,
-    fontWeight: '600',
+    fontWeight: '300',
     letterSpacing: 0,
     fontVariant: TABULAR,
   },
@@ -128,6 +129,40 @@ export const typographyRoles: Record<TypographyRole, TypographyRoleStyle> = {
 };
 
 export type PaperFontStyle = Omit<TypographyRoleStyle, 'paperVariant'>;
+
+/**
+ * The two uppercase label roles of section 5.2. They are not Paper variants: buttons and status
+ * pills apply them directly, so a Paper upgrade cannot quietly reset their tracking or case.
+ */
+export interface LabelRoleStyle {
+  fontFamily: string;
+  fontSize: number;
+  lineHeight: number;
+  fontWeight: FontWeight;
+  letterSpacing: number;
+  textTransform: 'uppercase';
+}
+
+export const labelRoles: Record<'buttonLabel' | 'statusLabel', LabelRoleStyle> = {
+  /** 12px 600 uppercase, tracking .09em, on every button variant. */
+  buttonLabel: {
+    fontFamily: SANS_FAMILY_BY_WEIGHT['600'],
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    letterSpacing: 12 * 0.09,
+    textTransform: 'uppercase',
+  },
+  /** 11px 600 uppercase, tracking .12em, inside the status indicator pill. */
+  statusLabel: {
+    fontFamily: SANS_FAMILY_BY_WEIGHT['600'],
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '600',
+    letterSpacing: 11 * 0.12,
+    textTransform: 'uppercase',
+  },
+};
 
 function nearestSansWeight(weight: TextStyle['fontWeight']): SansWeight {
   const numeric = Number(weight ?? '400');
