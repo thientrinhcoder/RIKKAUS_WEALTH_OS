@@ -54,6 +54,41 @@ sang `.nullable()` thuần, và hồ sơ xử lý tên `null` (tài khoản chư
 | Người dùng mới `le.thu.ha@example.com`, không có tên | Đạt. Panel lần đầu **Thiết lập tỷ giá USD/VND** mở `/settings/exchange-rate` ở trạng thái `Chưa có tỷ giá USD/VND`. Hub hiện `Chưa đặt tên hiển thị`, ô tên trống, avatar lấy chữ từ email (`LE`). DB có `display_name` và `preferred_display_name` đều `null` | `rebase-first-login-panel-360.jpg`, `rebase-r1-new-user-rate-missing-360.jpg`, `rebase-null-display-name-360.jpg` |
 | Đặt tên `Lê Thu Hà`, lưu `25.100,5` ngày `29/11/2026` | Đạt. Avatar `LH`; DB lưu `25100.500000`, `2026-11-29`; ngày hôm nay được nhận; trạng thái `Đang sử dụng` | `rebase-r3-rate-saved-360.jpg` |
 
+## Code review và lần chạy cuối (17:33–17:37)
+
+Một reviewer độc lập (subagent code-reviewer) đọc diff của nhánh. Bốn phát hiện quan trọng đã được sửa:
+
+1. Nút **Thử lại** trên lỗi lưu gọi `save()` ngoài lớp chống gửi trùng của `FormShell`, nên có thể gửi
+   hai PUT. Giờ `save` có cờ in-flight riêng, và retry chạy validate trước.
+2. Truy vấn insights rút gọn dùng chung key `['wealth-snapshot','insights']` với tài nguyên đầy đủ. Giờ nó
+   có key riêng `[..., 'rate-staleness']`. Việc invalidate theo prefix vẫn làm mới cả hai.
+3. Khi kiểm tra stale đang tải hoặc lỗi, thẻ lại hiện `Đang sử dụng` (xanh). Giờ thẻ chỉ hiện xanh khi có
+   phán quyết thành công mới hơn lần lưu. Các trường hợp khác hiện `Đang kiểm tra độ cập nhật` hoặc
+   `Chưa kiểm tra được độ cập nhật`, và cảnh báo không còn nháy tắt mỗi lần refetch nền.
+4. Leave guard chỉ chặn nút quay lại và **Hủy**. Giờ trình duyệt hỏi lại khi đóng hoặc tải lại tab lúc form
+   đang có thay đổi (`beforeunload`). Rời màn hình qua bottom nav hoặc sidebar vẫn chưa được chặn; đây là
+   khoảng trống chung của cả app (chưa nơi nào có `usePreventRemove`), được ghi thành follow-up.
+
+Các nit cũng đã sửa: thông báo riêng cho tỷ giá quá 15 chữ số có nghĩa; form giữ giá trị lúc mở nên refetch
+nền không làm ô "bẩn"; hub không hiện `Cần cập nhật` khi kiểm tra lỗi; snackbar chỉ còn `Đã lưu tỷ giá.`.
+Nit về `DateField` không đúng, vì nhập ngày bằng bàn phím đã kiểm là chạy được.
+
+Lần chạy cuối trên đúng code đã sửa, với API thật và DB `rikkaus_fe_49`:
+
+| Kiểm | Kết quả | Bằng chứng |
+|---|---|---|
+| Avatar → hub → **Đăng xuất** → hộp xác nhận, **Tiếp tục sử dụng** giữ phiên | Đạt ở 1440px và 360px | `final-h2-hub-sign-out-confirm-1440.jpg`, `final-h2-hub-sign-out-confirm-360.jpg` |
+| Rate `28/11/2026`: trạng thái | `Đang sử dụng` | `final-rate-current-1440.jpg` |
+| Lưu ngày `02/08/2026` | Thông báo đã lưu, sau đó cảnh báo `Cần cập nhật` với `Ngày áp dụng: 02/08/2026` từ insight mới | `final-r5-stale-after-save-1440.jpg` |
+| `beforeunload` | Form sạch: không chặn. Form có thay đổi: `defaultPrevented = true` | — |
+| API tắt: lưu, rồi bấm **Thử lại** hai lần và **Lưu tỷ giá** trong cùng một nhịp | Chỉ 1 PUT được gửi cho 3 lần bấm (đếm `fetch` trong trang); form giữ `25.400`, `28/11/2026` | `final-r6-save-offline-1440.jpg` |
+| Bật lại API, bấm **Thử lại** | Lưu `25.400`; trạng thái `Đang sử dụng` | `final-r6-retry-saved-1440.jpg` |
+| Lưu tên `Trần Thị Minh Anh` | Thông báo đã lưu; avatar từ `LP` thành `TA` | `final-p2-profile-saved-360.jpg` |
+
+Typecheck, lint, prettier và 513/513 test xanh trên commit cuối. Trạng thái `Chưa kiểm tra được độ cập nhật`
+(insights lỗi khi chưa có phán quyết) chỉ được kiểm qua code: muốn tái hiện cần insights lỗi trong khi
+endpoint tỷ giá vẫn trả về được.
+
 ## Lỗi tìm thấy khi kiểm và đã sửa
 
 1. **Nút quay lại ở đầu màn hình hồ sơ bỏ qua hộp unsaved.** Chỉ nút **Hủy** được chặn. Đã sửa bằng một
@@ -70,8 +105,8 @@ sang `.nullable()` thuần, và hồ sơ xử lý tên `null` (tài khoản chư
 
 - **Avatar mở Hồ sơ & cài đặt.** Design #48 và inventory mục 16 đặt hồ sơ, tỷ giá và đăng xuất trong hub
   này. Mục 6.1 trước đây ghi quyết định PO ngày 28/11/2026 là avatar mở hộp đăng xuất một chạm (MVP 0).
-  Giờ đăng xuất cần hai chạm: avatar, sau đó **Đăng xuất**. Mục 6.1 và mục 15 đã được cập nhật. Câu hỏi
-  đã gửi coordinator; tới lúc viết báo cáo chưa có trả lời.
+  Giờ đăng xuất cần hai chạm: avatar, sau đó **Đăng xuất**. Mục 6.1 và mục 15 đã được cập nhật. PO đã duyệt
+  phương án này ngày 29/11/2026.
 - **Stale không có ngưỡng ở client.** Ngưỡng duy nhất contract công bố là insight `STALE_EXCHANGE_RATE`
   (`max-exchange-rate-age-days = 5`). Màn hình đọc phán quyết đó qua `GET /api/v1/wealth-snapshot/insights`.
 - **Bỏ thẻ "Ví dụ ảnh hưởng đến báo cáo"** của design: thẻ đó dùng fixture `20.000 USD`, đưa vào
@@ -91,5 +126,4 @@ sang `.nullable()` thuần, và hồ sơ xử lý tên `null` (tài khoản chư
 
 ## Câu hỏi còn mở
 
-- PO có chấp nhận đăng xuất hai chạm (avatar, sau đó **Đăng xuất**) thay cho quyết định một chạm của MVP 0
-  không?
+Không có. PO đã duyệt phương án avatar mở Hồ sơ & cài đặt ngày 29/11/2026.
