@@ -172,7 +172,7 @@ export interface paths {
         };
         /**
          * List the signed-in user's liabilities
-         * @description Returns every liability the viewer owns, soonest next payment first, those with no next payment date after them, and then by name. An empty catalog is an empty array and a 200, not a 404. Amounts are reported in each liability's own currency; converting a USD balance to VND is the client's, using the rate from GET /api/v1/settings/exchange-rate. The optional q, category, currency and sort parameters narrow and reorder the catalog; without them the response is the whole catalog in the default order.
+         * @description Returns every liability the viewer owns, soonest next payment first, those with no next payment date after them, and then by name. An empty catalog is an empty array and a 200, not a 404. Amounts are reported in each liability's own currency; a USD liability carries its own usdToVndRate and rateEffectiveDate, the rate the wealth snapshot converts it at. The optional q, category, currency and sort parameters narrow and reorder the catalog; without them the response is the whole catalog in the default order.
          */
         get: operations["list"];
         put?: never;
@@ -400,7 +400,7 @@ export interface paths {
         };
         /**
          * Summarise the signed-in user's assets, liabilities and net worth
-         * @description Every amount is in VND. A USD asset or liability is converted with the rate the user has declared, one line at a time, rounded half-up to whole dong; the rate and its effective date are returned in exchangeRate. totalAssets sums every asset's latest value, totalLiabilities every outstanding balance, netWorth is their difference, debtToAssetRatio is liabilities over assets as a six-decimal fraction, liquidAssets sums the assets marked HIGH. Without a declared rate a USD line keeps its original amount and its VND figure is null; every total containing it has a null amountVnd, the sum of what is known in knownAmountVnd and the count left out in excludedRecordCount; netWorth and debtToAssetRatio are null and complete is false. Nothing unavailable is ever reported as zero. debtToAssetRatio is also null when total assets are zero. assetsByCategory and assetsByLiquidity group the asset lines; largestAssets is the first five converted asset lines. upcomingLiabilityDues lists every next payment and maturity date on or before asOfDate + 30 days, past ones marked overdue. lastDataUpdate is the newest of sourceDates. Every total equals the sum of the lines returned. A user with no record gets the same structure with zeros and empty arrays. Nothing is stored.
+         * @description Every amount is in VND. A USD asset is converted with the rate the user has declared in settings, returned with its effective date in exchangeRate; a USD liability is converted at its own usdToVndRate, returned on its liabilities row. Each line is converted on its own, rounded half-up to whole dong. totalAssets sums every asset's latest value, totalLiabilities every outstanding balance, netWorth is their difference, debtToAssetRatio is liabilities over assets as a six-decimal fraction, liquidAssets sums the assets marked HIGH. Without a rate a USD line keeps its original amount and its VND figure is null; every total containing it has a null amountVnd, the sum of what is known in knownAmountVnd and the count left out in excludedRecordCount; netWorth and debtToAssetRatio are null and complete is false. Nothing unavailable is ever reported as zero. debtToAssetRatio is also null when total assets are zero. assetsByCategory and assetsByLiquidity group the asset lines; largestAssets is the first five converted asset lines. upcomingLiabilityDues lists every next payment and maturity date on or before asOfDate + 30 days, past ones marked overdue. lastDataUpdate is the newest of sourceDates. Every total equals the sum of the lines returned. A user with no record gets the same structure with zeros and empty arrays. Nothing is stored.
          */
         get: operations["snapshot"];
         put?: never;
@@ -836,7 +836,7 @@ export interface components {
              */
             name: string;
             /**
-             * @description What is still owed, as the user now states it. Zero is allowed, negative is not.
+             * @description What is still owed, as the user now states it. Must be greater than zero.
              * @example 2376500000
              */
             outstandingBalance: number;
@@ -846,6 +846,17 @@ export interface components {
              * @enum {string}
              */
             currency: "VND" | "USD";
+            /**
+             * @description VND for one USD, as the user enters it for this liability; the wealth snapshot converts the balance at this rate. Required when currency is USD, refused when it is VND, and always together with rateEffectiveDate.
+             * @example 25100
+             */
+            usdToVndRate?: number;
+            /**
+             * Format: date
+             * @description The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must not be in the future. Required when currency is USD, refused when it is VND, and always together with usdToVndRate.
+             * @example 2026-09-12
+             */
+            rateEffectiveDate?: string;
             /**
              * @description Nominal annual interest rate in percent. Omit to clear it.
              * @example 8.5
@@ -922,6 +933,17 @@ export interface components {
              * @enum {string}
              */
             currency?: "VND" | "USD";
+            /**
+             * @description VND for one USD, as the user entered it for this liability; the rate the wealth snapshot converts it at. Null for VND. Also null on a USD liability stored before rates were per liability whose owner had declared no rate; the next edit must supply one.
+             * @example 25100
+             */
+            usdToVndRate?: number;
+            /**
+             * Format: date
+             * @description The date the user states that rate took effect. Null exactly when usdToVndRate is.
+             * @example 2026-09-12
+             */
+            rateEffectiveDate?: string;
             /**
              * @description Nominal annual rate in percent. Null when not recorded.
              * @example 8.5
@@ -1411,16 +1433,27 @@ export interface components {
              */
             category: "BANK_LOAN" | "PERSONAL_LOAN" | "MARGIN_LOAN" | "CREDIT_CARD_BALANCE" | "GUARANTEE_OBLIGATION" | "OTHER_LIABILITY";
             /**
-             * @description What is still owed, in this liability's currency, as the user states it. Zero is allowed, negative is not.
+             * @description What is still owed, in this liability's currency, as the user states it. Must be greater than zero.
              * @example 2400000000
              */
             outstandingBalance: number;
             /**
-             * @description The currency the balance and the recurring payment are expressed in. No conversion happens here; the client holds the declared rate.
+             * @description The currency the balance and the recurring payment are expressed in. A USD liability also carries usdToVndRate and rateEffectiveDate.
              * @example VND
              * @enum {string}
              */
             currency: "VND" | "USD";
+            /**
+             * @description VND for one USD, as the user enters it for this liability; the wealth snapshot converts the balance at this rate. Required when currency is USD, refused when it is VND, and always together with rateEffectiveDate.
+             * @example 25100
+             */
+            usdToVndRate?: number;
+            /**
+             * Format: date
+             * @description The date the user states that rate took effect, read in Asia/Ho_Chi_Minh. Must not be in the future. Required when currency is USD, refused when it is VND, and always together with usdToVndRate.
+             * @example 2026-09-12
+             */
+            rateEffectiveDate?: string;
             /**
              * @description Nominal annual interest rate in percent, as the user states it: 8.5 means 8.5 % per year. Recorded only; nothing accrues from it.
              * @example 8.5
@@ -1952,12 +1985,12 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /**
-             * @description amount in VND; null when amount is null or it is USD without a declared rate.
+             * @description amount in VND at the liability's own rate; null when amount is null or it is USD and the liability has no rate.
              * @example 18750000
              */
             amountVnd?: number;
         };
-        /** @description The declared rate, as used for every conversion in this snapshot. */
+        /** @description The settings rate, as used for every USD asset in this snapshot. */
         WealthSnapshotExchangeRate: {
             /**
              * @description VND for one USD.
@@ -2029,7 +2062,18 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /**
-             * @description outstandingBalance in VND; null when USD and no rate is declared.
+             * @description VND for one USD, the liability's own rate that outstandingBalanceVnd is converted at. Null for VND, and on a USD liability that has no rate yet.
+             * @example 25100
+             */
+            usdToVndRate?: number;
+            /**
+             * Format: date
+             * @description The date the user states that rate took effect. Null exactly when usdToVndRate is.
+             * @example 2026-09-12
+             */
+            rateEffectiveDate?: string;
+            /**
+             * @description outstandingBalance in VND at the liability's own usdToVndRate; null when USD and the liability has no rate.
              * @example 1500000000
              */
             outstandingBalanceVnd?: number;
@@ -2123,10 +2167,10 @@ export interface components {
              * @enum {string}
              */
             currency?: "VND" | "USD";
-            /** @description The declared USD/VND rate every USD line is converted with; null when none is declared. */
+            /** @description The USD/VND rate declared in settings, which every USD asset is converted with; null when none is declared. USD liabilities are converted at their own usdToVndRate instead. */
             exchangeRate?: components["schemas"]["WealthSnapshotExchangeRate"];
             /**
-             * @description False when at least one USD asset or liability could not be converted because no rate is declared. The affected totals are then null.
+             * @description False when at least one USD asset could not be converted because no settings rate is declared, or a USD liability has no rate of its own. The affected totals are then null.
              * @example true
              */
             complete?: boolean;
@@ -2164,7 +2208,7 @@ export interface components {
             name?: string;
             /**
              * Format: date
-             * @description An asset's valuationDate, the day (in timeZone) a liability was last saved, or the rate's effectiveDate. The rate is listed only when it converted a line.
+             * @description An asset's valuationDate, the day (in timeZone) a liability was last saved, or the settings rate's effectiveDate. The settings rate is listed only when it converted an asset.
              * @example 2026-09-19
              */
             date?: string;
@@ -2189,7 +2233,7 @@ export interface components {
             recordCount?: number;
             /**
              * Format: int32
-             * @description Records left out for want of a declared rate.
+             * @description Records left out for want of a rate: the settings rate for an asset, the liability's own rate for a liability.
              * @example 0
              */
             excludedRecordCount?: number;
@@ -2228,7 +2272,7 @@ export interface components {
             /** @description What the rule measured; null exactly when status is UNAVAILABLE. */
             observed?: components["schemas"]["SnapshotInsightObserved"];
             threshold?: components["schemas"]["SnapshotInsightThreshold"];
-            /** @description The source records behind the observation, for links to them. Shares: the assets of the largest category, or the LOW ones. Debt: every liability. Due: every date within the window when ATTENTION, else the nearest one. Valuation: every stale asset oldest first when ATTENTION, else the oldest. Rate: the rate, then every USD record it converts. Unavailable for want of a rate: the USD records that need one. */
+            /** @description The source records behind the observation, for links to them. Shares: the assets of the largest category, or the LOW ones. Debt: every liability. Due: every date within the window when ATTENTION, else the nearest one. Valuation: every stale asset oldest first when ATTENTION, else the oldest. Rate: the settings rate, then every USD asset it converts; USD liabilities carry their own rate and are not listed. Unavailable for want of a rate: the USD records that need one. */
             evidence?: components["schemas"]["SnapshotInsightEvidence"][];
             /**
              * @description Why nothing could be observed; null unless status is UNAVAILABLE.
@@ -2300,11 +2344,11 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /**
-             * @description amount in VND; null when amount is null or it is USD without a declared rate.
+             * @description amount in VND; null when amount is null or it is USD without a rate (the settings rate for an asset, its own rate for a liability).
              * @example 7500000000
              */
             amountVnd?: number;
-            /** @description VND for one USD, on the EXCHANGE_RATE row only. */
+            /** @description VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities. */
             usdToVndRate?: number;
         };
         /** @description The measured value and how it was obtained. */
@@ -2406,7 +2450,7 @@ export interface components {
              */
             timeZone?: string;
             /**
-             * @description The wealth snapshot's own flag: false when a USD record could not be converted for want of a declared rate.
+             * @description The wealth snapshot's own flag: false when a USD asset could not be converted for want of a settings rate, or a USD liability has no rate of its own.
              * @example true
              */
             complete?: boolean;
@@ -4188,7 +4232,7 @@ export interface operations {
                     "application/json": components["schemas"]["LiabilityResponse"];
                 };
             };
-            /** @description A required field is missing, an amount is negative or too precise, a recurring payment is not positive or is half-stated, a date is inconsistent, or the collateral is not an asset the signed-in user owns */
+            /** @description A required field is missing, the balance is not greater than zero, an amount is too precise, a recurring payment is not positive or is half-stated, a USD liability lacks its rate or a VND one carries a rate, a date is inconsistent or the rate date is in the future, or the collateral is not an asset the signed-in user owns */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5040,7 +5084,7 @@ export interface operations {
                     "application/json": components["schemas"]["LiabilityResponse"];
                 };
             };
-            /** @description A required field is missing, an amount is negative or too precise, a recurring payment is not positive or is half-stated, a date is inconsistent, or the collateral is not an asset the signed-in user owns. An unrecognised category, currency or frequency is a malformed-request instead, because the body cannot be parsed. */
+            /** @description A required field is missing, the balance is not greater than zero, an amount is too precise, a recurring payment is not positive or is half-stated, a USD liability lacks its rate or a VND one carries a rate, a date is inconsistent or the rate date is in the future, or the collateral is not an asset the signed-in user owns. An unrecognised category, currency or frequency is a malformed-request instead, because the body cannot be parsed. */
             400: {
                 headers: {
                     [name: string]: unknown;

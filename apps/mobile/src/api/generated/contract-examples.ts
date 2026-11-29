@@ -78,6 +78,8 @@ export const contractExamples = {
             "category": "CREDIT_CARD_BALANCE",
             "outstandingBalance": 38500000,
             "currency": "VND",
+            "usdToVndRate": null,
+            "rateEffectiveDate": null,
             "interestRate": null,
             "startDate": null,
             "maturityDate": null,
@@ -95,6 +97,8 @@ export const contractExamples = {
             "category": "BANK_LOAN",
             "outstandingBalance": 2400000000,
             "currency": "VND",
+            "usdToVndRate": null,
+            "rateEffectiveDate": null,
             "interestRate": 8.5,
             "startDate": "2024-03-15",
             "maturityDate": "2044-03-15",
@@ -863,7 +867,7 @@ export const contractExamples = {
     "200": {
       "contentType": "application/json",
       "examples": {
-        "a USD account and a USD loan after declaring 1 USD = 25,100 VND": {
+        "a USD account at the settings rate and a USD loan at its own rate, both 1 USD = 25,100 VND": {
           "asOfDate": "2026-11-22",
           "timeZone": "Asia/Ho_Chi_Minh",
           "currency": "VND",
@@ -1001,6 +1005,8 @@ export const contractExamples = {
               "category": "PERSONAL_LOAN",
               "outstandingBalance": 5000,
               "currency": "USD",
+              "usdToVndRate": 25100,
+              "rateEffectiveDate": "2026-11-20",
               "outstandingBalanceVnd": 125500000,
               "nextPaymentDate": null,
               "maturityDate": null,
@@ -1010,7 +1016,7 @@ export const contractExamples = {
             }
           ]
         },
-        "the same records before any rate is declared": {
+        "the same records before a settings rate is declared; the loan still converts at its own rate": {
           "asOfDate": "2026-11-22",
           "timeZone": "Asia/Ho_Chi_Minh",
           "currency": "VND",
@@ -1024,10 +1030,10 @@ export const contractExamples = {
               "excludedRecordCount": 1
             },
             "totalLiabilities": {
-              "amountVnd": null,
-              "knownAmountVnd": 0,
+              "amountVnd": 125500000,
+              "knownAmountVnd": 125500000,
               "recordCount": 1,
-              "excludedRecordCount": 1
+              "excludedRecordCount": 0
             },
             "netWorth": null,
             "debtToAssetRatio": null,
@@ -1131,7 +1137,9 @@ export const contractExamples = {
               "category": "PERSONAL_LOAN",
               "outstandingBalance": 5000,
               "currency": "USD",
-              "outstandingBalanceVnd": null,
+              "usdToVndRate": 25100,
+              "rateEffectiveDate": "2026-11-20",
+              "outstandingBalanceVnd": 125500000,
               "nextPaymentDate": null,
               "maturityDate": null,
               "recurringPaymentAmount": null,
@@ -1454,7 +1462,7 @@ export const contractExamples = {
             }
           ]
         },
-        "a USD account and a USD loan before any rate is declared": {
+        "a USD account before a settings rate is declared, and a USD loan at its own rate": {
           "asOfDate": "2026-11-24",
           "timeZone": "Asia/Ho_Chi_Minh",
           "complete": false,
@@ -1521,22 +1529,6 @@ export const contractExamples = {
                   "currency": "USD",
                   "amountVnd": null,
                   "usdToVndRate": null
-                },
-                {
-                  "sourceType": "LIABILITY",
-                  "sourceId": "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                  "name": "Khoản vay USD từ người thân",
-                  "category": "PERSONAL_LOAN",
-                  "liquidity": null,
-                  "dateKind": "UPDATED_ON",
-                  "date": "2026-11-24",
-                  "ageDays": 0,
-                  "daysUntilDue": null,
-                  "overdue": null,
-                  "amount": 5000,
-                  "currency": "USD",
-                  "amountVnd": null,
-                  "usdToVndRate": null
                 }
               ],
               "unavailableReason": "MISSING_EXCHANGE_RATE"
@@ -1600,8 +1592,8 @@ export const contractExamples = {
                   "overdue": false,
                   "amount": 5000,
                   "currency": "USD",
-                  "amountVnd": null,
-                  "usdToVndRate": null
+                  "amountVnd": 125500000,
+                  "usdToVndRate": 25100
                 }
               ],
               "unavailableReason": null
@@ -1664,22 +1656,6 @@ export const contractExamples = {
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
-                  "currency": "USD",
-                  "amountVnd": null,
-                  "usdToVndRate": null
-                },
-                {
-                  "sourceType": "LIABILITY",
-                  "sourceId": "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                  "name": "Khoản vay USD từ người thân",
-                  "category": "PERSONAL_LOAN",
-                  "liquidity": null,
-                  "dateKind": "UPDATED_ON",
-                  "date": "2026-11-24",
-                  "ageDays": 0,
-                  "daysUntilDue": null,
-                  "overdue": null,
-                  "amount": 5000,
                   "currency": "USD",
                   "amountVnd": null,
                   "usdToVndRate": null

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * <p>Native SQL rather than a call into {@code assets}, {@code liabilities} or {@code settings}, because
  * the slice rule in {@code ArchitectureRulesTest} forbids {@code snapshot} from importing them — the
  * approach {@code cashflow/forecast} already takes. Every column read here is one the owning migration
- * constrains ({@code V3}, {@code V4}, {@code V7}), so a change to it is a schema change that surfaces here.
+ * constrains ({@code V3}, {@code V4}, {@code V7}, {@code V16}), so a change to it is a schema change that surfaces here.
  *
  * <p>The asset row is read from {@code wealth.assets} and not from the valuation history: the catalog
  * row is the denormalised copy of the current valuation record, kept in step in the same transaction
@@ -73,12 +73,13 @@ class SnapshotSourceReader {
                 .list();
     }
 
-    /** Every liability the owner has, with the balance and the dates the user stated. */
+    /** Every liability the owner has, with the balance, its own rate and the dates the user stated. */
     List<LiabilityRow> liabilitiesOf(UUID ownerId) {
         return jdbc.sql(
                         """
-                        SELECT id, name, category, outstanding_balance, currency, next_payment_date, maturity_date,
-                               recurring_payment_amount, recurring_payment_frequency, updated_at
+                        SELECT id, name, category, outstanding_balance, currency, usd_to_vnd_rate, rate_effective_date,
+                               next_payment_date, maturity_date, recurring_payment_amount,
+                               recurring_payment_frequency, updated_at
                           FROM wealth.liabilities
                          WHERE user_id = :ownerId
                         """)
@@ -89,6 +90,8 @@ class SnapshotSourceReader {
                         rs.getString("category"),
                         rs.getBigDecimal("outstanding_balance"),
                         Currency.valueOf(rs.getString("currency")),
+                        rs.getBigDecimal("usd_to_vnd_rate"),
+                        rs.getObject("rate_effective_date", LocalDate.class),
                         rs.getObject("next_payment_date", LocalDate.class),
                         rs.getObject("maturity_date", LocalDate.class),
                         rs.getBigDecimal("recurring_payment_amount"),
@@ -108,7 +111,9 @@ class SnapshotSourceReader {
 
     /**
      * A liability as stored. {@code recurringPaymentAmount} and {@code recurringPaymentFrequency} are
-     * null together, which {@code liabilities_recurring_payment_is_complete} guarantees.
+     * null together, which {@code liabilities_recurring_payment_is_complete} guarantees; so are {@code
+     * usdToVndRate} and {@code rateEffectiveDate}, by {@code liabilities_rate_is_complete}, and both are
+     * null on every VND row.
      */
     record LiabilityRow(
             UUID id,
@@ -116,6 +121,8 @@ class SnapshotSourceReader {
             String category,
             BigDecimal outstandingBalance,
             Currency currency,
+            BigDecimal usdToVndRate,
+            LocalDate rateEffectiveDate,
             LocalDate nextPaymentDate,
             LocalDate maturityDate,
             BigDecimal recurringPaymentAmount,

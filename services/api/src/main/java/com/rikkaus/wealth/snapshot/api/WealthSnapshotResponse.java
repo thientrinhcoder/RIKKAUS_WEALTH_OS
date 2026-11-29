@@ -20,7 +20,8 @@ import java.util.UUID;
  * The wealth snapshot, as the API describes it.
  *
  * <p>Every VND amount carries two decimals on the wire, like every amount in the catalog. A VND figure
- * that a missing exchange rate makes unknowable is {@code null}, never {@code 0.00}.
+ * that a missing exchange rate makes unknowable is {@code null}, never {@code 0.00}. A USD asset is
+ * converted at the settings rate; a USD liability at the rate the user entered on it.
  */
 @Schema(description = "The signed-in user's assets, liabilities and net worth in VND, with every line they are summed from.")
 public record WealthSnapshotResponse(
@@ -28,12 +29,16 @@ public record WealthSnapshotResponse(
                 LocalDate asOfDate,
         @Schema(description = "The zone asOfDate is read in.", example = "Asia/Ho_Chi_Minh") String timeZone,
         @Schema(description = "The reporting currency. Always VND.", example = "VND") Currency currency,
-        @Schema(description = "The declared USD/VND rate every USD line is converted with; null when none is declared.")
+        @Schema(
+                description =
+                        "The USD/VND rate declared in settings, which every USD asset is converted with; null when"
+                                + " none is declared. USD liabilities are converted at their own usdToVndRate instead.")
                 WealthSnapshotExchangeRate exchangeRate,
         @Schema(
                         description =
-                                "False when at least one USD asset or liability could not be converted because no"
-                                        + " rate is declared. The affected totals are then null.",
+                                "False when at least one USD asset could not be converted because no settings rate"
+                                        + " is declared, or a USD liability has no rate of its own. The affected totals"
+                                        + " are then null.",
                         example = "true")
                 boolean complete,
         WealthSnapshotKpis kpis,
@@ -138,6 +143,8 @@ public record WealthSnapshotResponse(
                                 line.category(),
                                 line.outstandingBalance(),
                                 line.currency(),
+                                line.usdToVndRate(),
+                                line.rateEffectiveDate(),
                                 line.outstandingBalanceVnd(),
                                 line.nextPaymentDate(),
                                 line.maturityDate(),
@@ -180,7 +187,7 @@ public record WealthSnapshotResponse(
                 line.valuationDate());
     }
 
-    @Schema(description = "The declared rate, as used for every conversion in this snapshot.")
+    @Schema(description = "The settings rate, as used for every USD asset in this snapshot.")
     public record WealthSnapshotExchangeRate(
             @Schema(description = "VND for one USD.", example = "25100.000000") BigDecimal usdToVndRate,
             @Schema(description = "The date the user states the rate took effect.", example = "2026-09-12")
@@ -219,7 +226,12 @@ public record WealthSnapshotResponse(
             @Schema(description = "The sum of the records that were converted.", example = "12002000000.00")
                     BigDecimal knownAmountVnd,
             @Schema(description = "Every record in the set.", example = "11") int recordCount,
-            @Schema(description = "Records left out for want of a declared rate.", example = "0") int excludedRecordCount) {}
+            @Schema(
+                            description =
+                                    "Records left out for want of a rate: the settings rate for an asset, the"
+                                            + " liability's own rate for a liability.",
+                            example = "0")
+                    int excludedRecordCount) {}
 
     @Schema(description = "One asset category and the sum of its assets.")
     public record WealthSnapshotCategory(
@@ -294,7 +306,9 @@ public record WealthSnapshotResponse(
                     BigDecimal amount,
             @Schema(example = "VND") Currency currency,
             @Schema(
-                            description = "amount in VND; null when amount is null or it is USD without a declared rate.",
+                            description =
+                                    "amount in VND at the liability's own rate; null when amount is null or it is USD"
+                                            + " and the liability has no rate.",
                             example = "18750000.00")
                     BigDecimal amountVnd) {}
 
@@ -310,7 +324,8 @@ public record WealthSnapshotResponse(
             @Schema(
                             description =
                                     "An asset's valuationDate, the day (in timeZone) a liability was last saved, or the"
-                                            + " rate's effectiveDate. The rate is listed only when it converted a line.",
+                                            + " settings rate's effectiveDate. The settings rate is listed only when it"
+                                            + " converted an asset.",
                             example = "2026-09-19")
                     LocalDate date) {}
 
@@ -337,7 +352,19 @@ public record WealthSnapshotResponse(
                     BigDecimal outstandingBalance,
             @Schema(example = "VND") Currency currency,
             @Schema(
-                            description = "outstandingBalance in VND; null when USD and no rate is declared.",
+                            description =
+                                    "VND for one USD, the liability's own rate that outstandingBalanceVnd is converted"
+                                            + " at. Null for VND, and on a USD liability that has no rate yet.",
+                            example = "25100.000000")
+                    BigDecimal usdToVndRate,
+            @Schema(
+                            description = "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
+                            example = "2026-09-12")
+                    LocalDate rateEffectiveDate,
+            @Schema(
+                            description =
+                                    "outstandingBalance in VND at the liability's own usdToVndRate; null when USD and"
+                                            + " the liability has no rate.",
                             example = "1500000000.00")
                     BigDecimal outstandingBalanceVnd,
             @Schema(example = "2026-12-20") LocalDate nextPaymentDate,

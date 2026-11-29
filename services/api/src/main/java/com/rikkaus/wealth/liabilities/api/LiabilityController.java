@@ -69,8 +69,8 @@ class LiabilityController {
                     "Returns every liability the viewer owns, soonest next payment first, those with no next "
                             + "payment date after them, and then by name. An empty catalog is an empty array "
                             + "and a 200, not a 404. Amounts are reported in each liability's own currency; "
-                            + "converting a USD balance to VND is the client's, using the rate from "
-                            + "GET /api/v1/settings/exchange-rate. The optional q, category, currency and "
+                            + "a USD liability carries its own usdToVndRate and rateEffectiveDate, the rate "
+                            + "the wealth snapshot converts it at. The optional q, category, currency and "
                             + "sort parameters narrow and reorder the catalog; without them the response is "
                             + "the whole catalog in the default order.")
     @SecurityRequirement(name = "bearerAuth")
@@ -97,6 +97,8 @@ class LiabilityController {
                                                     "category": "CREDIT_CARD_BALANCE",
                                                     "outstandingBalance": 38500000.00,
                                                     "currency": "VND",
+                                                    "usdToVndRate": null,
+                                                    "rateEffectiveDate": null,
                                                     "interestRate": null,
                                                     "startDate": null,
                                                     "maturityDate": null,
@@ -114,6 +116,8 @@ class LiabilityController {
                                                     "category": "BANK_LOAN",
                                                     "outstandingBalance": 2400000000.00,
                                                     "currency": "VND",
+                                                    "usdToVndRate": null,
+                                                    "rateEffectiveDate": null,
                                                     "interestRate": 8.5000,
                                                     "startDate": "2024-03-15",
                                                     "maturityDate": "2044-03-15",
@@ -246,8 +250,10 @@ class LiabilityController {
     @ApiResponse(
             responseCode = "400",
             description =
-                    "A required field is missing, an amount is negative or too precise, a recurring payment is "
-                            + "not positive or is half-stated, a date is inconsistent, or the collateral is "
+                    "A required field is missing, the balance is not greater than zero, an amount is too precise, "
+                            + "a recurring payment is not positive or is half-stated, a USD liability lacks its "
+                            + "rate or a VND one carries a rate, a date is inconsistent or the rate date is in "
+                            + "the future, or the collateral is "
                             + "not an asset the signed-in user owns. An unrecognised category, currency or "
                             + "frequency is a malformed-request instead, because the body cannot be parsed.",
             content =
@@ -321,6 +327,8 @@ class LiabilityController {
                                         request.name(),
                                         request.outstandingBalance(),
                                         request.currency(),
+                                        request.usdToVndRate(),
+                                        request.rateEffectiveDate(),
                                         new LiabilityTerms(
                                                 request.interestRate(), request.startDate(), request.maturityDate()),
                                         new PaymentSchedule(
@@ -390,8 +398,10 @@ class LiabilityController {
     @ApiResponse(
             responseCode = "400",
             description =
-                    "A required field is missing, an amount is negative or too precise, a recurring payment is "
-                            + "not positive or is half-stated, a date is inconsistent, or the collateral is "
+                    "A required field is missing, the balance is not greater than zero, an amount is too precise, "
+                            + "a recurring payment is not positive or is half-stated, a USD liability lacks its "
+                            + "rate or a VND one carries a rate, a date is inconsistent or the rate date is in "
+                            + "the future, or the collateral is "
                             + "not an asset the signed-in user owns",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_SCHEMA_REF)))
     @ApiResponse(
@@ -426,6 +436,8 @@ class LiabilityController {
                                 request.name(),
                                 request.outstandingBalance(),
                                 request.currency(),
+                                        request.usdToVndRate(),
+                                        request.rateEffectiveDate(),
                                 new LiabilityTerms(
                                         request.interestRate(), request.startDate(), request.maturityDate()),
                                 new PaymentSchedule(

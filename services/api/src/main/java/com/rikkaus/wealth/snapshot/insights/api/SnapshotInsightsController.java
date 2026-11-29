@@ -68,7 +68,7 @@ class SnapshotInsightsController {
                                         name = "the design fixture: 12,002,000,000 VND of assets, a stale rate",
                                         value = SnapshotInsightsExamples.FIXTURE),
                                 @ExampleObject(
-                                        name = "a USD account and a USD loan before any rate is declared",
+                                        name = "a USD account before a settings rate is declared, and a USD loan at its own rate",
                                         value = SnapshotInsightsExamples.MISSING_RATE),
                                 @ExampleObject(
                                         name = "a user with no record yet",

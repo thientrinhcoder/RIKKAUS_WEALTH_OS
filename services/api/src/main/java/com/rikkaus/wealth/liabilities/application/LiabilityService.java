@@ -14,7 +14,9 @@ import com.rikkaus.wealth.shared.deletion.LinkedRecordEffect;
 import com.rikkaus.wealth.shared.deletion.LinkedRecordReference;
 import com.rikkaus.wealth.shared.error.ApiException;
 import com.rikkaus.wealth.shared.error.ProblemType;
+import com.rikkaus.wealth.shared.money.Currency;
 import com.rikkaus.wealth.shared.security.OwnershipGuard;
+import com.rikkaus.wealth.shared.validation.EnteredDates;
 import com.rikkaus.wealth.shared.validation.FieldErrors;
 import com.rikkaus.wealth.shared.validation.TextInput;
 import java.time.Clock;
@@ -37,8 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Nothing here computes from the terms. There is no amortisation, no interest accrual and no
  * expansion of the recurring payment into dated cash flows: the accepted design for issue #60 records
  * what the user states, and the projection that would consume it belongs to issues #74 and #77. Nor
- * does anything convert a USD balance to VND; the declared rate lives in {@code settings}, which the
- * slice rule forbids this one from reaching.
+ * does anything here convert a USD balance to VND: a USD liability stores the rate the user entered
+ * for it, and the wealth snapshot applies that rate.
  */
 @Service
 public class LiabilityService {
@@ -157,6 +159,8 @@ public class LiabilityService {
                         TextInput.required(details.name(), "name"),
                         details.outstandingBalance(),
                         details.currency(),
+                        details.usdToVndRate(),
+                        details.rateEffectiveDate(),
                         details.terms(),
                         details.schedule(),
                         details.collateralAssetId(),
@@ -165,6 +169,7 @@ public class LiabilityService {
         List<Map<String, String>> errors = new ArrayList<>();
         rejectInconsistentTerms(normalized.terms(), normalized.schedule(), errors);
         rejectHalfASchedule(normalized.schedule(), errors);
+        rejectAMissingOrMisplacedRate(normalized, EnteredDates.today(clock), errors);
         rejectCollateralTheViewerDoesNotOwn(ownerId, normalized.collateralAssetId(), errors);
         FieldErrors.rejectIfAny(errors);
         return normalized;
@@ -213,6 +218,45 @@ public class LiabilityService {
                             "recurringPaymentAmount",
                             "message",
                             "must be present when a recurring payment frequency is given"));
+        }
+    }
+
+    /**
+     * The USD/VND rate a liability is converted at, judged by the asset valuation's rate rules plus one:
+     * a USD liability must carry it.
+     *
+     * <p>A VND liability carries neither member, since there is nothing to convert. A USD liability
+     * carries both: the snapshot has no other rate to fall back on, and the accepted design marks both
+     * fields required. When only one is sent the missing half is named the way the valuation rules name
+     * it; when neither is sent both are named. The date is judged like every other user-entered date,
+     * against today in {@code Asia/Ho_Chi_Minh}.
+     */
+    private static void rejectAMissingOrMisplacedRate(
+            LiabilityDetails details, LocalDate today, List<Map<String, String>> errors) {
+        boolean hasRate = details.usdToVndRate() != null;
+        boolean hasRateDate = details.rateEffectiveDate() != null;
+        if (details.currency() == Currency.VND) {
+            if (hasRate) {
+                errors.add(FieldErrors.error("usdToVndRate", "must be absent for a VND liability"));
+            }
+            if (hasRateDate) {
+                errors.add(FieldErrors.error("rateEffectiveDate", "must be absent for a VND liability"));
+            }
+            return;
+        }
+        if (!hasRate && !hasRateDate) {
+            errors.add(FieldErrors.error("usdToVndRate", "must be present for a USD liability"));
+            errors.add(FieldErrors.error("rateEffectiveDate", "must be present for a USD liability"));
+            return;
+        }
+        if (hasRate && !hasRateDate) {
+            errors.add(FieldErrors.error("rateEffectiveDate", "must be given together with usdToVndRate"));
+        }
+        if (hasRateDate && !hasRate) {
+            errors.add(FieldErrors.error("usdToVndRate", "must be given together with rateEffectiveDate"));
+        }
+        if (hasRateDate && details.rateEffectiveDate().isAfter(today)) {
+            errors.add(FieldErrors.error("rateEffectiveDate", EnteredDates.NOT_IN_FUTURE));
         }
     }
 

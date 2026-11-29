@@ -17,7 +17,8 @@ import java.util.UUID;
  * much of it is known and how many records were left out.
  *
  * @param asOfDate today in {@code Asia/Ho_Chi_Minh}, the day the due-date window is counted from
- * @param exchangeRate the declared USD/VND rate, empty when none is declared
+ * @param exchangeRate the USD/VND rate declared in settings, which converts USD assets; empty when none
+ *     is declared. USD liabilities are converted at their own rate, never this one.
  * @param complete false when at least one asset or liability line could not be converted
  */
 public record WealthSnapshot(
@@ -73,12 +74,18 @@ public record WealthSnapshot(
             BigDecimal valueVnd,
             LocalDate valuationDate) {}
 
+    /**
+     * One liability. {@code usdToVndRate} and {@code rateEffectiveDate} are the liability's own rate,
+     * null for VND, and null on a USD liability that has none yet, whose VND balance is then null too.
+     */
     public record LiabilityLine(
             UUID id,
             String name,
             String category,
             BigDecimal outstandingBalance,
             Currency currency,
+            BigDecimal usdToVndRate,
+            LocalDate rateEffectiveDate,
             BigDecimal outstandingBalanceVnd,
             LocalDate nextPaymentDate,
             LocalDate maturityDate,
@@ -96,6 +103,7 @@ public record WealthSnapshot(
      *
      * @param amount the recurring payment for a {@code PAYMENT}, the outstanding balance for a {@code
      *     MATURITY}; null when the liability states no recurring payment
+     * @param usdToVndRate the liability's own rate that converted {@code amount}; null for VND
      */
     public record Due(
             UUID liabilityId,
@@ -106,6 +114,7 @@ public record WealthSnapshot(
             boolean overdue,
             BigDecimal amount,
             Currency currency,
+            BigDecimal usdToVndRate,
             BigDecimal amountVnd) {}
 
     /** Declared in the order due items on the same date are listed. */
