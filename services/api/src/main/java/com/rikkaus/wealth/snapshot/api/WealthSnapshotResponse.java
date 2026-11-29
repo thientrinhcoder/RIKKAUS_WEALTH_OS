@@ -357,11 +357,11 @@ public record WealthSnapshotResponse(
                                     "VND for one USD, the liability's own rate that outstandingBalanceVnd is converted"
                                             + " at. Null for VND, and on a USD liability that has no rate yet.",
                             example = "25100.000000")
-                    BigDecimal usdToVndRate,
+                    @Nullable BigDecimal usdToVndRate,
             @Schema(
                             description = "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
                             example = "2026-09-12")
-                    LocalDate rateEffectiveDate,
+                    @Nullable LocalDate rateEffectiveDate,
             @Schema(
                             description =
                                     "outstandingBalance in VND at the liability's own usdToVndRate; null when USD and"

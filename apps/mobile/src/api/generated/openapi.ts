@@ -420,7 +420,7 @@ export interface paths {
         };
         /**
          * Judge the six insight rules over the signed-in user's wealth snapshot
-         * @description Always six insights, in a fixed order. CATEGORY_CONCENTRATION is the largest asset category over total assets; DEBT_TO_ASSET_RATIO is total liabilities over total assets; LOW_LIQUIDITY_SHARE is the assets marked LOW over total assets, each a six-decimal fraction rounded HALF_UP from the same VND totals GET /api/v1/wealth-snapshot returns. UPCOMING_LIABILITY_DUE is the days from asOfDate to the nearest next payment or maturity date, negative when overdue. STALE_VALUATION is the age in days of the oldest asset valuation; STALE_EXCHANGE_RATE the age of the declared rate's effective date. An insight is ATTENTION when its observed value compares with its threshold as threshold.comparison says, a value equal to a maximum being OK. Thresholds are system reference values configured centrally and returned in thresholds, so a result can be reproduced. An insight that cannot be observed — no asset, no liability, no due date, no declared rate where one is needed, total assets of zero — is UNAVAILABLE with observed null and unavailableReason set; nothing unavailable is reported as zero. A user with no record gets six UNAVAILABLE insights. Computed on every read; nothing is stored. No Vietnamese text is published: the client maps every constant to its copy.
+         * @description Always six insights, in a fixed order. CATEGORY_CONCENTRATION is the largest asset category over total assets; DEBT_TO_ASSET_RATIO is total liabilities over total assets; LOW_LIQUIDITY_SHARE is the assets marked HIGH (kpis.liquidAssets) over total assets, ATTENTION below its minimum, each a six-decimal fraction rounded HALF_UP from the same VND totals GET /api/v1/wealth-snapshot returns. UPCOMING_LIABILITY_DUE is the days from asOfDate to the nearest next payment or maturity date, negative when overdue. STALE_VALUATION is the age in days of the oldest asset valuation; STALE_EXCHANGE_RATE the age of the declared rate's effective date. An insight is ATTENTION when its observed value compares with its threshold as threshold.comparison says, a value equal to its threshold being OK. Thresholds are system reference values configured centrally and returned in thresholds, so a result can be reproduced. An insight that cannot be observed — no asset, no liability, no due date, no declared rate where one is needed, total assets of zero — is UNAVAILABLE with observed null and unavailableReason set; nothing unavailable is reported as zero. A user with no record gets six UNAVAILABLE insights. Computed on every read; nothing is stored. No Vietnamese text is published: the client maps every constant to its copy.
          */
         get: operations["readWealthSnapshotInsights"];
         put?: never;
@@ -788,19 +788,19 @@ export interface components {
              * @description How many VND one USD buys, as declared by the user. Null until declared.
              * @example 25100
              */
-            usdToVndRate?: number;
+            usdToVndRate?: number | null;
             /**
              * Format: date
              * @description The date the user declares the rate took effect. Not the time it was stored.
              * @example 2026-09-12
              */
-            effectiveDate?: string;
+            effectiveDate?: string | null;
             /**
              * Format: date-time
              * @description When the server stored the declaration.
              * @example 2026-09-12T02:42:00Z
              */
-            updatedAt?: string;
+            updatedAt?: string | null;
         };
         /** @description Change the display name. The only editable profile field. */
         UpdateProfileRequest: {
@@ -826,7 +826,7 @@ export interface components {
              * @description The name the user chose, or the Google name if they never chose one.
              * @example An Nguyễn
              */
-            displayName?: string;
+            displayName?: string | null;
         };
         /** @description Replace a liability's editable fields. The category is not editable. */
         UpdateLiabilityRequest: {
@@ -937,58 +937,58 @@ export interface components {
              * @description VND for one USD, as the user entered it for this liability; the rate the wealth snapshot converts it at. Null for VND. Also null on a USD liability stored before rates were per liability whose owner had declared no rate; the next edit must supply one.
              * @example 25100
              */
-            usdToVndRate?: number;
+            usdToVndRate?: number | null;
             /**
              * Format: date
              * @description The date the user states that rate took effect. Null exactly when usdToVndRate is.
              * @example 2026-09-12
              */
-            rateEffectiveDate?: string;
+            rateEffectiveDate?: string | null;
             /**
              * @description Nominal annual rate in percent. Null when not recorded.
              * @example 8.5
              */
-            interestRate?: number;
+            interestRate?: number | null;
             /**
              * Format: date
              * @description When the liability began. Null when not recorded.
              * @example 2024-03-15
              */
-            startDate?: string;
+            startDate?: string | null;
             /**
              * Format: date
              * @description When it is due to be settled. Null when not recorded.
              * @example 2044-03-15
              */
-            maturityDate?: string;
+            maturityDate?: string | null;
             /**
              * @description The total due each period. Null when there is no recurring payment.
              * @example 23500000
              */
-            recurringPaymentAmount?: number;
+            recurringPaymentAmount?: number | null;
             /**
              * @description How often it falls due. Null when there is no recurring payment.
              * @example MONTHLY
-             * @enum {string}
+             * @enum {string|null}
              */
-            recurringPaymentFrequency?: "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "YEARLY";
+            recurringPaymentFrequency?: "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "YEARLY" | null;
             /**
              * Format: date
              * @description The next date a payment is due. Null when not recorded.
              * @example 2026-12-05
              */
-            nextPaymentDate?: string;
+            nextPaymentDate?: string | null;
             /**
              * Format: uuid
              * @description The pledged asset, owned by the same user. Null when none, or when that asset was deleted.
              * @example a81d4f27-6c3e-4b19-8f55-0d2e7c9a3b64
              */
-            collateralAssetId?: string;
+            collateralAssetId?: string | null;
             /**
              * @description The user's own note. Null when not recorded.
              * @example Thế chấp căn hộ Thảo Điền.
              */
-            notes?: string;
+            notes?: string | null;
             /**
              * Format: date-time
              * @description When the server first stored this liability.
@@ -1087,12 +1087,12 @@ export interface components {
              * @description Planned monthly contribution. Null when not stated.
              * @example 25000000
              */
-            plannedMonthlyContribution?: number;
+            plannedMonthlyContribution?: number | null;
             /**
              * @description The user's assumed annual return in percent. Null when no assumption.
              * @example 7
              */
-            expectedAnnualReturnPercent?: number;
+            expectedAnnualReturnPercent?: number | null;
             /**
              * Format: date-time
              * @description When the server first stored this goal.
@@ -1213,9 +1213,9 @@ export interface components {
             /**
              * @description MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.
              * @example MONTHLY
-             * @enum {string}
+             * @enum {string|null}
              */
-            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY";
+            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY" | null;
             /**
              * Format: date
              * @description The date a one-time entry applies, or the first date of a recurring one.
@@ -1227,24 +1227,24 @@ export interface components {
              * @description The last date a recurring entry applies. Null when open-ended or one-time.
              * @example 2029-06-30
              */
-            endDate?: string;
+            endDate?: string | null;
             /**
              * Format: uuid
              * @description The user's asset this entry refers to. Null when unlinked.
              * @example a81d4f27-6c3e-4b19-8f55-0d2e7c9a3b64
              */
-            linkedAssetId?: string;
+            linkedAssetId?: string | null;
             /**
              * Format: uuid
              * @description The user's liability this entry refers to. Null when unlinked.
              * @example 7d3e9a14-2c6b-4f81-a0d5-6b8e1f4c2a97
              */
-            linkedLiabilityId?: string;
+            linkedLiabilityId?: string | null;
             /**
              * @description The user's own note. Null when not recorded.
              * @example Lương tháng
              */
-            notes?: string;
+            notes?: string | null;
             /**
              * Format: date-time
              * @description When the server first stored this entry.
@@ -1364,48 +1364,48 @@ export interface components {
              * @description Purchase value or cost basis. Null when not recorded.
              * @example 19500
              */
-            purchaseValue?: number;
+            purchaseValue?: number | null;
             /**
              * Format: date
              * @description When the asset was acquired. Null when not recorded.
              * @example 2024-03-18
              */
-            purchaseDate?: string;
+            purchaseDate?: string | null;
             /**
              * @description Units held. Null when not recorded.
              * @example 20000
              */
-            quantity?: number;
+            quantity?: number | null;
             /**
              * @description Where it is held or stored. Null when not recorded.
              * @example Ngân hàng An Tín
              */
-            institution?: string;
+            institution?: string | null;
             /**
              * @description The user's own note. Null when not recorded.
              * @example Tiền gửi dự phòng bằng USD.
              */
-            notes?: string;
+            notes?: string | null;
             /**
              * @description Ticker, ISIN or fund code. Null when not recorded.
              * @example VCB
              */
-            symbol?: string;
+            symbol?: string | null;
             /**
              * @description What one unit cost. Null when not recorded.
              * @example 21800
              */
-            costPerUnit?: number;
+            costPerUnit?: number | null;
             /**
              * @description What one unit is worth now. Null when not recorded. currentValue is not derived from it.
              * @example 24150
              */
-            currentPricePerUnit?: number;
+            currentPricePerUnit?: number | null;
             /**
              * @description Interest rate or expected yield as a percent per year, so 6.2500 is 6.25%. Null when not recorded.
              * @example 6.25
              */
-            interestRate?: number;
+            interestRate?: number | null;
             /**
              * Format: date-time
              * @description When the server first stored this asset.
@@ -1535,9 +1535,9 @@ export interface components {
             /**
              * @description BUG, IDEA, QUESTION or OTHER; null when the user did not choose one.
              * @example BUG
-             * @enum {string}
+             * @enum {string|null}
              */
-            category?: "BUG" | "IDEA" | "QUESTION" | "OTHER";
+            category?: "BUG" | "IDEA" | "QUESTION" | "OTHER" | null;
             /**
              * @description The user's own words, as stored.
              * @example Màn hình danh mục tài sản không hiển thị tỷ giá cập nhật 12/09/2026 sau khi lưu.
@@ -1568,7 +1568,7 @@ export interface components {
             /** @example an.nguyen@example.com */
             email?: string;
             /** @example An Nguyễn */
-            displayName?: string;
+            displayName?: string | null;
         };
         /** @description A signed-in session: an access token, its lifetime, and the refresh token. */
         SessionResponse: {
@@ -1624,7 +1624,7 @@ export interface components {
              */
             category: "CASH" | "BANK_ACCOUNT" | "TERM_DEPOSIT" | "LISTED_SECURITIES" | "BOND" | "INVESTMENT_FUND" | "REAL_ESTATE" | "PRIVATE_BUSINESS_EQUITY" | "VEHICLE_OR_VALUABLE_ASSET" | "COLLECTIBLE" | "OTHER_ASSET";
             /**
-             * @description What the asset is worth, in this asset's currency. Entered by the user; there is no price feed. Zero is allowed, negative is not.
+             * @description What the asset is worth, in this asset's currency. Entered by the user; there is no price feed. Must be greater than zero.
              * @example 20000
              */
             currentValue: number;
@@ -1707,7 +1707,7 @@ export interface components {
         /** @description Record what an asset is worth. Appended to the history; the asset's current value follows when this is the newest record. */
         RecordValuationRequest: {
             /**
-             * @description What the asset is worth, in the asset's own currency. The original amount, never a converted one. Zero is allowed, negative is not.
+             * @description What the asset is worth, in the asset's own currency. The original amount, never a converted one. Must be greater than zero.
              * @example 21250
              */
             value: number;
@@ -1781,24 +1781,24 @@ export interface components {
              * @description The USD/VND rate the user applied when recording this value. Null on a VND record, and null when the user did not capture it.
              * @example 25100
              */
-            usdToVndRate?: number;
+            usdToVndRate?: number | null;
             /**
              * Format: date
              * @description The date the user states that rate took effect. Null whenever usdToVndRate is.
              * @example 2026-09-12
              */
-            rateEffectiveDate?: string;
+            rateEffectiveDate?: string | null;
             /**
              * @description The user's note, or the reason for a correction. Null when not given.
              * @example Cập nhật số dư sau khi đối chiếu sao kê.
              */
-            note?: string;
+            note?: string | null;
             /**
              * Format: uuid
              * @description The record this one corrects, when it is a correction. Null otherwise.
              * @example 6d2f8a41-3b9c-4e07-8f15-2a7c4e9b0d63
              */
-            correctsValuationId?: string;
+            correctsValuationId?: string | null;
             /**
              * @description True on exactly one record of an asset: the one its current value, currency and valuation date are taken from. Latest effective date wins; between two on the same date, the later recorded.
              * @example true
@@ -1852,17 +1852,17 @@ export interface components {
              * @description When the user first reviewed their dashboard. Null until the client records it.
              * @example 2026-11-14T12:05:41.208Z
              */
-            dashboardReviewedAt?: string;
+            dashboardReviewedAt?: string | null;
             /**
              * Format: date-time
              * @description When the user completed the flow. Null unless status is COMPLETED.
              */
-            completedAt?: string;
+            completedAt?: string | null;
             /**
              * Format: date-time
              * @description When the user dismissed the flow. Null unless status is DISMISSED.
              */
-            dismissedAt?: string;
+            dismissedAt?: string | null;
         };
         /** @description One checklist step and whether it is done now. */
         OnboardingStepState: {
@@ -1911,7 +1911,7 @@ export interface components {
              * @description value in VND; null when USD and no rate is declared.
              * @example 502000000
              */
-            valueVnd?: number;
+            valueVnd?: number | null;
             /**
              * Format: date
              * @example 2026-09-12
@@ -1929,7 +1929,7 @@ export interface components {
              * @description The sum, or null when a record is excluded.
              * @example 6100000000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
             /**
              * @description The sum of the converted records.
              * @example 6100000000
@@ -1978,7 +1978,7 @@ export interface components {
              * @description The recurring payment for PAYMENT, the outstanding balance for MATURITY, in the liability's currency. Null when no recurring payment is stated.
              * @example 18750000
              */
-            amount?: number;
+            amount?: number | null;
             /**
              * @example VND
              * @enum {string}
@@ -1988,7 +1988,7 @@ export interface components {
              * @description amount in VND at the liability's own rate; null when amount is null or it is USD and the liability has no rate.
              * @example 18750000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
         };
         /** @description The settings rate, as used for every USD asset in this snapshot. */
         WealthSnapshotExchangeRate: {
@@ -2014,12 +2014,12 @@ export interface components {
              * @description totalAssets minus totalLiabilities; may be negative. Null when either amountVnd is null.
              * @example 10470000000
              */
-            netWorth?: number;
+            netWorth?: number | null;
             /**
              * @description totalLiabilities / totalAssets as a fraction, six decimals, HALF_UP (0.127645 is 12.7645 %). Null when total assets are zero or either amountVnd is null.
              * @example 0.127645
              */
-            debtToAssetRatio?: number;
+            debtToAssetRatio?: number | null;
             /** @description Assets whose liquidity is HIGH, converted to VND. */
             liquidAssets?: components["schemas"]["WealthSnapshotTotal"];
             /**
@@ -2027,7 +2027,7 @@ export interface components {
              * @description The newest date in sourceDates; null when there is no source.
              * @example 2026-09-19
              */
-            lastDataUpdate?: string;
+            lastDataUpdate?: string | null;
         };
         /** @description The five largest assets by VND value. */
         WealthSnapshotLargestAssets: {
@@ -2065,32 +2065,32 @@ export interface components {
              * @description VND for one USD, the liability's own rate that outstandingBalanceVnd is converted at. Null for VND, and on a USD liability that has no rate yet.
              * @example 25100
              */
-            usdToVndRate?: number;
+            usdToVndRate?: number | null;
             /**
              * Format: date
              * @description The date the user states that rate took effect. Null exactly when usdToVndRate is.
              * @example 2026-09-12
              */
-            rateEffectiveDate?: string;
+            rateEffectiveDate?: string | null;
             /**
              * @description outstandingBalance in VND at the liability's own usdToVndRate; null when USD and the liability has no rate.
              * @example 1500000000
              */
-            outstandingBalanceVnd?: number;
+            outstandingBalanceVnd?: number | null;
             /**
              * Format: date
              * @example 2026-12-20
              */
-            nextPaymentDate?: string;
+            nextPaymentDate?: string | null;
             /**
              * Format: date
              * @example 2041-09-20
              */
-            maturityDate?: string;
+            maturityDate?: string | null;
             /** @example 18750000 */
-            recurringPaymentAmount?: number;
+            recurringPaymentAmount?: number | null;
             /** @example MONTHLY */
-            recurringPaymentFrequency?: string;
+            recurringPaymentFrequency?: string | null;
             /**
              * Format: date
              * @description The day, in timeZone, the liability was last saved.
@@ -2109,7 +2109,7 @@ export interface components {
              * @description The sum, or null when a record is excluded.
              * @example 3180000000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
             /**
              * @description The sum of the converted records.
              * @example 3180000000
@@ -2168,7 +2168,7 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /** @description The USD/VND rate declared in settings, which every USD asset is converted with; null when none is declared. USD liabilities are converted at their own usdToVndRate instead. */
-            exchangeRate?: components["schemas"]["WealthSnapshotExchangeRate"];
+            exchangeRate?: components["schemas"]["WealthSnapshotExchangeRate"] | null;
             /**
              * @description False when at least one USD asset could not be converted because no settings rate is declared, or a USD liability has no rate of its own. The affected totals are then null.
              * @example true
@@ -2200,12 +2200,12 @@ export interface components {
              * @description The asset or liability; null for EXCHANGE_RATE.
              * @example 6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531
              */
-            sourceId?: string;
+            sourceId?: string | null;
             /**
              * @description Its name; null for EXCHANGE_RATE.
              * @example Danh mục cổ phiếu HOSE
              */
-            name?: string;
+            name?: string | null;
             /**
              * Format: date
              * @description An asset's valuationDate, the day (in timeZone) a liability was last saved, or the settings rate's effectiveDate. The settings rate is listed only when it converted an asset.
@@ -2219,7 +2219,7 @@ export interface components {
              * @description The total, or null when excludedRecordCount > 0.
              * @example 12002000000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
             /**
              * @description The sum of the records that were converted.
              * @example 12002000000
@@ -2270,15 +2270,15 @@ export interface components {
              */
             status?: "ATTENTION" | "OK" | "UNAVAILABLE";
             /** @description What the rule measured; null exactly when status is UNAVAILABLE. */
-            observed?: components["schemas"]["SnapshotInsightObserved"];
+            observed?: components["schemas"]["SnapshotInsightObserved"] | null;
             threshold?: components["schemas"]["SnapshotInsightThreshold"];
             /** @description The source records behind the observation, for links to them. Shares: the assets of the largest category, or the LOW ones. Debt: every liability. Due: every date within the window when ATTENTION, else the nearest one. Valuation: every stale asset oldest first when ATTENTION, else the oldest. Rate: the settings rate, then every USD asset it converts; USD liabilities carry their own rate and are not listed. Unavailable for want of a rate: the USD records that need one. */
             evidence?: components["schemas"]["SnapshotInsightEvidence"][];
             /**
              * @description Why nothing could be observed; null unless status is UNAVAILABLE.
-             * @enum {string}
+             * @enum {string|null}
              */
-            unavailableReason?: "NO_ASSETS" | "NO_LIABILITIES" | "NO_DUE_DATES" | "MISSING_EXCHANGE_RATE" | "ZERO_TOTAL_ASSETS";
+            unavailableReason?: "NO_ASSETS" | "NO_LIABILITIES" | "NO_DUE_DATES" | "MISSING_EXCHANGE_RATE" | "ZERO_TOTAL_ASSETS" | null;
         };
         /** @description One source record and the figures the rule read from it. */
         SnapshotInsightEvidence: {
@@ -2292,22 +2292,22 @@ export interface components {
              * @description GET /api/v1/assets/{id} or /api/v1/liabilities/{id} reads it; null for EXCHANGE_RATE, which GET /api/v1/settings/exchange-rate reads.
              * @example 6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531
              */
-            sourceId?: string;
+            sourceId?: string | null;
             /**
              * @description null for EXCHANGE_RATE.
              * @example Căn hộ Thảo Điền
              */
-            name?: string;
+            name?: string | null;
             /**
              * @description The asset or liability category code; null for EXCHANGE_RATE.
              * @example REAL_ESTATE
              */
-            category?: string;
+            category?: string | null;
             /**
              * @description HIGH, MEDIUM or LOW for an asset; null otherwise.
              * @example LOW
              */
-            liquidity?: string;
+            liquidity?: string | null;
             /**
              * @description Which date this row carries: an asset's VALUATION_DATE, a liability's UPDATED_ON (the day in timeZone it was last saved), NEXT_PAYMENT_DATE, MATURITY_DATE, or the RATE_EFFECTIVE_DATE.
              * @example VALUATION_DATE
@@ -2324,32 +2324,32 @@ export interface components {
              * @description asOfDate minus date, for VALUATION_DATE, UPDATED_ON and RATE_EFFECTIVE_DATE; null otherwise.
              * @example 48
              */
-            ageDays?: number;
+            ageDays?: number | null;
             /**
              * Format: int32
              * @description date minus asOfDate, for NEXT_PAYMENT_DATE and MATURITY_DATE, negative when overdue; null otherwise.
              */
-            daysUntilDue?: number;
+            daysUntilDue?: number | null;
             /** @description date is before asOfDate; set on due rows only. */
-            overdue?: boolean;
+            overdue?: boolean | null;
             /**
              * @description In the record's currency: an asset's value, a liability's outstanding balance, the recurring payment for NEXT_PAYMENT_DATE (null when none is stated) or the balance for MATURITY_DATE; null for EXCHANGE_RATE.
              * @example 7500000000
              */
-            amount?: number;
+            amount?: number | null;
             /**
              * @description null for EXCHANGE_RATE.
              * @example VND
-             * @enum {string}
+             * @enum {string|null}
              */
-            currency?: "VND" | "USD";
+            currency?: "VND" | "USD" | null;
             /**
              * @description amount in VND; null when amount is null or it is USD without a rate (the settings rate for an asset, its own rate for a liability).
              * @example 7500000000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
             /** @description VND for one USD: the settings rate on the EXCHANGE_RATE row, and the liability's own rate on a USD LIABILITY row. Null on ASSET rows and VND liabilities. */
-            usdToVndRate?: number;
+            usdToVndRate?: number | null;
         };
         /** @description The measured value and how it was obtained. */
         SnapshotInsightObserved: {
@@ -2367,31 +2367,31 @@ export interface components {
              * @description The largest asset category for CATEGORY_CONCENTRATION; null otherwise.
              * @example REAL_ESTATE
              */
-            subject?: string;
+            subject?: string | null;
             /**
              * @description For a FRACTION, the VND amount divided; null for DAYS.
              * @example 7500000000
              */
-            numeratorVnd?: number;
+            numeratorVnd?: number | null;
             /**
              * @description For a FRACTION, the VND amount divided by; null for DAYS.
              * @example 12002000000
              */
-            denominatorVnd?: number;
+            denominatorVnd?: number | null;
             /**
              * Format: date
              * @description For DAYS, the date counted: the nearest due date, the oldest valuation date or the rate's effective date; null for a FRACTION.
              */
-            date?: string;
+            date?: string | null;
         };
         /** @description The system reference threshold the rule was judged against. */
         SnapshotInsightThreshold: {
             /**
-             * @description GREATER_THAN: ATTENTION when observed.value > value. AT_MOST: ATTENTION when observed.value <= value.
+             * @description GREATER_THAN: ATTENTION when observed.value > value. LESS_THAN: ATTENTION when observed.value < value. AT_MOST: ATTENTION when observed.value <= value.
              * @example GREATER_THAN
              * @enum {string}
              */
-            comparison?: "GREATER_THAN" | "AT_MOST";
+            comparison?: "GREATER_THAN" | "LESS_THAN" | "AT_MOST";
             /** @example 0.5 */
             value?: number;
             /**
@@ -2413,10 +2413,10 @@ export interface components {
              */
             maxDebtToAssetRatio?: number;
             /**
-             * @description LOW_LIQUIDITY_SHARE is ATTENTION above this share.
-             * @example 0.6
+             * @description LOW_LIQUIDITY_SHARE is ATTENTION when the liquid (HIGH) share is below this.
+             * @example 0.2
              */
-            maxLowLiquidityShare?: number;
+            minLiquidShare?: number;
             /**
              * Format: int32
              * @description UPCOMING_LIABILITY_DUE is ATTENTION when the nearest due date is at most this many days after asOfDate, an overdue one included.
@@ -2617,27 +2617,27 @@ export interface components {
              * @description Days since the target date. Null unless EXPIRED.
              * @example 22
              */
-            daysPastTargetDate?: number;
+            daysPastTargetDate?: number | null;
             /**
              * @description The level monthly contribution that reaches the target, rounded up to a whole 1,000 VND; 0.00 when nothing more is needed. Null when not ACTIVE, or when the expected return is missing and the goal is not yet funded.
              * @example 21371000
              */
-            requiredMonthlyContribution?: number;
+            requiredMonthlyContribution?: number | null;
             /**
              * @description plannedMonthlyContribution / requiredMonthlyContribution × 100, rounded down to 2 decimals; 100.00 when nothing is required. Null when either is unavailable.
              * @example 116.98
              */
-            contributionCoveragePercent?: number;
+            contributionCoveragePercent?: number | null;
             /**
              * @description Coverage against the system reference thresholds in the assumptions. Null whenever the coverage is unavailable, including every DUE_THIS_MONTH and EXPIRED goal.
              * @example ON_TRACK
-             * @enum {string}
+             * @enum {string|null}
              */
-            status?: "ON_TRACK" | "AT_RISK" | "BEHIND";
+            status?: "ON_TRACK" | "AT_RISK" | "BEHIND" | null;
             /** @description The projected amount at the target date as its two parts. Null unless ACTIVE with both a planned contribution and an expected return. */
-            projectedAtTargetDate?: components["schemas"]["GoalProjectionBreakdown"];
+            projectedAtTargetDate?: components["schemas"]["GoalProjectionBreakdown"] | null;
             /** @description Intermediate figures for redoing the arithmetic. Null unless ACTIVE with an expected return. */
-            calculation?: components["schemas"]["GoalProjectionCalculation"];
+            calculation?: components["schemas"]["GoalProjectionCalculation"] | null;
             /** @description Why each null output is null. Empty when every output is available. */
             unavailableReasons?: ("TARGET_DATE_PASSED" | "NO_CONTRIBUTION_MONTH" | "PLANNED_MONTHLY_CONTRIBUTION_MISSING" | "EXPECTED_ANNUAL_RETURN_MISSING")[];
             /** @description Every assumption behind the projection, in a fixed order, with who supplied it. */
@@ -2668,7 +2668,7 @@ export interface components {
              * @description The value as canonical text: a plain decimal, an ISO date or month, or an identifier. Null when the user did not state it or it is NOT_MODELLED.
              * @example 6.00
              */
-            value?: string;
+            value?: string | null;
         };
         /** @description The projected amount at the target date, in two parts. */
         GoalProjectionBreakdown: {
@@ -2781,7 +2781,7 @@ export interface components {
             /** @description The only categories counted as debt payments; a HOUSING entry linked to the same loan is not added. */
             debtPaymentCategories?: ("SALARY" | "BUSINESS_INCOME" | "RENTAL_INCOME" | "DIVIDEND" | "DEPOSIT_INTEREST" | "BOND_OR_FUND_INCOME" | "OTHER_INCOME" | "LIVING_COSTS" | "HOUSING" | "EDUCATION" | "HEALTHCARE" | "INSURANCE" | "TAX_AND_FEES" | "DEBT_PRINCIPAL_PAYMENT" | "INTEREST_PAYMENT" | "OTHER_EXPENSE")[];
             /** @description The declared USD/VND rate every USD record was converted with; null when none is declared. */
-            exchangeRate?: components["schemas"]["FinancialHealthExchangeRate"];
+            exchangeRate?: components["schemas"]["FinancialHealthExchangeRate"] | null;
         };
         /** @description How the value was obtained and the records behind it. */
         FinancialHealthCalculation: {
@@ -2794,19 +2794,19 @@ export interface components {
              * @description The VND amount divided: the sum of the NUMERATOR or SHARE_PART sources with an amountVnd. null for the minimum balance and when UNAVAILABLE.
              * @example 1850000000
              */
-            numeratorVnd?: number;
+            numeratorVnd?: number | null;
             /**
              * @description The VND amount divided by: the sum of the DENOMINATOR sources' monthly equivalents for the reserve, the month's total income or expense for a share or the burden. null for the minimum balance and when UNAVAILABLE.
              * @example 61600000
              */
-            denominatorVnd?: number;
+            denominatorVnd?: number | null;
             /** @description For FORECAST_MINIMUM_CASH_BALANCE: the month of recurring essential expense the value is banded against (OK at and above it, WATCH from zero, ATTENTION below zero); null otherwise or when it cannot be known. */
-            referenceVnd?: number;
+            referenceVnd?: number | null;
             /**
              * Format: date
              * @description For FORECAST_MINIMUM_CASH_BALANCE: the earliest date the lowest balance is reached.
              */
-            observedOn?: string;
+            observedOn?: string | null;
             /** @description The records behind the figure, a USD one without a declared rate with amountVnd null. Reserve: liquid assets (NUMERATOR) and recurring essential expenses (DENOMINATOR). Burden: debt payments (NUMERATOR) and income occurrences (DENOMINATOR). Shares: the month's income or expense occurrences, SHARE_PART or SHARE_REST. Minimum balance: OPENING_BALANCE accounts, then every PROJECTED_INCOME and PROJECTED_EXPENSE amount up to observedOn, so the opening balance plus them is value. */
             sources?: components["schemas"]["FinancialHealthSource"][];
         };
@@ -2838,7 +2838,7 @@ export interface components {
              * @description MONTHS at one decimal, a FRACTION at six (HALF_UP), or VND at two; null exactly when UNAVAILABLE. Never 0 in place of a missing denominator.
              * @example 30
              */
-            value?: number;
+            value?: number | null;
             /**
              * @example MONTHS
              * @enum {string}
@@ -2847,24 +2847,24 @@ export interface components {
             /**
              * @description OK, WATCH or ATTENTION against thresholds (the minimum balance against calculation.referenceVnd and zero); HIGH, MEDIUM or LOW for PASSIVE_INCOME_SHARE, informational only. null when not determined.
              * @example OK
-             * @enum {string}
+             * @enum {string|null}
              */
-            band?: "OK" | "WATCH" | "ATTENTION" | "HIGH" | "MEDIUM" | "LOW";
+            band?: "OK" | "WATCH" | "ATTENTION" | "HIGH" | "MEDIUM" | "LOW" | null;
             /**
              * @description Why band is null; null when band is set.
-             * @enum {string}
+             * @enum {string|null}
              */
-            bandNotDeterminedReason?: "INDICATOR_UNAVAILABLE" | "PARTIAL_INPUTS" | "NO_RECURRING_ESSENTIAL_EXPENSES";
+            bandNotDeterminedReason?: "INDICATOR_UNAVAILABLE" | "PARTIAL_INPUTS" | "NO_RECURRING_ESSENTIAL_EXPENSES" | null;
             /**
              * @description Why nothing could be computed; set exactly when UNAVAILABLE.
-             * @enum {string}
+             * @enum {string|null}
              */
-            unavailableReason?: "NO_LIQUID_ASSETS" | "NO_RECURRING_ESSENTIAL_EXPENSES" | "NO_INCOME" | "NO_EXPENSES" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "NO_CASH_FLOW_IN_MONTH" | "MISSING_EXCHANGE_RATE" | "FORECAST_INCOMPLETE";
+            unavailableReason?: "NO_LIQUID_ASSETS" | "NO_RECURRING_ESSENTIAL_EXPENSES" | "NO_INCOME" | "NO_EXPENSES" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "NO_CASH_FLOW_IN_MONTH" | "MISSING_EXCHANGE_RATE" | "FORECAST_INCOMPLETE" | null;
             /**
              * @description What the value leaves out; set exactly when PARTIAL.
-             * @enum {string}
+             * @enum {string|null}
              */
-            partialReason?: "NO_LIQUID_ASSETS" | "NO_RECURRING_ESSENTIAL_EXPENSES" | "NO_INCOME" | "NO_EXPENSES" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "NO_CASH_FLOW_IN_MONTH" | "MISSING_EXCHANGE_RATE" | "FORECAST_INCOMPLETE";
+            partialReason?: "NO_LIQUID_ASSETS" | "NO_RECURRING_ESSENTIAL_EXPENSES" | "NO_INCOME" | "NO_EXPENSES" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "NO_CASH_FLOW_IN_MONTH" | "MISSING_EXCHANGE_RATE" | "FORECAST_INCOMPLETE" | null;
             calculation?: components["schemas"]["FinancialHealthCalculation"];
         };
         /** @description The measured value. */
@@ -2883,12 +2883,12 @@ export interface components {
              * @description The largest income category for INCOME_CONCENTRATION; null otherwise.
              * @example SALARY
              */
-            subject?: string;
+            subject?: string | null;
             /**
              * Format: date
              * @description The date of the lowest balance for FORECAST_CASH_NEGATIVE; null otherwise.
              */
-            date?: string;
+            date?: string | null;
         };
         /** @description The signed-in user's five financial-health indicators and six insight rules for one month. */
         FinancialHealthResponse: {
@@ -2914,19 +2914,19 @@ export interface components {
             status?: "ATTENTION" | "OK" | "NOT_EVALUATED";
             /**
              * @description The indicator whose value the rule judges; null when it reads the records itself.
-             * @enum {string}
+             * @enum {string|null}
              */
-            dependsOn?: "EMERGENCY_RESERVE_MONTHS" | "DEBT_PAYMENT_BURDEN" | "FORECAST_MINIMUM_CASH_BALANCE" | "PASSIVE_INCOME_SHARE" | "ESSENTIAL_EXPENSE_SHARE";
+            dependsOn?: "EMERGENCY_RESERVE_MONTHS" | "DEBT_PAYMENT_BURDEN" | "FORECAST_MINIMUM_CASH_BALANCE" | "PASSIVE_INCOME_SHARE" | "ESSENTIAL_EXPENSE_SHARE" | null;
             /** @description What the rule measured; null exactly when NOT_EVALUATED. */
-            observed?: components["schemas"]["FinancialHealthObserved"];
+            observed?: components["schemas"]["FinancialHealthObserved"] | null;
             threshold?: components["schemas"]["FinancialHealthThreshold"];
             /** @description The records behind the judgement. A rule on an indicator: that indicator's sources. Spending: the month's occurrences. Liquidity: the CASH_ACCOUNT assets, then every PAYMENT_DUE and MATURITY_DUE in the window by date. Concentration: the occurrences of the largest category. */
             evidence?: components["schemas"]["FinancialHealthSource"][];
             /**
              * @description Why the rule was not judged; set exactly when NOT_EVALUATED.
-             * @enum {string}
+             * @enum {string|null}
              */
-            notEvaluatedReason?: "INDICATOR_PARTIAL" | "INDICATOR_UNAVAILABLE" | "NO_CASH_FLOW_IN_MONTH" | "NO_INCOME" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "MISSING_EXCHANGE_RATE";
+            notEvaluatedReason?: "INDICATOR_PARTIAL" | "INDICATOR_UNAVAILABLE" | "NO_CASH_FLOW_IN_MONTH" | "NO_INCOME" | "NO_CASH_ACCOUNTS" | "NO_LIABILITIES" | "MISSING_EXCHANGE_RATE" | null;
         };
         /** @description One source record and the figures read from it. */
         FinancialHealthSource: {
@@ -2971,14 +2971,14 @@ export interface components {
              * @description amount in VND; null when it is USD and no rate is declared.
              * @example 132000000
              */
-            amountVnd?: number;
+            amountVnd?: number | null;
             /**
              * @description MONTHLY, QUARTERLY or YEARLY for a recurring entry, a liability's payment frequency; null for a one-time entry or an asset.
              * @example MONTHLY
              */
-            cadence?: string;
+            cadence?: string | null;
             /** @description For a reserve DENOMINATOR row: amountVnd divided by the months its cadence spans (1, 3 or 12), HALF_UP to two decimals; null otherwise. */
-            monthlyEquivalentVnd?: number;
+            monthlyEquivalentVnd?: number | null;
         };
         /** @description What the rule was judged against. */
         FinancialHealthThreshold: {
@@ -2992,7 +2992,7 @@ export interface components {
              * @description Zero for spending and forecast, a configured value, or for liquidity the VND sum of the obligations in assumptions.obligationWindow; null only when that sum holds a USD amount with no declared rate.
              * @example 0.6
              */
-            value?: number;
+            value?: number | null;
             /**
              * @example FRACTION
              * @enum {string}
@@ -3002,7 +3002,7 @@ export interface components {
              * @description The rikkaus.cashflow.health property the value comes from (for liquidity, the window it is summed over); null for a threshold fixed by the rule.
              * @example max-income-source-share
              */
-            property?: string;
+            property?: string | null;
         };
         /** @description Every system reference value in force, configured centrally under rikkaus.cashflow.health. The review fixture of design #81, not an approved business configuration. A value equal to a limit is not beyond it. */
         FinancialHealthThresholds: {
@@ -3084,7 +3084,7 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /** @description The USD/VND rate the user has declared, applied to every USD line. Null when none is declared, in which case no USD line is converted. */
-            exchangeRate?: components["schemas"]["MonthlyCashFlowReportRate"];
+            exchangeRate?: components["schemas"]["MonthlyCashFlowReportRate"] | null;
             /**
              * @description False when a USD line could not be converted for lack of a rate. The totals then cover only the converted lines and unconverted says what was left out.
              * @example true
@@ -3142,7 +3142,7 @@ export interface components {
              * @description Percent of the type's total at one decimal. The rows of one composition are apportioned by largest remainder so they sum to exactly 100.0. Null when the type's total is zero.
              * @example 20.4
              */
-            sharePercent?: number;
+            sharePercent?: number | null;
             /**
              * Format: int32
              * @description How many lines of the month are in this category.
@@ -3189,19 +3189,19 @@ export interface components {
             /**
              * @description Null for a one-time entry.
              * @example YEARLY
-             * @enum {string}
+             * @enum {string|null}
              */
-            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY";
+            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY" | null;
             /**
              * Format: uuid
              * @description The asset the entry is linked to. Null when it has none.
              */
-            linkedAssetId?: string;
+            linkedAssetId?: string | null;
             /**
              * @description The entry's note. Null when it has none.
              * @example Lãi tiền gửi USD
              */
-            notes?: string;
+            notes?: string | null;
             /**
              * @description The entry's amount in its own currency.
              * @example 1200
@@ -3216,7 +3216,7 @@ export interface components {
              * @description The amount in VND: the original for a VND entry, originalAmount times exchangeRate.usdToVndRate rounded half-up to whole dong for a USD one. Null for a USD entry when no rate is declared.
              * @example 30120000
              */
-            amount?: number;
+            amount?: number | null;
         };
         /** @description Income linked to an asset, grouped by that asset. Passive income is decided by the link the user entered, never inferred from a category. */
         MonthlyCashFlowReportPassiveIncome: {
@@ -3229,7 +3229,7 @@ export interface components {
              * @description total as a percent of total income, one decimal. Null when there is no income.
              * @example 12.5
              */
-            sharePercentOfIncome?: number;
+            sharePercentOfIncome?: number | null;
             /** @description One row per linked asset, largest amount first, then by assetId. */
             byAsset?: components["schemas"]["MonthlyCashFlowReportAssetIncome"][];
             unassigned?: components["schemas"]["MonthlyCashFlowReportUnassigned"];
@@ -3348,9 +3348,9 @@ export interface components {
             /**
              * @description MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.
              * @example MONTHLY
-             * @enum {string}
+             * @enum {string|null}
              */
-            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY";
+            recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY" | null;
         };
         /** @description The three whole calendar months the forecast covers. */
         CashFlowForecastHorizon: {
@@ -3573,11 +3573,11 @@ export interface components {
              */
             currency?: "VND" | "USD";
             /** @description The rate USD amounts were converted with. Null when the user has declared none. */
-            exchangeRate?: components["schemas"]["CashFlowForecastExchangeRate"];
+            exchangeRate?: components["schemas"]["CashFlowForecastExchangeRate"] | null;
             /** @description The asset categories the opening balance is made of. */
             openingBalanceCategories?: string[];
             /** @description The days between today and the horizon that are not projected. Null when there are none. */
-            notProjected?: components["schemas"]["CashFlowForecastDateRange"];
+            notProjected?: components["schemas"]["CashFlowForecastDateRange"] | null;
         };
         /** @description A range of calendar days, both included. */
         CashFlowForecastDateRange: {
@@ -3671,12 +3671,12 @@ export interface components {
              * Format: uuid
              * @description null for EXCHANGE_RATE, which has no identifier.
              */
-            sourceId?: string;
+            sourceId?: string | null;
             /**
              * @description The record's name as the user entered it; null when the upstream evidence carries none (financial-health rows, the exchange rate).
              * @example Căn hộ Thảo Điền
              */
-            name?: string;
+            name?: string | null;
             /**
              * @description The route that reads the record.
              * @example /api/v1/assets/6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531
@@ -3711,15 +3711,15 @@ export interface components {
              * @description Priority tier 1 to 5 when ATTENTION, null otherwise: 1 upcoming obligations and liquidity, 2 the period's cash flow, 3 reserve and structure, 4 goals, 5 data freshness.
              * @example 3
              */
-            tier?: number;
+            tier?: number | null;
             /**
              * @description Set exactly when ATTENTION.
              * @example REVIEW_ASSET_CONCENTRATION
-             * @enum {string}
+             * @enum {string|null}
              */
-            actionFamily?: "RECONCILE_CASH_WITH_OBLIGATIONS" | "REVIEW_PERIOD_SPENDING" | "REVIEW_DEBT_PAYMENTS" | "RECONCILE_CASH_WITH_RESERVE" | "REVIEW_INCOME_SOURCES" | "REVIEW_ASSET_CONCENTRATION" | "REVIEW_DEBT_LEVEL" | "REVIEW_GOAL_PLAN" | "REFRESH_RECORD";
+            actionFamily?: "RECONCILE_CASH_WITH_OBLIGATIONS" | "REVIEW_PERIOD_SPENDING" | "REVIEW_DEBT_PAYMENTS" | "RECONCILE_CASH_WITH_RESERVE" | "REVIEW_INCOME_SOURCES" | "REVIEW_ASSET_CONCENTRATION" | "REVIEW_DEBT_LEVEL" | "REVIEW_GOAL_PLAN" | "REFRESH_RECORD" | null;
             /** @description The upstream observation, unchanged; null exactly when NOT_EVALUATED. */
-            observed?: components["schemas"]["AdvisorObserved"];
+            observed?: components["schemas"]["AdvisorObserved"] | null;
             threshold?: components["schemas"]["AdvisorThreshold"];
             /** @description The upstream evidence rows, each record once by (sourceType, sourceId), in upstream order. */
             affectedRecords?: components["schemas"]["AdvisorAffectedRecord"][];
@@ -3728,12 +3728,12 @@ export interface components {
              * @description UPCOMING_LIABILITY_DUE: the nearest due date. LIQUIDITY_SHORT_FOR_UPCOMING_OBLIGATIONS: the earliest payment or maturity in the window. A goal: its target date. null otherwise.
              * @example 2026-11-30
              */
-            dueDate?: string;
+            dueDate?: string | null;
             /**
              * @description |observed.value - threshold.value| / threshold.value, six decimals HALF_UP; for a goal (100 - coverage) / 100, negative when the plan covers more than required. null when the threshold is zero or a value is missing.
              * @example 0.249792
              */
-            relativeDeviation?: number;
+            relativeDeviation?: number | null;
             /**
              * @description The item-level note, the data limit of this finding: USER_ASSUMED_RETURN for a goal, FORECAST_FROM_ENTERED_SCHEDULES for FORECAST_CASH_NEGATIVE, USER_DECLARED_EXCHANGE_RATE when a record is the rate or in USD, else MANUAL_ENTRY_NOT_RECONCILED.
              * @example MANUAL_ENTRY_NOT_RECONCILED
@@ -3744,7 +3744,7 @@ export interface components {
              * @description Set exactly when NOT_EVALUATED: the upstream unavailableReason or notEvaluatedReason, or a goal's first unavailableReasons entry (TIMELINE_<timeline> when it has none).
              * @example NO_LIABILITIES
              */
-            reason?: string;
+            reason?: string | null;
         };
         /** @description What the upstream rule measured. */
         AdvisorObserved: {
@@ -3762,22 +3762,22 @@ export interface components {
              * @description The upstream subject, such as the largest category; null otherwise.
              * @example REAL_ESTATE
              */
-            subject?: string;
+            subject?: string | null;
             /**
              * Format: date
              * @description The upstream observed date; null otherwise.
              */
-            date?: string;
+            date?: string | null;
             /**
              * @description Snapshot: the upstream numerator. Health: the numerator of the indicator in dependsOn. Goal: the planned monthly contribution. null otherwise.
              * @example 7500000000
              */
-            numeratorVnd?: number;
+            numeratorVnd?: number | null;
             /**
              * @description Snapshot: the upstream denominator. Health: the denominator of the indicator in dependsOn. Goal: the required monthly contribution. null otherwise.
              * @example 12002000000
              */
-            denominatorVnd?: number;
+            denominatorVnd?: number | null;
         };
         /** @description The signed-in user's rule-based advisor report: every finding of the wealth-snapshot insights, the financial-health rules and the goal projections, grouped, and the suggestions derived from the findings needing attention. */
         AdvisorReportResponse: {
@@ -3876,9 +3876,9 @@ export interface components {
              * Format: date
              * @description The nearest of the findings' due dates.
              */
-            dueDate?: string;
+            dueDate?: string | null;
             /** @description The largest of the findings' relative deviations. */
-            relativeDeviation?: number;
+            relativeDeviation?: number | null;
             /** @description The findings' notes, each once, in finding order. */
             noteIds?: ("MANUAL_ENTRY_NOT_RECONCILED" | "USER_DECLARED_EXCHANGE_RATE" | "USER_ASSUMED_RETURN" | "FORECAST_FROM_ENTERED_SCHEDULES")[];
         };
@@ -3894,7 +3894,7 @@ export interface components {
              * @description null only when the upstream threshold is itself an unconvertible sum.
              * @example 0.5
              */
-            value?: number;
+            value?: number | null;
             /**
              * @example FRACTION
              * @enum {string}
@@ -3904,7 +3904,7 @@ export interface components {
              * @description The fully qualified configuration property the value comes from, when there is one.
              * @example rikkaus.snapshot.insights.max-category-share
              */
-            property?: string;
+            property?: string | null;
         };
         /** @description The "not enough data" block shown above the three groups: every snapshot insight UNAVAILABLE, every health rule NOT_EVALUATED and every goal without a status. None gives rise to a suggestion. */
         AdvisorUnevaluated: {

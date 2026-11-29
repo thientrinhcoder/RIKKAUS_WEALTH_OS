@@ -6,10 +6,18 @@ backed by a dedicated database `rikkaus_be_hygiene` in the local compose contain
 sign-in; the advisor accounts were seeded by the advisor's own manual-verification setup script, with its
 one SQL statement pointed at `rikkaus_be_hygiene`. The shared `rikkaus` database was not touched.
 
-**Result: every scenario passed, twice.** The first run validated the implementation. A code review of
-PR #184 then led to four fixes, listed under "Review fixes" below. After those fixes the database was dumped,
-dropped and recreated empty, and every scenario was run again on the final build: 23 of 23 checks pass.
-The evidence below is from that second run. `./mvnw verify` (JDK 25) passes: 81 unit tests and 50
+**Result: every scenario passed on the final commit.** There were three runs, and before each one the
+database was dumped, dropped and recreated empty.
+1. The first run validated the implementation.
+2. A code review of PR #184 led to four fixes, listed under "Review fixes" below, and the second run
+   followed those fixes.
+3. The liability USD-rate PR #183 merged into main first. The branch was rebased onto `2319566`, and the
+   new liability `usdToVndRate`/`rateEffectiveDate` response members were annotated `@Nullable`. The
+   contract, the FE types and the examples were regenerated from code. The third run then migrated the
+   database through V16.
+
+The third run passes 23 of 23 checks, plus three checks that #183's rules still hold (R1–R3). The
+evidence below is from that third run. `./mvnw verify` (JDK 25) passes: 81 unit tests and 50
 integration tests, `OpenApiContractIT` included. `apps/mobile` `npm run api:generate`, `api:check` and
 `npm run typecheck` pass.
 
@@ -40,7 +48,7 @@ integration tests, `OpenApiContractIT` included. `apps/mobile` `npm run api:gene
   and session `displayName`, advisor `actionFamily`/`reason`/`property`/suggestion `dueDate` and
   `relativeDeviation`, health `unavailableReason`/`partialReason`/`notEvaluatedReason`/`observedOn`,
   insight evidence `overdue`/`usdToVndRate`, snapshot liability `nextPaymentDate`/`maturityDate`/
-  `recurringPaymentAmount`/`recurringPaymentFrequency`). 127 members in all: 117 scalars, 10 objects.
+  `recurringPaymentAmount`/`recurringPaymentFrequency`). 131 members in all after the rebase (121 scalars, 10 objects), with the four rate members #183 added.
 
 ## Scenarios
 
@@ -67,6 +75,9 @@ integration tests, `OpenApiContractIT` included. `apps/mobile` `npm run api:gene
 | N2 | Snapshot with a USD asset and no rate | `exchangeRate`, `netWorth`, `debtToAssetRatio`, `totalAssets.amountVnd`, `valueVnd` all `null`, and published nullable | as expected | PASS |
 | Q1 | A liability with no recurring payment, live | `recurringPaymentFrequency: null`, and the spec's `enum` contains `null` | as expected | PASS |
 | D1 | Dev sign-in without a name, live | `user.displayName: null`; the FE schema now accepts it and the old one rejects it | as expected | PASS |
+| R1 | #183 rule: liability `outstandingBalance: 0` | 400, `outstandingBalance` / `must be greater than zero` | as expected | PASS |
+| R2 | #183 rule: USD liability 5.000 USD with its own rate 25.100, settings rate 25.300 | 201 | as expected | PASS |
+| R3 | #183 rule: the snapshot converts at the liability's own rate | `outstandingBalanceVnd` 125.500.000 (5.000 × 25.100, not × 25.300) | as expected | PASS |
 | SPEC | `openapi.json` | nullable scalars as `[T, "null"]`, objects as `anyOf`, no `$ref` beside a `type`; request amounts `exclusiveMinimum: 0` | as expected | PASS |
 
 The insights and advisor examples in the contract (`SnapshotInsightsExamples`, `AdvisorReportExamples`)
@@ -81,7 +92,7 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"46ae0a6c-b46f-41c5-8e19-2575e60a99cb"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"6620f653-6dbf-4552-ae5b-dcfe5f9dcde1"}
 ```
 #### A2-asset-zero-decimal
 ```http
@@ -90,7 +101,7 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"4318d202-cd17-4cd1-8467-1aa411d389a8"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"3d832fa7-5a11-42ec-81e8-04424f93694a"}
 ```
 #### A3-asset-negative
 ```http
@@ -99,25 +110,34 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"31cb0c90-c3df-4ad1-8f49-2580f0f5743d"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"57412a70-2e04-4cee-8221-e5037e3d8e13"}
 ```
 #### V1-valuation-zero
 ```http
-POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
+POST /api/v1/assets/33e1eccc-c3d7-433a-b196-ad1740da8fed/valuations
 {"value":0,"currency":"VND","effectiveDate":"2026-11-29"}
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"value"}],"correlationId":"051f4270-2b57-455b-80e6-8be59dbde9bb"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"value","message":"must be greater than zero"}],"correlationId":"a3218528-40f2-45f1-8440-3ecf2abecc97"}
 ```
 #### V2-valuation-negative
 ```http
-POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
+POST /api/v1/assets/33e1eccc-c3d7-433a-b196-ad1740da8fed/valuations
 {"value":-500000,"currency":"VND","effectiveDate":"2026-11-29"}
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"value"}],"correlationId":"6a9db361-8586-4891-a8d3-ac2e14be6b2f"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"value","message":"must be greater than zero"}],"correlationId":"60acd7a9-4541-444a-b879-0e06e67bb587"}
+```
+#### R1-liability-zero
+```http
+POST /api/v1/liabilities
+{"name":"Khoản vay đã tất toán","category":"PERSONAL_LOAN","outstandingBalance":0,"currency":"VND"}
+HTTP 400
+```
+```json
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"outstandingBalance","message":"must be greater than zero"}],"correlationId":"45778590-e08f-47b6-b97a-bb1311d14572"}
 ```
 #### A4-asset-smallest-positive
 ```http
@@ -126,7 +146,7 @@ POST /api/v1/assets
 HTTP 201
 ```
 ```json
-{"id":"9b66f7e5-fbd5-4252-9cf6-ebb02befc6cb","name":"Ví tiền mặt","currentValue":0.01,"currency":"VND","valuationDate":"2026-11-29","liquidity":"HIGH"}
+{"id":"98caa463-46e7-4794-9808-b16d142d63c2","name":"Ví tiền mặt","currentValue":0.01,"currency":"VND","valuationDate":"2026-11-29","liquidity":"HIGH"}
 ```
 #### A5-asset-positive
 ```http
@@ -135,16 +155,25 @@ POST /api/v1/assets
 HTTP 201
 ```
 ```json
-{"id":"d706c662-602c-4a7c-9d79-27c937828710","name":"Tài khoản thanh toán Vietcombank","currentValue":650000000,"currency":"VND","valuationDate":"2026-11-27","liquidity":"HIGH"}
+{"id":"33e1eccc-c3d7-433a-b196-ad1740da8fed","name":"Tài khoản thanh toán Vietcombank","currentValue":650000000,"currency":"VND","valuationDate":"2026-11-27","liquidity":"HIGH"}
 ```
 #### V3-valuation-positive
 ```http
-POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
+POST /api/v1/assets/33e1eccc-c3d7-433a-b196-ad1740da8fed/valuations
 {"value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê."}
 HTTP 201
 ```
 ```json
-{"id":"c8380be1-c459-4b88-ad80-dc54e16a4307","value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê.","current":true}
+{"id":"7be246d3-ffb5-41e8-a650-e6c297e8c470","value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê.","current":true}
+```
+#### R2/R3: USD liability at its own rate
+```http
+POST /api/v1/liabilities
+{"name":"Khoản vay USD Vietcombank","category":"PERSONAL_LOAN","outstandingBalance":5000,"currency":"USD","usdToVndRate":25100,"rateEffectiveDate":"2026-09-12"}
+HTTP 201
+```
+```json
+{"settingsRate":25300.000000,"liabilities":[{"name":"Khoản vay USD Vietcombank","outstandingBalance":5000.00,"usdToVndRate":25100.000000,"rateEffectiveDate":"2026-09-12","outstandingBalanceVnd":125500000.00}]}
 ```
 #### L2-insights
 ```json
@@ -348,7 +377,7 @@ HTTP 201
 ```
 #### Q1-liability-no-recurring (nullable enum, live)
 ```json
-[{"name":"Khoản vay mua căn hộ","recurringPaymentFrequency":"MONTHLY","recurringPaymentAmount":18750000.00},{"name":"Dư nợ thẻ tín dụng","recurringPaymentFrequency":null,"recurringPaymentAmount":null}]
+[{"name":"Khoản vay mua căn hộ","recurringPaymentFrequency":"MONTHLY","recurringPaymentAmount":18750000.00,"usdToVndRate":null},{"name":"Dư nợ thẻ tín dụng","recurringPaymentFrequency":null,"recurringPaymentAmount":null,"usdToVndRate":null}]
 ```
 #### D1-dev-sign-in-no-name (nullable displayName, live)
 ```json
@@ -375,6 +404,18 @@ Parsed with the FE schema: `z.string().nullable()` accepts it, the previous `z.s
     "null"
   ],
   "WealthSnapshotLiability_nextPaymentDate": [
+    "string",
+    "null"
+  ],
+  "WealthSnapshotLiability_usdToVndRate": [
+    "number",
+    "null"
+  ],
+  "LiabilityResponse_usdToVndRate": [
+    "number",
+    "null"
+  ],
+  "LiabilityResponse_rateEffectiveDate": [
     "string",
     "null"
   ],
@@ -419,7 +460,7 @@ Parsed with the FE schema: `z.string().nullable()` accepts it, the previous `z.s
         "type": "null"
       }
     ],
-    "description": "The declared USD/VND rate every USD line is converted with; null when none is declared."
+    "description": "The USD/VND rate declared in settings, which every USD asset is converted with; null when none is declared. USD liabilities are converted at their own usdToVndRate instead."
   },
   "CreateAssetRequest_currentValue": {
     "type": "number",
@@ -437,9 +478,9 @@ Parsed with the FE schema: `z.string().nullable()` accepts it, the previous `z.s
 }
 ```
 ```ts
-1984:            netWorth?: number | null;
-1989:            debtToAssetRatio?: number | null;
-2127:            exchangeRate?: components["schemas"]["WealthSnapshotExchangeRate"] | null;
+2017:            netWorth?: number | null;
+2022:            debtToAssetRatio?: number | null;
+2171:            exchangeRate?: components["schemas"]["WealthSnapshotExchangeRate"] | null;
 ```
 
 ## Limitations and follow-ups

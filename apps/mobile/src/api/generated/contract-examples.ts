@@ -1200,13 +1200,13 @@ export const contractExamples = {
       "contentType": "application/json",
       "examples": {
         "the design fixture: 12,002,000,000 VND of assets, a stale rate": {
-          "asOfDate": "2026-11-24",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "complete": true,
           "thresholds": {
             "maxCategoryShare": 0.5,
             "maxDebtToAssetRatio": 0.4,
-            "maxLowLiquidityShare": 0.6,
+            "minLiquidShare": 0.2,
             "dueWindowDays": 30,
             "maxValuationAgeDays": 30,
             "maxExchangeRateAgeDays": 5
@@ -1231,12 +1231,12 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "d714c0bd-c311-4264-a7e6-453cb5254135",
+                  "sourceId": "9786c9b5-4620-4e60-9fed-b1ccabdea5a1",
                   "name": "Căn hộ Thảo Điền",
                   "category": "REAL_ESTATE",
                   "liquidity": "LOW",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-10-07",
+                  "date": "2026-10-12",
                   "ageDays": 48,
                   "daysUntilDue": null,
                   "overdue": null,
@@ -1267,12 +1267,12 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "a16f71f4-416f-44d0-94ef-19d56449426d",
+                  "sourceId": "7c991cd2-aa75-4727-961f-1bb1b2dd5b76",
                   "name": "Khoản vay mua căn hộ",
                   "category": "BANK_LOAN",
                   "liquidity": null,
                   "dateKind": "UPDATED_ON",
-                  "date": "2026-11-24",
+                  "date": "2026-11-29",
                   "ageDays": 0,
                   "daysUntilDue": null,
                   "overdue": null,
@@ -1283,12 +1283,12 @@ export const contractExamples = {
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "ecdd66f2-ddd6-432f-8a88-79e6e39bc943",
+                  "sourceId": "3774dc97-72de-4069-9cda-7f816d700964",
                   "name": "Dư nợ thẻ tín dụng",
                   "category": "CREDIT_CARD_BALANCE",
                   "liquidity": null,
                   "dateKind": "UPDATED_ON",
-                  "date": "2026-11-24",
+                  "date": "2026-11-29",
                   "ageDays": 0,
                   "daysUntilDue": null,
                   "overdue": null,
@@ -1304,33 +1304,49 @@ export const contractExamples = {
               "ruleId": "LOW_LIQUIDITY_SHARE",
               "status": "ATTENTION",
               "observed": {
-                "value": 0.624896,
+                "value": 0.154141,
                 "unit": "FRACTION",
                 "subject": null,
-                "numeratorVnd": 7500000000,
+                "numeratorVnd": 1850000000,
                 "denominatorVnd": 12002000000,
                 "date": null
               },
               "threshold": {
-                "comparison": "GREATER_THAN",
-                "value": 0.6,
+                "comparison": "LESS_THAN",
+                "value": 0.2,
                 "unit": "FRACTION"
               },
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "d714c0bd-c311-4264-a7e6-453cb5254135",
-                  "name": "Căn hộ Thảo Điền",
-                  "category": "REAL_ESTATE",
-                  "liquidity": "LOW",
+                  "sourceId": "dacccd5e-d46d-45e6-a22a-99baa1e86ad2",
+                  "name": "Tiền gửi kỳ hạn 12 tháng",
+                  "category": "TERM_DEPOSIT",
+                  "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-10-07",
-                  "ageDays": 48,
+                  "date": "2026-11-23",
+                  "ageDays": 6,
                   "daysUntilDue": null,
                   "overdue": null,
-                  "amount": 7500000000,
+                  "amount": 1200000000,
                   "currency": "VND",
-                  "amountVnd": 7500000000,
+                  "amountVnd": 1200000000,
+                  "usdToVndRate": null
+                },
+                {
+                  "sourceType": "ASSET",
+                  "sourceId": "43cf8f5a-70c0-4b97-ad39-1c40aeefb091",
+                  "name": "Tài khoản thanh toán Vietcombank",
+                  "category": "BANK_ACCOUNT",
+                  "liquidity": "HIGH",
+                  "dateKind": "VALUATION_DATE",
+                  "date": "2026-11-27",
+                  "ageDays": 2,
+                  "daysUntilDue": null,
+                  "overdue": null,
+                  "amount": 650000000,
+                  "currency": "VND",
+                  "amountVnd": 650000000,
                   "usdToVndRate": null
                 }
               ],
@@ -1345,7 +1361,7 @@ export const contractExamples = {
                 "subject": null,
                 "numeratorVnd": null,
                 "denominatorVnd": null,
-                "date": "2026-12-06"
+                "date": "2026-12-11"
               },
               "threshold": {
                 "comparison": "AT_MOST",
@@ -1355,12 +1371,12 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "a16f71f4-416f-44d0-94ef-19d56449426d",
+                  "sourceId": "7c991cd2-aa75-4727-961f-1bb1b2dd5b76",
                   "name": "Khoản vay mua căn hộ",
                   "category": "BANK_LOAN",
                   "liquidity": null,
                   "dateKind": "NEXT_PAYMENT_DATE",
-                  "date": "2026-12-06",
+                  "date": "2026-12-11",
                   "ageDays": null,
                   "daysUntilDue": 12,
                   "overdue": false,
@@ -1381,7 +1397,7 @@ export const contractExamples = {
                 "subject": null,
                 "numeratorVnd": null,
                 "denominatorVnd": null,
-                "date": "2026-10-07"
+                "date": "2026-10-12"
               },
               "threshold": {
                 "comparison": "GREATER_THAN",
@@ -1391,12 +1407,12 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "d714c0bd-c311-4264-a7e6-453cb5254135",
+                  "sourceId": "9786c9b5-4620-4e60-9fed-b1ccabdea5a1",
                   "name": "Căn hộ Thảo Điền",
                   "category": "REAL_ESTATE",
                   "liquidity": "LOW",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-10-07",
+                  "date": "2026-10-12",
                   "ageDays": 48,
                   "daysUntilDue": null,
                   "overdue": null,
@@ -1412,7 +1428,7 @@ export const contractExamples = {
               "ruleId": "STALE_EXCHANGE_RATE",
               "status": "ATTENTION",
               "observed": {
-                "value": 73,
+                "value": 78,
                 "unit": "DAYS",
                 "subject": null,
                 "numeratorVnd": null,
@@ -1433,7 +1449,7 @@ export const contractExamples = {
                   "liquidity": null,
                   "dateKind": "RATE_EFFECTIVE_DATE",
                   "date": "2026-09-12",
-                  "ageDays": 73,
+                  "ageDays": 78,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": null,
@@ -1443,12 +1459,12 @@ export const contractExamples = {
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "5590ab36-5bf7-4248-8ddc-b9abb41a11f7",
+                  "sourceId": "b66d990f-6909-4913-b96b-91cf528c1d54",
                   "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
-                  "liquidity": "HIGH",
+                  "liquidity": "MEDIUM",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-19",
+                  "date": "2026-11-24",
                   "ageDays": 5,
                   "daysUntilDue": null,
                   "overdue": null,
@@ -1463,13 +1479,13 @@ export const contractExamples = {
           ]
         },
         "a USD account before a settings rate is declared, and a USD loan at its own rate": {
-          "asOfDate": "2026-11-24",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "complete": false,
           "thresholds": {
             "maxCategoryShare": 0.5,
             "maxDebtToAssetRatio": 0.4,
-            "maxLowLiquidityShare": 0.6,
+            "minLiquidShare": 0.2,
             "dueWindowDays": 30,
             "maxValuationAgeDays": 30,
             "maxExchangeRateAgeDays": 5
@@ -1487,13 +1503,13 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "3897dd94-10c9-467d-9998-53dbb6429778",
-                  "name": "Tài khoản USD",
+                  "sourceId": "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                  "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
                   "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-21",
-                  "ageDays": 3,
+                  "date": "2026-11-27",
+                  "ageDays": 2,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
@@ -1516,13 +1532,13 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "3897dd94-10c9-467d-9998-53dbb6429778",
-                  "name": "Tài khoản USD",
+                  "sourceId": "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                  "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
                   "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-21",
-                  "ageDays": 3,
+                  "date": "2026-11-27",
+                  "ageDays": 2,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
@@ -1538,20 +1554,20 @@ export const contractExamples = {
               "status": "UNAVAILABLE",
               "observed": null,
               "threshold": {
-                "comparison": "GREATER_THAN",
-                "value": 0.6,
+                "comparison": "LESS_THAN",
+                "value": 0.2,
                 "unit": "FRACTION"
               },
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "3897dd94-10c9-467d-9998-53dbb6429778",
-                  "name": "Tài khoản USD",
+                  "sourceId": "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                  "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
                   "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-21",
-                  "ageDays": 3,
+                  "date": "2026-11-27",
+                  "ageDays": 2,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
@@ -1564,50 +1580,26 @@ export const contractExamples = {
             },
             {
               "ruleId": "UPCOMING_LIABILITY_DUE",
-              "status": "ATTENTION",
-              "observed": {
-                "value": 20,
-                "unit": "DAYS",
-                "subject": null,
-                "numeratorVnd": null,
-                "denominatorVnd": null,
-                "date": "2026-12-14"
-              },
+              "status": "UNAVAILABLE",
+              "observed": null,
               "threshold": {
                 "comparison": "AT_MOST",
                 "value": 30,
                 "unit": "DAYS"
               },
-              "evidence": [
-                {
-                  "sourceType": "LIABILITY",
-                  "sourceId": "5d55a3cc-4211-4e0c-bcb0-e9b018f99e91",
-                  "name": "Khoản vay USD từ người thân",
-                  "category": "PERSONAL_LOAN",
-                  "liquidity": null,
-                  "dateKind": "MATURITY_DATE",
-                  "date": "2026-12-14",
-                  "ageDays": null,
-                  "daysUntilDue": 20,
-                  "overdue": false,
-                  "amount": 5000,
-                  "currency": "USD",
-                  "amountVnd": 125500000,
-                  "usdToVndRate": 25100
-                }
-              ],
-              "unavailableReason": null
+              "evidence": [],
+              "unavailableReason": "NO_LIABILITIES"
             },
             {
               "ruleId": "STALE_VALUATION",
               "status": "OK",
               "observed": {
-                "value": 3,
+                "value": 2,
                 "unit": "DAYS",
                 "subject": null,
                 "numeratorVnd": null,
                 "denominatorVnd": null,
-                "date": "2026-11-21"
+                "date": "2026-11-27"
               },
               "threshold": {
                 "comparison": "GREATER_THAN",
@@ -1617,13 +1609,13 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "3897dd94-10c9-467d-9998-53dbb6429778",
-                  "name": "Tài khoản USD",
+                  "sourceId": "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                  "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
                   "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-21",
-                  "ageDays": 3,
+                  "date": "2026-11-27",
+                  "ageDays": 2,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
@@ -1646,13 +1638,13 @@ export const contractExamples = {
               "evidence": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "3897dd94-10c9-467d-9998-53dbb6429778",
-                  "name": "Tài khoản USD",
+                  "sourceId": "c9252989-a2a1-47ca-9a47-5b96953ab7e1",
+                  "name": "Tiền gửi USD",
                   "category": "BANK_ACCOUNT",
                   "liquidity": "HIGH",
                   "dateKind": "VALUATION_DATE",
-                  "date": "2026-11-21",
-                  "ageDays": 3,
+                  "date": "2026-11-27",
+                  "ageDays": 2,
                   "daysUntilDue": null,
                   "overdue": null,
                   "amount": 20000,
@@ -1666,13 +1658,13 @@ export const contractExamples = {
           ]
         },
         "a user with no record yet": {
-          "asOfDate": "2026-11-24",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "complete": true,
           "thresholds": {
             "maxCategoryShare": 0.5,
             "maxDebtToAssetRatio": 0.4,
-            "maxLowLiquidityShare": 0.6,
+            "minLiquidShare": 0.2,
             "dueWindowDays": 30,
             "maxValuationAgeDays": 30,
             "maxExchangeRateAgeDays": 5
@@ -1707,8 +1699,8 @@ export const contractExamples = {
               "status": "UNAVAILABLE",
               "observed": null,
               "threshold": {
-                "comparison": "GREATER_THAN",
-                "value": 0.6,
+                "comparison": "LESS_THAN",
+                "value": 0.2,
                 "unit": "FRACTION"
               },
               "evidence": [],
@@ -5302,7 +5294,7 @@ export const contractExamples = {
       "contentType": "application/json",
       "examples": {
         "the design #90 baseline: eight findings need attention, eight suggestions": {
-          "asOfDate": "2026-11-28",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "month": "2026-11",
           "disclaimer": "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -5328,7 +5320,7 @@ export const contractExamples = {
             "count": 3,
             "findings": [
               {
-                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:a9e3da71-f958-4f70-b940-5eb18e841324",
+                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:b3287817-27c1-4cd4-a761-db2f4ead1820",
                 "source": "GOAL_PROJECTION",
                 "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
                 "status": "NOT_EVALUATED",
@@ -5344,9 +5336,9 @@ export const contractExamples = {
                 "affectedRecords": [
                   {
                     "sourceType": "GOAL",
-                    "sourceId": "a9e3da71-f958-4f70-b940-5eb18e841324",
+                    "sourceId": "b3287817-27c1-4cd4-a761-db2f4ead1820",
                     "name": "Quỹ cưới",
-                    "route": "/api/v1/goals/a9e3da71-f958-4f70-b940-5eb18e841324"
+                    "route": "/api/v1/goals/b3287817-27c1-4cd4-a761-db2f4ead1820"
                   }
                 ],
                 "dueDate": "2026-10-31",
@@ -5355,7 +5347,7 @@ export const contractExamples = {
                 "reason": "TARGET_DATE_PASSED"
               },
               {
-                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:83678758-dd5b-4ab7-bdc6-6659cfc0d948",
+                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:f4b9263f-fd76-4c4a-af9d-110937e4a77a",
                 "source": "GOAL_PROJECTION",
                 "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
                 "status": "NOT_EVALUATED",
@@ -5371,9 +5363,9 @@ export const contractExamples = {
                 "affectedRecords": [
                   {
                     "sourceType": "GOAL",
-                    "sourceId": "83678758-dd5b-4ab7-bdc6-6659cfc0d948",
+                    "sourceId": "f4b9263f-fd76-4c4a-af9d-110937e4a77a",
                     "name": "Du lịch Nhật Bản cuối năm",
-                    "route": "/api/v1/goals/83678758-dd5b-4ab7-bdc6-6659cfc0d948"
+                    "route": "/api/v1/goals/f4b9263f-fd76-4c4a-af9d-110937e4a77a"
                   }
                 ],
                 "dueDate": "2026-11-30",
@@ -5382,7 +5374,7 @@ export const contractExamples = {
                 "reason": "NO_CONTRIBUTION_MONTH"
               },
               {
-                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:72ca672c-28f0-44ca-9824-457f0d4f00d2",
+                "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:1ee97f51-6fdc-4c91-9089-9048178011a6",
                 "source": "GOAL_PROJECTION",
                 "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
                 "status": "NOT_EVALUATED",
@@ -5398,9 +5390,9 @@ export const contractExamples = {
                 "affectedRecords": [
                   {
                     "sourceType": "GOAL",
-                    "sourceId": "72ca672c-28f0-44ca-9824-457f0d4f00d2",
+                    "sourceId": "1ee97f51-6fdc-4c91-9089-9048178011a6",
                     "name": "Quỹ hưu trí",
-                    "route": "/api/v1/goals/72ca672c-28f0-44ca-9824-457f0d4f00d2"
+                    "route": "/api/v1/goals/1ee97f51-6fdc-4c91-9089-9048178011a6"
                   }
                 ],
                 "dueDate": "2046-12-31",
@@ -5435,20 +5427,66 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                  "sourceId": "91189a8c-fb66-4385-ae3a-ad1304326463",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                  "route": "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                  "sourceId": "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                  "route": "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                 }
               ],
               "dueDate": null,
               "relativeDeviation": 0.680888,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
+              "reason": null
+            },
+            {
+              "findingId": "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
+              "source": "WEALTH_SNAPSHOT",
+              "ruleId": "LOW_LIQUIDITY_SHARE",
+              "status": "OK",
+              "tier": null,
+              "actionFamily": null,
+              "observed": {
+                "value": 0.250125,
+                "unit": "FRACTION",
+                "subject": null,
+                "date": null,
+                "numeratorVnd": 3002000000,
+                "denominatorVnd": 12002000000
+              },
+              "threshold": {
+                "comparison": "LESS_THAN",
+                "value": 0.2,
+                "unit": "FRACTION",
+                "property": "rikkaus.snapshot.insights.min-liquid-share"
+              },
+              "affectedRecords": [
+                {
+                  "sourceType": "ASSET",
+                  "sourceId": "1cfa2960-3f09-40fa-81ac-c071bfd31da4",
+                  "name": "Danh mục cổ phiếu niêm yết",
+                  "route": "/api/v1/assets/1cfa2960-3f09-40fa-81ac-c071bfd31da4"
+                },
+                {
+                  "sourceType": "ASSET",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
+                  "name": "Tài khoản USD",
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
+                },
+                {
+                  "sourceType": "ASSET",
+                  "sourceId": "92ac29df-2140-42b1-b26d-fc17333a6ad7",
+                  "name": "Tiền mặt dự phòng",
+                  "route": "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
+                }
+              ],
+              "dueDate": null,
+              "relativeDeviation": 0.250625,
+              "noteId": "USER_DECLARED_EXCHANGE_RATE",
               "reason": null
             },
             {
@@ -5475,99 +5513,99 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "6c27c60d-9801-4290-a144-85319edc14f1",
+                  "sourceId": "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                  "route": "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                  "sourceId": "36272ff1-7d9b-4807-a7d5-7712744dc192",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                  "route": "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "426df132-cc32-4966-a3a9-5d661d96bdac",
+                  "sourceId": "a9fbbc6b-f2fc-4cef-98a9-a398704f5bcb",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/426df132-cc32-4966-a3a9-5d661d96bdac"
+                  "route": "/api/v1/cash-flow-entries/a9fbbc6b-f2fc-4cef-98a9-a398704f5bcb"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "25f32cea-7188-4acd-9326-8fb2b097ffa4",
+                  "sourceId": "dd93c053-2860-493a-9513-dde6838b5020",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/25f32cea-7188-4acd-9326-8fb2b097ffa4"
+                  "route": "/api/v1/cash-flow-entries/dd93c053-2860-493a-9513-dde6838b5020"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "c1865754-44b6-4e26-9638-138d1543ab32",
+                  "sourceId": "4296f892-5a5a-40ca-8843-1def1f72a48c",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/c1865754-44b6-4e26-9638-138d1543ab32"
+                  "route": "/api/v1/cash-flow-entries/4296f892-5a5a-40ca-8843-1def1f72a48c"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "a981b028-d978-4f5b-b9d7-f50672559f4e",
+                  "sourceId": "27dd2dad-0368-4767-86fc-2b8cbb707493",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/a981b028-d978-4f5b-b9d7-f50672559f4e"
+                  "route": "/api/v1/cash-flow-entries/27dd2dad-0368-4767-86fc-2b8cbb707493"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "91a1e354-d202-485d-893f-0fc16ca250e1",
+                  "sourceId": "16fa76ec-d428-4d45-be39-e1cc116b8fb3",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/91a1e354-d202-485d-893f-0fc16ca250e1"
+                  "route": "/api/v1/cash-flow-entries/16fa76ec-d428-4d45-be39-e1cc116b8fb3"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "27d8f509-8d46-4ace-a428-152674535b2b",
+                  "sourceId": "e1d96af4-1581-4416-b1f6-ac6a305af90d",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/27d8f509-8d46-4ace-a428-152674535b2b"
+                  "route": "/api/v1/cash-flow-entries/e1d96af4-1581-4416-b1f6-ac6a305af90d"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66",
+                  "sourceId": "88925c32-aa59-42e5-b5ce-57e39840c14b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66"
+                  "route": "/api/v1/cash-flow-entries/88925c32-aa59-42e5-b5ce-57e39840c14b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "366708a7-f76d-47a1-8a17-d1423dd48597",
+                  "sourceId": "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                  "route": "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "3dd78bcb-8a86-4dab-b334-07e46b25b2ad",
+                  "sourceId": "1a77cfbd-8547-41ae-bc2c-d563b6221fe4",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/3dd78bcb-8a86-4dab-b334-07e46b25b2ad"
+                  "route": "/api/v1/cash-flow-entries/1a77cfbd-8547-41ae-bc2c-d563b6221fe4"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "66183fdd-fd7c-4226-a15c-48984178168b",
+                  "sourceId": "a39d9258-7152-45cc-b922-672831f1d62f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/66183fdd-fd7c-4226-a15c-48984178168b"
+                  "route": "/api/v1/cash-flow-entries/a39d9258-7152-45cc-b922-672831f1d62f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "d4923c14-5493-4223-9ad1-bce47b811374",
+                  "sourceId": "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                  "route": "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "8d095cfd-ed83-4a54-a656-e2d0c854540b",
+                  "sourceId": "d0f50708-785d-4221-87d0-f8c29fefcecd",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/8d095cfd-ed83-4a54-a656-e2d0c854540b"
+                  "route": "/api/v1/cash-flow-entries/d0f50708-785d-4221-87d0-f8c29fefcecd"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "69a8bded-7ad4-42cb-93f0-1c6ec267c87a",
+                  "sourceId": "842d2419-dce2-409c-b7b4-34a5bdf33dc3",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/69a8bded-7ad4-42cb-93f0-1c6ec267c87a"
+                  "route": "/api/v1/cash-flow-entries/842d2419-dce2-409c-b7b4-34a5bdf33dc3"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "3403ab97-f0f2-460f-835e-613040c1e767",
+                  "sourceId": "47581a94-0ad3-44fb-a572-0b81f6f6a6cc",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/3403ab97-f0f2-460f-835e-613040c1e767"
+                  "route": "/api/v1/cash-flow-entries/47581a94-0ad3-44fb-a572-0b81f6f6a6cc"
                 }
               ],
               "dueDate": null,
@@ -5599,21 +5637,21 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "670965f3-f35a-44af-91c9-b5995dd22e89",
+                  "sourceId": "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                   "name": null,
-                  "route": "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                  "route": "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
                   "name": null,
-                  "route": "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "6c27c60d-9801-4290-a144-85319edc14f1",
+                  "sourceId": "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                  "route": "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                 }
               ],
               "dueDate": null,
@@ -5645,57 +5683,57 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "670965f3-f35a-44af-91c9-b5995dd22e89",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
                   "name": null,
-                  "route": "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                  "sourceId": "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                   "name": null,
-                  "route": "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                  "route": "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "7c741a7f-0cae-4982-b94d-b7e92b76f39f",
+                  "sourceId": "2626a1ff-b0ec-48a6-b833-e606cc44e53d",
                   "name": null,
-                  "route": "/api/v1/assets/7c741a7f-0cae-4982-b94d-b7e92b76f39f"
+                  "route": "/api/v1/assets/2626a1ff-b0ec-48a6-b833-e606cc44e53d"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "27d8f509-8d46-4ace-a428-152674535b2b",
+                  "sourceId": "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/27d8f509-8d46-4ace-a428-152674535b2b"
+                  "route": "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "366708a7-f76d-47a1-8a17-d1423dd48597",
+                  "sourceId": "072f00d6-d55d-4b5f-8277-93f33027a9ea",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                  "route": "/api/v1/cash-flow-entries/072f00d6-d55d-4b5f-8277-93f33027a9ea"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "66183fdd-fd7c-4226-a15c-48984178168b",
+                  "sourceId": "a39d9258-7152-45cc-b922-672831f1d62f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/66183fdd-fd7c-4226-a15c-48984178168b"
+                  "route": "/api/v1/cash-flow-entries/a39d9258-7152-45cc-b922-672831f1d62f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "6c27c60d-9801-4290-a144-85319edc14f1",
+                  "sourceId": "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/6c27c60d-9801-4290-a144-85319edc14f1"
+                  "route": "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "8d095cfd-ed83-4a54-a656-e2d0c854540b",
+                  "sourceId": "d0f50708-785d-4221-87d0-f8c29fefcecd",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/8d095cfd-ed83-4a54-a656-e2d0c854540b"
+                  "route": "/api/v1/cash-flow-entries/d0f50708-785d-4221-87d0-f8c29fefcecd"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "d4923c14-5493-4223-9ad1-bce47b811374",
+                  "sourceId": "e1d96af4-1581-4416-b1f6-ac6a305af90d",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                  "route": "/api/v1/cash-flow-entries/e1d96af4-1581-4416-b1f6-ac6a305af90d"
                 }
               ],
               "dueDate": null,
@@ -5727,57 +5765,57 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "366708a7-f76d-47a1-8a17-d1423dd48597",
+                  "sourceId": "02a0b8f8-31d9-4335-8426-d4ddf0567b40",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/366708a7-f76d-47a1-8a17-d1423dd48597"
+                  "route": "/api/v1/cash-flow-entries/02a0b8f8-31d9-4335-8426-d4ddf0567b40"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "d4923c14-5493-4223-9ad1-bce47b811374",
+                  "sourceId": "c3467875-6004-4f4a-9fb4-d3f9abff1343",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/d4923c14-5493-4223-9ad1-bce47b811374"
+                  "route": "/api/v1/cash-flow-entries/c3467875-6004-4f4a-9fb4-d3f9abff1343"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                  "sourceId": "36272ff1-7d9b-4807-a7d5-7712744dc192",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                  "route": "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "25f32cea-7188-4acd-9326-8fb2b097ffa4",
+                  "sourceId": "dd93c053-2860-493a-9513-dde6838b5020",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/25f32cea-7188-4acd-9326-8fb2b097ffa4"
+                  "route": "/api/v1/cash-flow-entries/dd93c053-2860-493a-9513-dde6838b5020"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "c1865754-44b6-4e26-9638-138d1543ab32",
+                  "sourceId": "4296f892-5a5a-40ca-8843-1def1f72a48c",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/c1865754-44b6-4e26-9638-138d1543ab32"
+                  "route": "/api/v1/cash-flow-entries/4296f892-5a5a-40ca-8843-1def1f72a48c"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "91a1e354-d202-485d-893f-0fc16ca250e1",
+                  "sourceId": "16fa76ec-d428-4d45-be39-e1cc116b8fb3",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/91a1e354-d202-485d-893f-0fc16ca250e1"
+                  "route": "/api/v1/cash-flow-entries/16fa76ec-d428-4d45-be39-e1cc116b8fb3"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66",
+                  "sourceId": "88925c32-aa59-42e5-b5ce-57e39840c14b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/d31f9ae4-3ac6-4b3f-ae31-e3fa77654b66"
+                  "route": "/api/v1/cash-flow-entries/88925c32-aa59-42e5-b5ce-57e39840c14b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "3dd78bcb-8a86-4dab-b334-07e46b25b2ad",
+                  "sourceId": "1a77cfbd-8547-41ae-bc2c-d563b6221fe4",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/3dd78bcb-8a86-4dab-b334-07e46b25b2ad"
+                  "route": "/api/v1/cash-flow-entries/1a77cfbd-8547-41ae-bc2c-d563b6221fe4"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "3403ab97-f0f2-460f-835e-613040c1e767",
+                  "sourceId": "47581a94-0ad3-44fb-a572-0b81f6f6a6cc",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/3403ab97-f0f2-460f-835e-613040c1e767"
+                  "route": "/api/v1/cash-flow-entries/47581a94-0ad3-44fb-a572-0b81f6f6a6cc"
                 }
               ],
               "dueDate": null,
@@ -5809,27 +5847,27 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "670965f3-f35a-44af-91c9-b5995dd22e89",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
                   "name": null,
-                  "route": "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "ead32aa8-ca0a-4613-a954-12d1028536ef",
+                  "sourceId": "92ac29df-2140-42b1-b26d-fc17333a6ad7",
                   "name": null,
-                  "route": "/api/v1/assets/ead32aa8-ca0a-4613-a954-12d1028536ef"
+                  "route": "/api/v1/assets/92ac29df-2140-42b1-b26d-fc17333a6ad7"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                  "sourceId": "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                   "name": null,
-                  "route": "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                  "route": "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                  "sourceId": "91189a8c-fb66-4385-ae3a-ad1304326463",
                   "name": null,
-                  "route": "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                  "route": "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                 }
               ],
               "dueDate": "2026-11-30",
@@ -5838,7 +5876,7 @@ export const contractExamples = {
               "reason": null
             },
             {
-              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:2084813d-f020-4be0-81bb-5eec7a40c58c",
+              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:10bd275c-9faa-4d66-af8c-e8729ae46955",
               "source": "GOAL_PROJECTION",
               "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
               "status": "OK",
@@ -5861,9 +5899,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "GOAL",
-                  "sourceId": "2084813d-f020-4be0-81bb-5eec7a40c58c",
+                  "sourceId": "10bd275c-9faa-4d66-af8c-e8729ae46955",
                   "name": "Quỹ dự phòng 6 tháng",
-                  "route": "/api/v1/goals/2084813d-f020-4be0-81bb-5eec7a40c58c"
+                  "route": "/api/v1/goals/10bd275c-9faa-4d66-af8c-e8729ae46955"
                 }
               ],
               "dueDate": "2027-11-30",
@@ -5897,47 +5935,13 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                  "sourceId": "2a6b3270-fd14-4943-9d27-26c528febc16",
                   "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                  "route": "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                 }
               ],
               "dueDate": null,
               "relativeDeviation": 0.249792,
-              "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
-              "reason": null
-            },
-            {
-              "findingId": "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
-              "source": "WEALTH_SNAPSHOT",
-              "ruleId": "LOW_LIQUIDITY_SHARE",
-              "status": "ATTENTION",
-              "tier": 3,
-              "actionFamily": "RECONCILE_CASH_WITH_RESERVE",
-              "observed": {
-                "value": 0.624896,
-                "unit": "FRACTION",
-                "subject": null,
-                "date": null,
-                "numeratorVnd": 7500000000,
-                "denominatorVnd": 12002000000
-              },
-              "threshold": {
-                "comparison": "GREATER_THAN",
-                "value": 0.6,
-                "unit": "FRACTION",
-                "property": "rikkaus.snapshot.insights.max-low-liquidity-share"
-              },
-              "affectedRecords": [
-                {
-                  "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
-                  "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
-                }
-              ],
-              "dueDate": null,
-              "relativeDeviation": 0.041493,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -5949,7 +5953,7 @@ export const contractExamples = {
               "tier": 1,
               "actionFamily": "RECONCILE_CASH_WITH_OBLIGATIONS",
               "observed": {
-                "value": 2,
+                "value": 1,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-11-30",
@@ -5965,19 +5969,19 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                  "sourceId": "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                  "route": "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                  "sourceId": "91189a8c-fb66-4385-ae3a-ad1304326463",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                  "route": "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                 }
               ],
               "dueDate": "2026-11-30",
-              "relativeDeviation": 0.933333,
+              "relativeDeviation": 0.966667,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -5989,7 +5993,7 @@ export const contractExamples = {
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
               "observed": {
-                "value": 48,
+                "value": 49,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-10-11",
@@ -6005,13 +6009,13 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                  "sourceId": "2a6b3270-fd14-4943-9d27-26c528febc16",
                   "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                  "route": "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.6,
+              "relativeDeviation": 0.633333,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -6023,7 +6027,7 @@ export const contractExamples = {
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
               "observed": {
-                "value": 77,
+                "value": 78,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-09-12",
@@ -6045,13 +6049,13 @@ export const contractExamples = {
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "670965f3-f35a-44af-91c9-b5995dd22e89",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
                   "name": "Tài khoản USD",
-                  "route": "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 14.4,
+              "relativeDeviation": 14.6,
               "noteId": "USER_DECLARED_EXCHANGE_RATE",
               "reason": null
             },
@@ -6079,9 +6083,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                  "sourceId": "36272ff1-7d9b-4807-a7d5-7712744dc192",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                  "route": "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                 }
               ],
               "dueDate": null,
@@ -6090,7 +6094,7 @@ export const contractExamples = {
               "reason": null
             },
             {
-              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94",
               "source": "GOAL_PROJECTION",
               "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
               "status": "ATTENTION",
@@ -6113,9 +6117,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "GOAL",
-                  "sourceId": "78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+                  "sourceId": "53050c36-f244-4b15-952d-2db00496fd94",
                   "name": "Mua nhà phố Thủ Đức",
-                  "route": "/api/v1/goals/78660fea-fd3f-4d2f-9758-f3840c40b3a4"
+                  "route": "/api/v1/goals/53050c36-f244-4b15-952d-2db00496fd94"
                 }
               ],
               "dueDate": "2029-11-30",
@@ -6124,7 +6128,7 @@ export const contractExamples = {
               "reason": null
             },
             {
-              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541",
+              "findingId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
               "source": "GOAL_PROJECTION",
               "ruleId": "GOAL_CONTRIBUTION_COVERAGE",
               "status": "ATTENTION",
@@ -6147,9 +6151,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "GOAL",
-                  "sourceId": "9252f931-370d-4381-b9d1-1f940e27c541",
+                  "sourceId": "d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
                   "name": "Học phí đại học cho con",
-                  "route": "/api/v1/goals/9252f931-370d-4381-b9d1-1f940e27c541"
+                  "route": "/api/v1/goals/d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4"
                 }
               ],
               "dueDate": "2034-08-31",
@@ -6173,19 +6177,19 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06",
+                  "sourceId": "ae3565c9-c077-44e2-99b9-c9b75c6aa873",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/75eeeb0b-c5b9-47b3-84dc-dd8e710d8b06"
+                  "route": "/api/v1/liabilities/ae3565c9-c077-44e2-99b9-c9b75c6aa873"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e",
+                  "sourceId": "91189a8c-fb66-4385-ae3a-ad1304326463",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/9ccc5d21-77ce-4351-bd1b-ce7ba7351d1e"
+                  "route": "/api/v1/liabilities/91189a8c-fb66-4385-ae3a-ad1304326463"
                 }
               ],
               "dueDate": "2026-11-30",
-              "relativeDeviation": 0.933333,
+              "relativeDeviation": 0.966667,
               "noteIds": [
                 "MANUAL_ENTRY_NOT_RECONCILED"
               ]
@@ -6204,9 +6208,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                  "sourceId": "2a6b3270-fd14-4943-9d27-26c528febc16",
                   "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                  "route": "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                 }
               ],
               "dueDate": null,
@@ -6229,9 +6233,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "f0192124-fa35-4e08-b2e0-87af13e238d2",
+                  "sourceId": "36272ff1-7d9b-4807-a7d5-7712744dc192",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/f0192124-fa35-4e08-b2e0-87af13e238d2"
+                  "route": "/api/v1/cash-flow-entries/36272ff1-7d9b-4807-a7d5-7712744dc192"
                 }
               ],
               "dueDate": null,
@@ -6241,47 +6245,22 @@ export const contractExamples = {
               ]
             },
             {
-              "suggestionId": "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
+              "suggestionId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94",
               "rank": 4,
-              "priority": false,
-              "tier": 3,
-              "actionFamily": "RECONCILE_CASH_WITH_RESERVE",
-              "actionId": "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-              "action": "You may compare your cash reserve with the assets that are slower to turn into cash, such as Căn hộ Thảo Điền, then review the result.",
-              "findingIds": [
-                "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE"
-              ],
-              "affectedRecords": [
-                {
-                  "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
-                  "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
-                }
-              ],
-              "dueDate": null,
-              "relativeDeviation": 0.041493,
-              "noteIds": [
-                "MANUAL_ENTRY_NOT_RECONCILED"
-              ]
-            },
-            {
-              "suggestionId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4",
-              "rank": 5,
               "priority": false,
               "tier": 4,
               "actionFamily": "REVIEW_GOAL_PLAN",
               "actionId": "CONSIDER_GOAL_PLAN_OPTIONS",
               "action": "You may consider raising the monthly contribution, moving the target date, or adjusting the target amount of Mua nhà phố Thủ Đức, then review the result.",
               "findingIds": [
-                "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:78660fea-fd3f-4d2f-9758-f3840c40b3a4"
+                "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:53050c36-f244-4b15-952d-2db00496fd94"
               ],
               "affectedRecords": [
                 {
                   "sourceType": "GOAL",
-                  "sourceId": "78660fea-fd3f-4d2f-9758-f3840c40b3a4",
+                  "sourceId": "53050c36-f244-4b15-952d-2db00496fd94",
                   "name": "Mua nhà phố Thủ Đức",
-                  "route": "/api/v1/goals/78660fea-fd3f-4d2f-9758-f3840c40b3a4"
+                  "route": "/api/v1/goals/53050c36-f244-4b15-952d-2db00496fd94"
                 }
               ],
               "dueDate": "2029-11-30",
@@ -6291,22 +6270,22 @@ export const contractExamples = {
               ]
             },
             {
-              "suggestionId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541",
-              "rank": 6,
+              "suggestionId": "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
+              "rank": 5,
               "priority": false,
               "tier": 4,
               "actionFamily": "REVIEW_GOAL_PLAN",
               "actionId": "CONSIDER_GOAL_PLAN_OPTIONS",
               "action": "You may consider raising the monthly contribution, moving the target date, or adjusting the target amount of Học phí đại học cho con, then review the result.",
               "findingIds": [
-                "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:9252f931-370d-4381-b9d1-1f940e27c541"
+                "GOAL_PROJECTION:GOAL_CONTRIBUTION_COVERAGE:d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4"
               ],
               "affectedRecords": [
                 {
                   "sourceType": "GOAL",
-                  "sourceId": "9252f931-370d-4381-b9d1-1f940e27c541",
+                  "sourceId": "d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4",
                   "name": "Học phí đại học cho con",
-                  "route": "/api/v1/goals/9252f931-370d-4381-b9d1-1f940e27c541"
+                  "route": "/api/v1/goals/d4dff2d0-b308-4ca8-be1c-2fb66e8fd8f4"
                 }
               ],
               "dueDate": "2034-08-31",
@@ -6317,7 +6296,7 @@ export const contractExamples = {
             },
             {
               "suggestionId": "WEALTH_SNAPSHOT:STALE_EXCHANGE_RATE",
-              "rank": 7,
+              "rank": 6,
               "priority": false,
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
@@ -6335,20 +6314,20 @@ export const contractExamples = {
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "670965f3-f35a-44af-91c9-b5995dd22e89",
+                  "sourceId": "a1185672-3c42-4727-a637-7d880736b8bb",
                   "name": "Tài khoản USD",
-                  "route": "/api/v1/assets/670965f3-f35a-44af-91c9-b5995dd22e89"
+                  "route": "/api/v1/assets/a1185672-3c42-4727-a637-7d880736b8bb"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 14.4,
+              "relativeDeviation": 14.6,
               "noteIds": [
                 "USER_DECLARED_EXCHANGE_RATE"
               ]
             },
             {
               "suggestionId": "WEALTH_SNAPSHOT:STALE_VALUATION",
-              "rank": 8,
+              "rank": 7,
               "priority": false,
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
@@ -6360,13 +6339,13 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "bdd85448-d313-4b1e-91b3-a4a8cf0ef42b",
+                  "sourceId": "2a6b3270-fd14-4943-9d27-26c528febc16",
                   "name": "Căn hộ Thảo Điền",
-                  "route": "/api/v1/assets/bdd85448-d313-4b1e-91b3-a4a8cf0ef42b"
+                  "route": "/api/v1/assets/2a6b3270-fd14-4943-9d27-26c528febc16"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.6,
+              "relativeDeviation": 0.633333,
               "noteIds": [
                 "MANUAL_ENTRY_NOT_RECONCILED"
               ]
@@ -6374,7 +6353,7 @@ export const contractExamples = {
           ]
         },
         "a stressed month: three tier-1 findings merge into one suggestion": {
-          "asOfDate": "2026-11-28",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "month": "2026-11",
           "disclaimer": "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -6425,15 +6404,15 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                  "sourceId": "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                  "route": "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "c7a494d3-634f-4a08-a0da-177f3864da36",
+                  "sourceId": "76b42fdb-3f83-4277-a612-40639fbc7636",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                  "route": "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                 }
               ],
               "dueDate": null,
@@ -6467,9 +6446,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                  "sourceId": "ed8778e5-41ce-4086-946a-74a060d8fdea",
                   "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                  "route": "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                 }
               ],
               "dueDate": null,
@@ -6485,29 +6464,35 @@ export const contractExamples = {
               "tier": 3,
               "actionFamily": "RECONCILE_CASH_WITH_RESERVE",
               "observed": {
-                "value": 0.990327,
+                "value": 0.009673,
                 "unit": "FRACTION",
                 "subject": null,
                 "date": null,
-                "numeratorVnd": 4300000000,
+                "numeratorVnd": 42000000,
                 "denominatorVnd": 4342000000
               },
               "threshold": {
-                "comparison": "GREATER_THAN",
-                "value": 0.6,
+                "comparison": "LESS_THAN",
+                "value": 0.2,
                 "unit": "FRACTION",
-                "property": "rikkaus.snapshot.insights.max-low-liquidity-share"
+                "property": "rikkaus.snapshot.insights.min-liquid-share"
               },
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
-                  "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
+                  "name": "Tài khoản thanh toán",
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
+                },
+                {
+                  "sourceType": "ASSET",
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
+                  "name": "Tiền mặt",
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.650545,
+              "relativeDeviation": 0.951635,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -6519,7 +6504,7 @@ export const contractExamples = {
               "tier": 1,
               "actionFamily": "RECONCILE_CASH_WITH_OBLIGATIONS",
               "observed": {
-                "value": 2,
+                "value": 1,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-11-30",
@@ -6535,19 +6520,19 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "c7a494d3-634f-4a08-a0da-177f3864da36",
+                  "sourceId": "76b42fdb-3f83-4277-a612-40639fbc7636",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                  "route": "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                  "sourceId": "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                  "route": "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                 }
               ],
               "dueDate": "2026-11-30",
-              "relativeDeviation": 0.933333,
+              "relativeDeviation": 0.966667,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -6559,7 +6544,7 @@ export const contractExamples = {
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
               "observed": {
-                "value": 52,
+                "value": 53,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-10-07",
@@ -6575,13 +6560,13 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                  "sourceId": "ed8778e5-41ce-4086-946a-74a060d8fdea",
                   "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                  "route": "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.733333,
+              "relativeDeviation": 0.766667,
               "noteId": "MANUAL_ENTRY_NOT_RECONCILED",
               "reason": null
             },
@@ -6593,7 +6578,7 @@ export const contractExamples = {
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
               "observed": {
-                "value": 77,
+                "value": 78,
                 "unit": "DAYS",
                 "subject": null,
                 "date": "2026-09-12",
@@ -6615,7 +6600,7 @@ export const contractExamples = {
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 14.4,
+              "relativeDeviation": 14.6,
               "noteId": "USER_DECLARED_EXCHANGE_RATE",
               "reason": null
             },
@@ -6643,45 +6628,45 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                  "sourceId": "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                  "route": "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 }
               ],
               "dueDate": null,
@@ -6713,51 +6698,51 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
                   "name": null,
-                  "route": "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                   "name": null,
-                  "route": "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 }
               ],
               "dueDate": null,
@@ -6789,51 +6774,51 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                   "name": null,
-                  "route": "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
                   "name": null,
-                  "route": "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 }
               ],
               "dueDate": null,
@@ -6865,21 +6850,21 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 }
               ],
               "dueDate": null,
@@ -6911,27 +6896,27 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                   "name": null,
-                  "route": "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
                   "name": null,
-                  "route": "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "c7a494d3-634f-4a08-a0da-177f3864da36",
+                  "sourceId": "76b42fdb-3f83-4277-a612-40639fbc7636",
                   "name": null,
-                  "route": "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                  "route": "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                  "sourceId": "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                   "name": null,
-                  "route": "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                  "route": "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                 }
               ],
               "dueDate": "2026-11-30",
@@ -6963,9 +6948,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 }
               ],
               "dueDate": null,
@@ -6991,67 +6976,67 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "c7a494d3-634f-4a08-a0da-177f3864da36",
+                  "sourceId": "76b42fdb-3f83-4277-a612-40639fbc7636",
                   "name": "Thẻ tín dụng",
-                  "route": "/api/v1/liabilities/c7a494d3-634f-4a08-a0da-177f3864da36"
+                  "route": "/api/v1/liabilities/76b42fdb-3f83-4277-a612-40639fbc7636"
                 },
                 {
                   "sourceType": "LIABILITY",
-                  "sourceId": "f3cc0a78-520d-4675-8d28-2479de58c8ca",
+                  "sourceId": "c9b1b800-9ee8-4dfc-93dd-3011b9317ff9",
                   "name": "Khoản vay mua căn hộ",
-                  "route": "/api/v1/liabilities/f3cc0a78-520d-4675-8d28-2479de58c8ca"
+                  "route": "/api/v1/liabilities/c9b1b800-9ee8-4dfc-93dd-3011b9317ff9"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "0ee7f292-42fa-4285-8fb9-8429bc61f820",
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
                   "name": null,
-                  "route": "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "6038c40e-eb37-491f-b732-b565d0a83a4f",
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
                   "name": null,
-                  "route": "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 }
               ],
               "dueDate": "2026-11-30",
-              "relativeDeviation": 0.933333,
+              "relativeDeviation": 0.966667,
               "noteIds": [
                 "MANUAL_ENTRY_NOT_RECONCILED",
                 "FORECAST_FROM_ENTERED_SCHEDULES"
@@ -7071,21 +7056,21 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 }
               ],
               "dueDate": null,
@@ -7108,45 +7093,45 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                  "sourceId": "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                  "route": "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 }
               ],
               "dueDate": null,
@@ -7169,9 +7154,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                  "sourceId": "ed8778e5-41ce-4086-946a-74a060d8fdea",
                   "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                  "route": "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                 }
               ],
               "dueDate": null,
@@ -7181,68 +7166,69 @@ export const contractExamples = {
               ]
             },
             {
-              "suggestionId": "FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE",
+              "suggestionId": "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE+FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE",
               "rank": 5,
               "priority": false,
               "tier": 3,
               "actionFamily": "RECONCILE_CASH_WITH_RESERVE",
               "actionId": "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-              "action": "You may compare your cash reserve with the reference number of months of essential expenses, then review the result.",
+              "action": "You may compare the cash you can use at once, such as Tài khoản thanh toán, with your reserve and upcoming needs, then review the result.",
               "findingIds": [
+                "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
                 "FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE"
               ],
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "0ee7f292-42fa-4285-8fb9-8429bc61f820",
-                  "name": null,
-                  "route": "/api/v1/assets/0ee7f292-42fa-4285-8fb9-8429bc61f820"
+                  "sourceId": "d92dc95e-6b7e-4c81-bc26-fcfad769ac18",
+                  "name": "Tài khoản thanh toán",
+                  "route": "/api/v1/assets/d92dc95e-6b7e-4c81-bc26-fcfad769ac18"
                 },
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "6038c40e-eb37-491f-b732-b565d0a83a4f",
-                  "name": null,
-                  "route": "/api/v1/assets/6038c40e-eb37-491f-b732-b565d0a83a4f"
+                  "sourceId": "460aa344-166f-4a33-ad9b-d0733c254d1b",
+                  "name": "Tiền mặt",
+                  "route": "/api/v1/assets/460aa344-166f-4a33-ad9b-d0733c254d1b"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "02f6a9bc-c0f6-49c4-aea6-e419769ee445",
+                  "sourceId": "0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/02f6a9bc-c0f6-49c4-aea6-e419769ee445"
+                  "route": "/api/v1/cash-flow-entries/0e4248e7-b7b4-4c52-920a-c8c5b5e5dc1a"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "b347cba5-8f4d-434f-95da-4a4413ca3532",
+                  "sourceId": "14f7ae48-481d-4a6a-a8b0-3cf2eaf90986",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/b347cba5-8f4d-434f-95da-4a4413ca3532"
+                  "route": "/api/v1/cash-flow-entries/14f7ae48-481d-4a6a-a8b0-3cf2eaf90986"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bfba55bb-63f1-4d6c-a6a4-a1362e6e681e",
+                  "sourceId": "28e16bb4-5723-4bca-ac78-7750dffe37c8",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bfba55bb-63f1-4d6c-a6a4-a1362e6e681e"
+                  "route": "/api/v1/cash-flow-entries/28e16bb4-5723-4bca-ac78-7750dffe37c8"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "dc9d9be0-1a52-49c7-9e88-9b9521a17bd2",
+                  "sourceId": "2cb278e1-70ee-48ee-9b91-eceef9f2c5b0",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/dc9d9be0-1a52-49c7-9e88-9b9521a17bd2"
+                  "route": "/api/v1/cash-flow-entries/2cb278e1-70ee-48ee-9b91-eceef9f2c5b0"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e1178763-ffff-458a-ba94-4e077a8f0935",
+                  "sourceId": "f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e1178763-ffff-458a-ba94-4e077a8f0935"
+                  "route": "/api/v1/cash-flow-entries/f8ac3dc3-7d8d-49ca-a0b5-4c303a3a910f"
                 },
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "e3129117-6064-4873-8918-de46290be58c",
+                  "sourceId": "f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/e3129117-6064-4873-8918-de46290be58c"
+                  "route": "/api/v1/cash-flow-entries/f8b4e3eb-c30d-4cd3-af21-a16d5d7c940b"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.766667,
+              "relativeDeviation": 0.951635,
               "noteIds": [
                 "MANUAL_ENTRY_NOT_RECONCILED"
               ]
@@ -7261,9 +7247,9 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "CASH_FLOW_ENTRY",
-                  "sourceId": "bed5fa6d-3852-46d1-a85c-2bdf65ab698d",
+                  "sourceId": "89323daf-a885-4497-aa33-adfab8788f6b",
                   "name": null,
-                  "route": "/api/v1/cash-flow-entries/bed5fa6d-3852-46d1-a85c-2bdf65ab698d"
+                  "route": "/api/v1/cash-flow-entries/89323daf-a885-4497-aa33-adfab8788f6b"
                 }
               ],
               "dueDate": null,
@@ -7273,33 +7259,8 @@ export const contractExamples = {
               ]
             },
             {
-              "suggestionId": "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE",
-              "rank": 7,
-              "priority": false,
-              "tier": 3,
-              "actionFamily": "RECONCILE_CASH_WITH_RESERVE",
-              "actionId": "COMPARE_LIQUID_ASSETS_WITH_RESERVE",
-              "action": "You may compare your cash reserve with the assets that are slower to turn into cash, such as Căn hộ cho thuê Quận 2, then review the result.",
-              "findingIds": [
-                "WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE"
-              ],
-              "affectedRecords": [
-                {
-                  "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
-                  "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
-                }
-              ],
-              "dueDate": null,
-              "relativeDeviation": 0.650545,
-              "noteIds": [
-                "MANUAL_ENTRY_NOT_RECONCILED"
-              ]
-            },
-            {
               "suggestionId": "WEALTH_SNAPSHOT:STALE_EXCHANGE_RATE",
-              "rank": 8,
+              "rank": 7,
               "priority": false,
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
@@ -7317,14 +7278,14 @@ export const contractExamples = {
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 14.4,
+              "relativeDeviation": 14.6,
               "noteIds": [
                 "USER_DECLARED_EXCHANGE_RATE"
               ]
             },
             {
               "suggestionId": "WEALTH_SNAPSHOT:STALE_VALUATION",
-              "rank": 9,
+              "rank": 8,
               "priority": false,
               "tier": 5,
               "actionFamily": "REFRESH_RECORD",
@@ -7336,13 +7297,13 @@ export const contractExamples = {
               "affectedRecords": [
                 {
                   "sourceType": "ASSET",
-                  "sourceId": "c976832a-28a8-4c2d-958f-2ac3c2f30c22",
+                  "sourceId": "ed8778e5-41ce-4086-946a-74a060d8fdea",
                   "name": "Căn hộ cho thuê Quận 2",
-                  "route": "/api/v1/assets/c976832a-28a8-4c2d-958f-2ac3c2f30c22"
+                  "route": "/api/v1/assets/ed8778e5-41ce-4086-946a-74a060d8fdea"
                 }
               ],
               "dueDate": null,
-              "relativeDeviation": 0.733333,
+              "relativeDeviation": 0.766667,
               "noteIds": [
                 "MANUAL_ENTRY_NOT_RECONCILED"
               ]
@@ -7350,7 +7311,7 @@ export const contractExamples = {
           ]
         },
         "a user with no record yet": {
-          "asOfDate": "2026-11-28",
+          "asOfDate": "2026-11-29",
           "timeZone": "Asia/Ho_Chi_Minh",
           "month": "2026-11",
           "disclaimer": "This report is informational, based on the data you entered and the system's reference thresholds; it is not financial advice and does not guarantee any outcome.",
@@ -7424,10 +7385,10 @@ export const contractExamples = {
                 "actionFamily": null,
                 "observed": null,
                 "threshold": {
-                  "comparison": "GREATER_THAN",
-                  "value": 0.6,
+                  "comparison": "LESS_THAN",
+                  "value": 0.2,
                   "unit": "FRACTION",
-                  "property": "rikkaus.snapshot.insights.max-low-liquidity-share"
+                  "property": "rikkaus.snapshot.insights.min-liquid-share"
                 },
                 "affectedRecords": [],
                 "dueDate": null,

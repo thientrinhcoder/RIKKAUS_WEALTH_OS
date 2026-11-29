@@ -42,11 +42,11 @@ public record LiabilityResponse(
                                         + "before rates were per liability whose owner had declared no rate; the "
                                         + "next edit must supply one.",
                         example = "25100.000000")
-                BigDecimal usdToVndRate,
+                @Nullable BigDecimal usdToVndRate,
         @Schema(
                         description = "The date the user states that rate took effect. Null exactly when usdToVndRate is.",
                         example = "2026-09-12")
-                LocalDate rateEffectiveDate,
+                @Nullable LocalDate rateEffectiveDate,
         @Schema(description = "Nominal annual rate in percent. Null when not recorded.", example = "8.5000")
                 @Nullable BigDecimal interestRate,
         @Schema(description = "When the liability began. Null when not recorded.", example = "2024-03-15")
