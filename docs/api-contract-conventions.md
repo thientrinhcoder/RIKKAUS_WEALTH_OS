@@ -35,8 +35,9 @@ on the affected sibling task before merge.
 **Nullability is published.** A response member the server can send as JSON `null` is annotated
 `@jakarta.annotation.Nullable` on its record component, and the contract says so: a scalar becomes
 `type: [<type>, "null"]` and an object member `anyOf: [{$ref}, {type: "null"}]` (OpenAPI 3.1 has no
-`nullable` keyword; `NullableReferenceCustomizer` writes the `anyOf` form, which swagger-core drops for a
-reference). A member without the annotation is never `null` when present. The generated client type of a
+`nullable` keyword; `NullableMemberCustomizer` writes the `anyOf` form, which swagger-core drops for a
+reference, and adds `null` to the `enum` of a nullable enumerated member so a JSON Schema validator
+accepts it). A member without the annotation is never `null` when present. The generated client type of a
 nullable member is therefore `T | null`, and each hand-written Zod schema should say `.nullable()` on
 exactly those members. Request records are not annotated: an optional request member is simply omitted.
 
@@ -491,7 +492,7 @@ keeps in step with the first.
 
 `currentValue` must be **greater than zero** (`must be greater than zero`; design copy
 `Nhập giá trị lớn hơn 0.`). The Product Owner chose this on 29/11/2026: an emptied or fully disposed
-holding is deleted rather than kept at `0`. Zero and negative are both refused; negative also because because a negative asset is a liability and that is issue #16's own table rather
+holding is deleted rather than kept at `0`. Zero and negative are both refused; negative also because a negative asset is a liability and that is issue #16's own table rather
 than a sign convention on this one. `quantity` must be strictly positive when present.
 
 ### The instrument fields, and which categories accept them

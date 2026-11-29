@@ -11146,7 +11146,7 @@
           "recurringPaymentFrequency" : {
             "type" : "string",
             "description" : "How often it falls due. Null when there is no recurring payment.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY", null ],
             "example" : "MONTHLY"
           },
           "nextPaymentDate" : {
@@ -11414,7 +11414,7 @@
           "recurrence" : {
             "type" : "string",
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "MONTHLY"
           },
           "effectiveDate" : {
@@ -11781,7 +11781,7 @@
           "category" : {
             "type" : "string",
             "description" : "BUG, IDEA, QUESTION or OTHER; null when the user did not choose one.",
-            "enum" : [ "BUG", "IDEA", "QUESTION", "OTHER" ],
+            "enum" : [ "BUG", "IDEA", "QUESTION", "OTHER", null ],
             "example" : "BUG"
           },
           "message" : {
@@ -12723,7 +12723,7 @@
           "unavailableReason" : {
             "type" : "string",
             "description" : "Why nothing could be observed; null unless status is UNAVAILABLE.",
-            "enum" : [ "NO_ASSETS", "NO_LIABILITIES", "NO_DUE_DATES", "MISSING_EXCHANGE_RATE", "ZERO_TOTAL_ASSETS" ]
+            "enum" : [ "NO_ASSETS", "NO_LIABILITIES", "NO_DUE_DATES", "MISSING_EXCHANGE_RATE", "ZERO_TOTAL_ASSETS", null ]
           }
         }
       },
@@ -12791,7 +12791,7 @@
           "currency" : {
             "type" : "string",
             "description" : "null for EXCHANGE_RATE.",
-            "enum" : [ "VND", "USD" ],
+            "enum" : [ "VND", "USD", null ],
             "example" : "VND"
           },
           "amountVnd" : {
@@ -13149,7 +13149,7 @@
           "status" : {
             "type" : "string",
             "description" : "Coverage against the system reference thresholds in the assumptions. Null whenever the coverage is unavailable, including every DUE_THIS_MONTH and EXPIRED goal.",
-            "enum" : [ "ON_TRACK", "AT_RISK", "BEHIND" ],
+            "enum" : [ "ON_TRACK", "AT_RISK", "BEHIND", null ],
             "example" : "ON_TRACK"
           },
           "projectedAtTargetDate" : {
@@ -13451,23 +13451,23 @@
           "band" : {
             "type" : "string",
             "description" : "OK, WATCH or ATTENTION against thresholds (the minimum balance against calculation.referenceVnd and zero); HIGH, MEDIUM or LOW for PASSIVE_INCOME_SHARE, informational only. null when not determined.",
-            "enum" : [ "OK", "WATCH", "ATTENTION", "HIGH", "MEDIUM", "LOW" ],
+            "enum" : [ "OK", "WATCH", "ATTENTION", "HIGH", "MEDIUM", "LOW", null ],
             "example" : "OK"
           },
           "bandNotDeterminedReason" : {
             "type" : "string",
             "description" : "Why band is null; null when band is set.",
-            "enum" : [ "INDICATOR_UNAVAILABLE", "PARTIAL_INPUTS", "NO_RECURRING_ESSENTIAL_EXPENSES" ]
+            "enum" : [ "INDICATOR_UNAVAILABLE", "PARTIAL_INPUTS", "NO_RECURRING_ESSENTIAL_EXPENSES", null ]
           },
           "unavailableReason" : {
             "type" : "string",
             "description" : "Why nothing could be computed; set exactly when UNAVAILABLE.",
-            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE" ]
+            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE", null ]
           },
           "partialReason" : {
             "type" : "string",
             "description" : "What the value leaves out; set exactly when PARTIAL.",
-            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE" ]
+            "enum" : [ "NO_LIQUID_ASSETS", "NO_RECURRING_ESSENTIAL_EXPENSES", "NO_INCOME", "NO_EXPENSES", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "NO_CASH_FLOW_IN_MONTH", "MISSING_EXCHANGE_RATE", "FORECAST_INCOMPLETE", null ]
           },
           "calculation" : {
             "$ref" : "#/components/schemas/FinancialHealthCalculation"
@@ -13548,7 +13548,7 @@
           "dependsOn" : {
             "type" : "string",
             "description" : "The indicator whose value the rule judges; null when it reads the records itself.",
-            "enum" : [ "EMERGENCY_RESERVE_MONTHS", "DEBT_PAYMENT_BURDEN", "FORECAST_MINIMUM_CASH_BALANCE", "PASSIVE_INCOME_SHARE", "ESSENTIAL_EXPENSE_SHARE" ]
+            "enum" : [ "EMERGENCY_RESERVE_MONTHS", "DEBT_PAYMENT_BURDEN", "FORECAST_MINIMUM_CASH_BALANCE", "PASSIVE_INCOME_SHARE", "ESSENTIAL_EXPENSE_SHARE", null ]
           },
           "observed" : {
             "$ref" : "#/components/schemas/FinancialHealthObserved",
@@ -13567,7 +13567,7 @@
           "notEvaluatedReason" : {
             "type" : "string",
             "description" : "Why the rule was not judged; set exactly when NOT_EVALUATED.",
-            "enum" : [ "INDICATOR_PARTIAL", "INDICATOR_UNAVAILABLE", "NO_CASH_FLOW_IN_MONTH", "NO_INCOME", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "MISSING_EXCHANGE_RATE" ]
+            "enum" : [ "INDICATOR_PARTIAL", "INDICATOR_UNAVAILABLE", "NO_CASH_FLOW_IN_MONTH", "NO_INCOME", "NO_CASH_ACCOUNTS", "NO_LIABILITIES", "MISSING_EXCHANGE_RATE", null ]
           }
         }
       },
@@ -13881,7 +13881,7 @@
           "recurrence" : {
             "type" : "string",
             "description" : "Null for a one-time entry.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "YEARLY"
           },
           "linkedAssetId" : {
@@ -14069,7 +14069,7 @@
           "recurrence" : {
             "type" : "string",
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
-            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "MONTHLY"
           }
         }
@@ -14545,7 +14545,7 @@
           "actionFamily" : {
             "type" : "string",
             "description" : "Set exactly when ATTENTION.",
-            "enum" : [ "RECONCILE_CASH_WITH_OBLIGATIONS", "REVIEW_PERIOD_SPENDING", "REVIEW_DEBT_PAYMENTS", "RECONCILE_CASH_WITH_RESERVE", "REVIEW_INCOME_SOURCES", "REVIEW_ASSET_CONCENTRATION", "REVIEW_DEBT_LEVEL", "REVIEW_GOAL_PLAN", "REFRESH_RECORD" ],
+            "enum" : [ "RECONCILE_CASH_WITH_OBLIGATIONS", "REVIEW_PERIOD_SPENDING", "REVIEW_DEBT_PAYMENTS", "RECONCILE_CASH_WITH_RESERVE", "REVIEW_INCOME_SOURCES", "REVIEW_ASSET_CONCENTRATION", "REVIEW_DEBT_LEVEL", "REVIEW_GOAL_PLAN", "REFRESH_RECORD", null ],
             "example" : "REVIEW_ASSET_CONCENTRATION"
           },
           "observed" : {

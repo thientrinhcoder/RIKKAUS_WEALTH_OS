@@ -6,9 +6,22 @@ backed by a dedicated database `rikkaus_be_hygiene` in the local compose contain
 sign-in; the advisor accounts were seeded by the advisor's own manual-verification setup script, with its
 one SQL statement pointed at `rikkaus_be_hygiene`. The shared `rikkaus` database was not touched.
 
-**Result: every scenario passed.** `./mvnw verify` (JDK 25): 81 unit tests and 50 integration tests green,
-`OpenApiContractIT` included. `apps/mobile`: `npm run api:generate` then `npm run typecheck` pass with no
-source change.
+**Result: every scenario passed, twice.** The first run validated the implementation. A code review of
+PR #184 then led to four fixes, listed under "Review fixes" below. After those fixes the database was dumped,
+dropped and recreated empty, and every scenario was run again on the final build: 23 of 23 checks pass.
+The evidence below is from that second run. `./mvnw verify` (JDK 25) passes: 81 unit tests and 50
+integration tests, `OpenApiContractIT` included. `apps/mobile` `npm run api:generate`, `api:check` and
+`npm run typecheck` pass.
+
+## Review fixes
+
+| Review finding | Fix | Proven by |
+|---|---|---|
+| A nullable enum was published as `type: [string, "null"]` with an `enum` that lacked `null`, so a JSON Schema validator would refuse a real `null` | `NullableMemberCustomizer`, renamed from `NullableReferenceCustomizer`, also adds `null` to the `enum` of a nullable enumerated member (15 members) | Q1 and the spec excerpt |
+| The FE `SessionUserSchema.displayName` was `z.string()`, but the API sends `null` for an account with no name | `z.string().nullable()`. The UI already falls back to the email for initials | D1, parsed with both schemas |
+| With no record to name, the advisor's shared liquidity/reserve action spoke only of months of expenses | Neutral wording: "compare your cash and bank balances with your reserve needs and upcoming obligations" | code |
+| Doc typo ("because because") | fixed | doc |
+| The database still allows a zero amount | not changed. It needs a decision on legacy zero rows; see the limitations | n/a |
 
 ## Decisions confirmed before coding
 
@@ -20,7 +33,7 @@ source change.
   turns a declaration-level `@jakarta.annotation.Nullable` on a scalar into `type: [T, "null"]` (a
   JSpecify type-use `@Nullable` is ignored, tested). On a `$ref` member it drops the annotation (and the
   old `@Schema(nullable = true)` produced the unsatisfiable `type: "null"` beside `$ref`), so
-  `NullableReferenceCustomizer`, a springdoc `PropertyCustomizer`, writes `anyOf: [$ref, {type: null}]`.
+  `NullableMemberCustomizer`, a springdoc `PropertyCustomizer`, writes `anyOf: [$ref, {type: null}]`.
   The three previous `@Schema(nullable = true)` uses were converted, leaving one mechanism.
 - **Which members.** Every response member whose description says it can be null, plus 19 an independent
   read-only audit found null in code but undocumented (exchange-rate `effectiveDate`/`updatedAt`, profile
@@ -52,12 +65,14 @@ source change.
 | ADV | Advisor baseline / stress / empty | baseline liquid 25,0 % `OK`; stress 0,97 % `ATTENTION`, merged with `RESERVE_BELOW_REFERENCE` into one suggestion on the same cash accounts, as design #90 describes; empty `NOT_EVALUATED` | as expected | PASS |
 | N1 | `GET /settings/exchange-rate` before any rate | `usdToVndRate`, `effectiveDate`, `updatedAt` all `null`, and published nullable | as expected | PASS |
 | N2 | Snapshot with a USD asset and no rate | `exchangeRate`, `netWorth`, `debtToAssetRatio`, `totalAssets.amountVnd`, `valueVnd` all `null`, and published nullable | as expected | PASS |
+| Q1 | A liability with no recurring payment, live | `recurringPaymentFrequency: null`, and the spec's `enum` contains `null` | as expected | PASS |
+| D1 | Dev sign-in without a name, live | `user.displayName: null`; the FE schema now accepts it and the old one rejects it | as expected | PASS |
 | SPEC | `openapi.json` | nullable scalars as `[T, "null"]`, objects as `anyOf`, no `$ref` beside a `type`; request amounts `exclusiveMinimum: 0` | as expected | PASS |
 
 The insights and advisor examples in the contract (`SnapshotInsightsExamples`, `AdvisorReportExamples`)
 were replaced by the L2, H1, X1 and ADV bodies of this run, so the published examples are real output.
 
-## Evidence
+## Evidence (final run)
 
 #### A1-asset-zero
 ```http
@@ -66,7 +81,7 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"fd933d35-230f-4759-8582-75ef304fe5d0"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"46ae0a6c-b46f-41c5-8e19-2575e60a99cb"}
 ```
 #### A2-asset-zero-decimal
 ```http
@@ -75,7 +90,7 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"aa60a9b8-c51c-46b6-b54a-d663179dea2f"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"4318d202-cd17-4cd1-8467-1aa411d389a8"}
 ```
 #### A3-asset-negative
 ```http
@@ -84,25 +99,25 @@ POST /api/v1/assets
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"currentValue","message":"must be greater than zero"}],"correlationId":"5cfda7c6-19e5-4421-ba99-22237404e20d"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"currentValue"}],"correlationId":"31cb0c90-c3df-4ad1-8f49-2580f0f5743d"}
 ```
 #### V1-valuation-zero
 ```http
-POST /api/v1/assets/eab0cc9e-31b4-4b96-85dc-1bca55570fab/valuations
+POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
 {"value":0,"currency":"VND","effectiveDate":"2026-11-29"}
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"value","message":"must be greater than zero"}],"correlationId":"bfc250a9-5375-4f7e-920e-c186fc9b6648"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"value"}],"correlationId":"051f4270-2b57-455b-80e6-8be59dbde9bb"}
 ```
 #### V2-valuation-negative
 ```http
-POST /api/v1/assets/eab0cc9e-31b4-4b96-85dc-1bca55570fab/valuations
+POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
 {"value":-500000,"currency":"VND","effectiveDate":"2026-11-29"}
 HTTP 400
 ```
 ```json
-{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"field":"value","message":"must be greater than zero"}],"correlationId":"b9616a0c-fe87-4a04-a020-a9e27d59a546"}
+{"type":"urn:rikkaus:problem:validation-failed","status":400,"errors":[{"message":"must be greater than zero","field":"value"}],"correlationId":"6a9db361-8586-4891-a8d3-ac2e14be6b2f"}
 ```
 #### A4-asset-smallest-positive
 ```http
@@ -111,7 +126,7 @@ POST /api/v1/assets
 HTTP 201
 ```
 ```json
-{"id":"428a86b3-09c3-44ac-a013-7707dbb5193d","name":"Ví tiền mặt","currentValue":0.01,"currency":"VND","valuationDate":"2026-11-29","liquidity":"HIGH"}
+{"id":"9b66f7e5-fbd5-4252-9cf6-ebb02befc6cb","name":"Ví tiền mặt","currentValue":0.01,"currency":"VND","valuationDate":"2026-11-29","liquidity":"HIGH"}
 ```
 #### A5-asset-positive
 ```http
@@ -120,16 +135,16 @@ POST /api/v1/assets
 HTTP 201
 ```
 ```json
-{"id":"eab0cc9e-31b4-4b96-85dc-1bca55570fab","name":"Tài khoản thanh toán Vietcombank","currentValue":650000000,"currency":"VND","valuationDate":"2026-11-27","liquidity":"HIGH"}
+{"id":"d706c662-602c-4a7c-9d79-27c937828710","name":"Tài khoản thanh toán Vietcombank","currentValue":650000000,"currency":"VND","valuationDate":"2026-11-27","liquidity":"HIGH"}
 ```
 #### V3-valuation-positive
 ```http
-POST /api/v1/assets/eab0cc9e-31b4-4b96-85dc-1bca55570fab/valuations
+POST /api/v1/assets/d706c662-602c-4a7c-9d79-27c937828710/valuations
 {"value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê."}
 HTTP 201
 ```
 ```json
-{"id":"dbf8b245-deaf-42c8-8bcb-cd098dbe85b8","value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê.","current":true}
+{"id":"c8380be1-c459-4b88-ad80-dc54e16a4307","value":652500000,"currency":"VND","effectiveDate":"2026-11-29","note":"Cập nhật số dư sau khi đối chiếu sao kê.","current":true}
 ```
 #### L2-insights
 ```json
@@ -263,6 +278,31 @@ HTTP 201
   }
 }
 ```
+#### H1-insights-missing-rate
+```json
+{
+  "asOfDate": "2026-11-29",
+  "minLiquidShare": 0.200000,
+  "insight": {
+    "ruleId": "LOW_LIQUIDITY_SHARE",
+    "status": "UNAVAILABLE",
+    "observed": null,
+    "threshold": {
+      "comparison": "LESS_THAN",
+      "value": 0.200000,
+      "unit": "FRACTION"
+    },
+    "evidence": [
+      {
+        "name": "Tiền gửi USD",
+        "liquidity": "HIGH",
+        "amountVnd": null
+      }
+    ],
+    "unavailableReason": "MISSING_EXCHANGE_RATE"
+  }
+}
+```
 #### L1-snapshot (kpis)
 ```json
 {"liquidAssets":1850000000.00,"totalAssets":12002000000.00}
@@ -294,6 +334,10 @@ HTTP 201
 }
 {"actionId":"COMPARE_LIQUID_ASSETS_WITH_RESERVE","action":"You may compare the cash you can use at once, such as Tiền gửi kỳ hạn 12 tháng, with your reserve and upcoming needs, then review the result."}
 ```
+#### ADV-stress (merged suggestion)
+```json
+{"rank":5,"tier":3,"findingIds":["WEALTH_SNAPSHOT:LOW_LIQUIDITY_SHARE","FINANCIAL_HEALTH:RESERVE_BELOW_REFERENCE"],"actionId":"COMPARE_LIQUID_ASSETS_WITH_RESERVE","affected":["Tài khoản thanh toán","Tiền mặt",null,null,null,null,null,null]}
+```
 #### N1-rate-before-declared
 ```json
 {"baseCurrency":"VND","usdToVndRate":null,"effectiveDate":null,"updatedAt":null}
@@ -302,6 +346,15 @@ HTTP 201
 ```json
 {"exchangeRate":null,"netWorth":null,"debtToAssetRatio":null,"totalAssets":{"amountVnd":null,"knownAmountVnd":0.00,"recordCount":1,"excludedRecordCount":1},"assetValueVnd":null}
 ```
+#### Q1-liability-no-recurring (nullable enum, live)
+```json
+[{"name":"Khoản vay mua căn hộ","recurringPaymentFrequency":"MONTHLY","recurringPaymentAmount":18750000.00},{"name":"Dư nợ thẻ tín dụng","recurringPaymentFrequency":null,"recurringPaymentAmount":null}]
+```
+#### D1-dev-sign-in-no-name (nullable displayName, live)
+```json
+{"user":{"displayName":null}}
+```
+Parsed with the FE schema: `z.string().nullable()` accepts it, the previous `z.string()` rejects it.
 #### Spec excerpt
 ```json
 {
@@ -344,10 +397,19 @@ HTTP 201
     "number",
     "null"
   ],
-  "AssetValuationResponse_rateEffectiveDate": [
-    "string",
-    "null"
-  ],
+  "LiabilityResponse_recurringPaymentFrequency": {
+    "type": [
+      "string",
+      "null"
+    ],
+    "enum": [
+      "MONTHLY",
+      "QUARTERLY",
+      "SEMIANNUAL",
+      "YEARLY",
+      null
+    ]
+  },
   "WealthSnapshotResponse_exchangeRate": {
     "anyOf": [
       {
@@ -361,13 +423,11 @@ HTTP 201
   },
   "CreateAssetRequest_currentValue": {
     "type": "number",
-    "exclusiveMinimum": 0,
-    "minimum": null
+    "exclusiveMinimum": 0
   },
   "RecordValuationRequest_value": {
     "type": "number",
-    "exclusiveMinimum": 0,
-    "minimum": null
+    "exclusiveMinimum": 0
   },
   "SnapshotInsightThresholds_minLiquidShare": {
     "type": "number",

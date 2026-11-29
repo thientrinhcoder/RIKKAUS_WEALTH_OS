@@ -519,7 +519,7 @@ public class AdvisorReportService {
                 ActionId.COMPARE_LIQUID_ASSETS_WITH_RESERVE,
                 "You may compare the cash you can use at once, such as %s, with your reserve and upcoming needs, then"
                         + " review the result.",
-                "You may compare your cash reserve with the reference number of months of essential expenses, then"
+                "You may compare your cash and bank balances with your reserve needs and upcoming obligations, then"
                         + " review the result."));
         actions.put(ActionFamily.REVIEW_INCOME_SOURCES, new Action(
                 ActionId.REVIEW_INCOME_SOURCE_MIX,
