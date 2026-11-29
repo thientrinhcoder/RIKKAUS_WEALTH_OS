@@ -1,7 +1,8 @@
 import { Slot, usePathname, useRouter } from 'expo-router';
 
 import { AppShell } from '@/components/shell';
-import { initialsFor, SessionGate, useSession, useSignOutDialog } from '@/features/identity';
+import { initialsFor, SessionGate, useSession } from '@/features/identity';
+import { useProfileQuery } from '@/features/profile/profile-api';
 
 /**
  * Mounts the shell around every primary destination, behind the session gate: without a live
@@ -16,25 +17,33 @@ export default function AppGroupLayout() {
   );
 }
 
-/** Mounted only for a live session, so the avatar always has a user to sign out. */
+/** Top app bar titles for the screens behind the avatar, which are not primary destinations. */
+const SETTINGS_TITLES: Record<string, string> = {
+  '/settings': 'Hồ sơ & cài đặt',
+  '/settings/profile': 'Hồ sơ cá nhân',
+  '/settings/exchange-rate': 'Tỷ giá USD/VND',
+};
+
+/** Mounted only for a live session, so the avatar always belongs to a signed-in user. */
 function SignedInShell() {
   const pathname = usePathname();
   const router = useRouter();
   const session = useSession();
-  const signOut = useSignOutDialog();
+  /** The profile is the source of the chosen name, so a rename shows in the avatar at once. */
+  const profile = useProfileQuery();
 
   return (
-    <>
-      <AppShell
-        activeRoute={pathname}
-        initials={initialsFor(session.user?.displayName ?? session.user?.email)}
-        onCreate={(recordType) => router.push(recordType.route as never)}
-        onNavigate={(destination) => router.push(destination.route as never)}
-        onPressAvatar={signOut.open}
-      >
-        <Slot />
-      </AppShell>
-      {signOut.dialog}
-    </>
+    <AppShell
+      activeRoute={pathname}
+      initials={initialsFor(
+        profile.data?.displayName ?? session.user?.displayName ?? session.user?.email,
+      )}
+      onCreate={(recordType) => router.push(recordType.route as never)}
+      onNavigate={(destination) => router.push(destination.route as never)}
+      onPressAvatar={() => router.push('/settings' as never)}
+      routeTitle={SETTINGS_TITLES[pathname]}
+    >
+      <Slot />
+    </AppShell>
   );
 }

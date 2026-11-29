@@ -1,0 +1,218 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+
+import { useApiClient } from '@/api';
+import {
+  fromApiValue,
+  parseVietnameseDecimal,
+  RATE_LIMITS,
+  readExchangeRateSettings,
+  type DecimalString,
+  type ExchangeRateSettings,
+} from '@/money';
+import { todayInProductZone, type IsoDate } from '@/time';
+
+/**
+ * `GET/PUT /api/v1/settings/exchange-rate`, and the server's one stale-rate judgement.
+ *
+ * All three rate fields are `null` until the user declares a rate, and the GET still answers
+ * 200. The published contract does not mark them nullable yet, so the schema accepts `null`
+ * explicitly and hands the contract's optional shape on; a missing member is still a mismatch.
+ */
+export const EXCHANGE_RATE_QUERY_KEY = ['settings', 'exchange-rate'] as const;
+export const SNAPSHOT_INSIGHTS_QUERY_KEY = ['wealth-snapshot', 'insights'] as const;
+
+const nullable = <T extends z.ZodType>(schema: T) =>
+  schema.nullable().transform((value) => value ?? undefined);
+
+const ExchangeRateSchema = z.object({
+  baseCurrency: z.literal('VND'),
+  usdToVndRate: nullable(z.number()),
+  effectiveDate: nullable(z.string()),
+  updatedAt: nullable(z.string()),
+});
+
+type ExchangeRatePayload = z.infer<typeof ExchangeRateSchema>;
+
+export interface ExchangeRateView extends ExchangeRateSettings {
+  baseCurrency: 'VND';
+}
+
+function toView(payload: ExchangeRatePayload): ExchangeRateView {
+  return {
+    baseCurrency: payload.baseCurrency,
+    ...readExchangeRateSettings({
+      baseCurrency: payload.baseCurrency,
+      usdToVndRate: payload.usdToVndRate ?? null,
+      effectiveDate: payload.effectiveDate ?? null,
+      updatedAt: payload.updatedAt ?? null,
+    }),
+  };
+}
+
+export function useExchangeRateQuery() {
+  const client = useApiClient();
+
+  return useQuery({
+    queryKey: EXCHANGE_RATE_QUERY_KEY,
+    queryFn: async ({ signal }) =>
+      toView(
+        (
+          await client.request('get', '/api/v1/settings/exchange-rate', {
+            schema: ExchangeRateSchema,
+            signal,
+          })
+        ).data,
+      ),
+  });
+}
+
+export interface ExchangeRateDeclaration {
+  usdToVndRate: DecimalString;
+  effectiveDate: IsoDate;
+}
+
+export function useUpdateExchangeRateMutation() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ usdToVndRate, effectiveDate }: ExchangeRateDeclaration) =>
+      toView(
+        (
+          await client.request('put', '/api/v1/settings/exchange-rate', {
+            /**
+             * The contract takes the rate as a JSON number. `validateRate` admits only values a
+             * double carries exactly, so this conversion loses no decimal.
+             */
+            body: { usdToVndRate: Number(usdToVndRate), effectiveDate },
+            schema: ExchangeRateSchema,
+          })
+        ).data,
+      ),
+    onSuccess: (view) => {
+      queryClient.setQueryData(EXCHANGE_RATE_QUERY_KEY, view);
+      /** The stale judgement is about the rate that was just replaced. */
+      void queryClient.invalidateQueries({ queryKey: SNAPSHOT_INSIGHTS_QUERY_KEY });
+    },
+  });
+}
+
+const RULE_IDS = [
+  'CATEGORY_CONCENTRATION',
+  'DEBT_TO_ASSET_RATIO',
+  'LOW_LIQUIDITY_SHARE',
+  'UPCOMING_LIABILITY_DUE',
+  'STALE_VALUATION',
+  'STALE_EXCHANGE_RATE',
+] as const;
+
+/** Only what the rate screen reads from the insights; the rest of the response is not parsed. */
+const RateInsightsSchema = z.object({
+  thresholds: z.object({ maxExchangeRateAgeDays: z.number() }),
+  insights: z.array(
+    z.object({
+      ruleId: z.enum(RULE_IDS),
+      status: z.enum(['ATTENTION', 'OK', 'UNAVAILABLE']),
+    }),
+  ),
+});
+
+export interface RateStaleness {
+  stale: boolean;
+  /** The server's configured threshold, quoted so the warning explains itself. */
+  maxAgeDays: number;
+}
+
+/**
+ * Whether the declared rate is out of date. The client makes no freshness judgement of its own:
+ * the contract's only stale-rate rule is the `STALE_EXCHANGE_RATE` insight, judged by the server
+ * against its configured threshold. Enabled only once a rate exists.
+ */
+export function useRateStalenessQuery(enabled: boolean) {
+  const client = useApiClient();
+
+  return useQuery({
+    queryKey: SNAPSHOT_INSIGHTS_QUERY_KEY,
+    enabled,
+    queryFn: async ({ signal }) =>
+      (
+        await client.request('get', '/api/v1/wealth-snapshot/insights', {
+          schema: RateInsightsSchema,
+          signal,
+        })
+      ).data,
+    select: (data): RateStaleness => ({
+      stale: data.insights.some(
+        (insight) => insight.ruleId === 'STALE_EXCHANGE_RATE' && insight.status === 'ATTENTION',
+      ),
+      maxAgeDays: data.thresholds.maxExchangeRateAgeDays,
+    }),
+  });
+}
+
+export const RATE_FIELD_MESSAGES = {
+  empty: 'Nhập tỷ giá để tiếp tục.',
+  notPositive: 'Nhập tỷ giá hợp lệ lớn hơn 0.',
+  invalid: 'Tỷ giá không hợp lệ. Ví dụ: 25.100 hoặc 25.100,5.',
+  tooManyDecimals: 'Tỷ giá có tối đa 6 chữ số thập phân.',
+  tooLarge: 'Tỷ giá có tối đa 13 chữ số phần nguyên.',
+  server: 'Máy chủ không nhận tỷ giá này. Nhập số lớn hơn 0, tối đa 6 chữ số thập phân.',
+} as const;
+
+export const DATE_FIELD_MESSAGES = {
+  empty: 'Chọn ngày áp dụng để tiếp tục.',
+  future: 'Ngày áp dụng không được sau hôm nay.',
+  server: 'Máy chủ không nhận ngày này. Chọn một ngày không sau hôm nay.',
+} as const;
+
+/** Strips trailing fraction zeros so `25100,50` and `25100.5` compare as the same rate. */
+function canonicalRate(value: DecimalString): string {
+  return value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value;
+}
+
+/**
+ * Reads the rate field (the form kit's normalized `25100,5`) into the decimal the API takes, or
+ * the reason it cannot. A value whose digits a double cannot carry exactly is refused rather than
+ * sent rounded.
+ */
+export function validateRate(
+  formValue: string,
+): { value: DecimalString; error?: undefined } | { error: string; value?: undefined } {
+  if (formValue.trim() === '') return { error: RATE_FIELD_MESSAGES.empty };
+
+  /** A trailing `,` is an unfinished fraction, not a malformed number. */
+  const parsed = parseVietnameseDecimal(formValue.replace(/,$/, ''), RATE_LIMITS);
+
+  if (parsed.error !== undefined) {
+    switch (parsed.error) {
+      case 'empty':
+        return { error: RATE_FIELD_MESSAGES.empty };
+      case 'too-many-decimals':
+        return { error: RATE_FIELD_MESSAGES.tooManyDecimals };
+      case 'too-large':
+        return { error: RATE_FIELD_MESSAGES.tooLarge };
+      default:
+        return { error: RATE_FIELD_MESSAGES.invalid };
+    }
+  }
+
+  const value = parsed.value;
+  const canonical = canonicalRate(value);
+
+  if (/^0+(\.0+)?$/.test(value)) return { error: RATE_FIELD_MESSAGES.notPositive };
+  if (fromApiValue(Number(canonical)) !== canonical) return { error: RATE_FIELD_MESSAGES.invalid };
+
+  return { value: canonical as DecimalString };
+}
+
+export function validateEffectiveDate(
+  value: string,
+  today: IsoDate = todayInProductZone(),
+): string | undefined {
+  if (value === '') return DATE_FIELD_MESSAGES.empty;
+  /** ISO dates compare correctly as strings. */
+  if (value > today) return DATE_FIELD_MESSAGES.future;
+
+  return undefined;
+}

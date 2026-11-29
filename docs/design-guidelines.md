@@ -3,8 +3,8 @@
 > Status: Approved design baseline  
 > Owner: Product Design  
 > Applies to: MVP 1A–1D, Expo/React Native/React Native Web  
-> Last updated: 2026-11-29 (split into topic parts; content unchanged from the 2026-11-28
-> private-banking refresh)
+> Last updated: 2026-11-29 (split into topic parts; the avatar now opens Hồ sơ & cài đặt,
+> section 6.1)
 
 This page is the index of the design guideline. The content lives in topic parts under
 [`design-guidelines/`](design-guidelines/), and each part keeps its original section numbers. A

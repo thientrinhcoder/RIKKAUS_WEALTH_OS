@@ -66,3 +66,6 @@ applicable items:
 - 2026-11-29: the guideline was split into topic parts behind the
   [`design-guidelines.md`](../design-guidelines.md) index so a task loads only the parts it
   touches. Section numbers and content did not change.
+- 2026-11-29: with the MVP 1A profile and exchange-rate screens (issue #49, design #48), the top
+  app bar avatar opens **Hồ sơ & cài đặt** instead of the sign-out confirmation, and sign-out moved
+  into that hub (section 6.1). Sign-out is now two taps from any screen instead of one.

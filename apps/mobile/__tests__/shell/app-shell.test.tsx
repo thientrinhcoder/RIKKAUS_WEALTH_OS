@@ -111,12 +111,12 @@ describe('active destination', () => {
   });
 });
 
-describe('sign-out entry', () => {
+describe('profile and settings entry', () => {
   it('is the top app bar avatar rather than primary navigation', async () => {
     atWidth(375);
     await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
 
-    expect(screen.getByRole('button', { name: 'Mở xác nhận đăng xuất' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mở hồ sơ và cài đặt' })).toBeTruthy();
   });
 });
 
