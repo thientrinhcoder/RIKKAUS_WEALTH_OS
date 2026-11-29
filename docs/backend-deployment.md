@@ -134,6 +134,11 @@ browser ──HTTPS──> CloudFront ──HTTP──> ALB ──HTTP──> Fa
           (*.cloudfront.net cert)   (CloudFront IPs only)   (ALB SG only)   (task SG only)
 ```
 
+The distribution sends only `/api/*` and `/actuator/*` to the load balancer. Every other path is
+the static web preview in S3, served from the same hostname so the web session cookie works; see
+[frontend-deployment.md](frontend-deployment.md#one-hostname-for-the-web-preview-and-the-api).
+That is also why the task's `API_ALLOWED_ORIGINS` always contains the distribution's own origin.
+
 HTTPS is terminated at CloudFront, on its own `*.cloudfront.net` certificate. That is why there is
 no ACM certificate and no domain anywhere in this stack: an ALB cannot serve HTTPS on its generated
 hostname, because AWS owns `elb.amazonaws.com` and issues no certificate for it, and CloudFront's
@@ -395,13 +400,14 @@ These are accepted for this environment, not oversights.
   is how one operator destroys the other's environment.
 - **No coverage floor.** JaCoCo reports both tiers and fails on neither. A threshold nobody agreed
   to gets satisfied by deleting assertions; agreeing one is a separate decision.
-- **No browser smoke test.** The pipeline verifies the API's own endpoints. End-to-end browser
-  checks need the frontend preview from issue #46.
+- **No browser smoke test of the API.** This pipeline verifies the API's own endpoints. The web
+  preview that calls it is deployed by the Frontend workflow; see
+  [frontend-deployment.md](frontend-deployment.md).
 - **Dependabot security updates are disabled at the repository level.** `.github/dependabot.yml`
   opens scheduled version-bump pull requests, but an out-of-cycle security advisory raises nothing
   until the toggle in Settings → Code security is switched on. That setting is the repository
   owner's to change.
-- **Twelve infrastructure findings are accepted, not fixed.** Each is recorded with its reasoning
+- **Fourteen infrastructure findings are accepted, not fixed.** Each is recorded with its reasoning
   and an expiry in [`infra/aws/.trivyignore.yaml`](../infra/aws/.trivyignore.yaml). The ones most
   worth knowing: there is no WAF on the distribution, no CloudFront access logging, and no VPC flow
   logs — all cost decisions taken against an environment with no user data, and all of which should

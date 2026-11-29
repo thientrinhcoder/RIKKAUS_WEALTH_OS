@@ -283,6 +283,11 @@ certificate, and the load balancer behind it accepts connections from CloudFront
 no way to reach the API in clear text. The address is therefore a generated hostname rather than a
 name of ours; adopting a domain is a follow-up, not a prerequisite.
 
+The same distribution serves the Expo web build as a static preview from a private S3 bucket, on
+the API's own hostname so the web session cookie works. A push to the integration branch that
+passes the frontend quality gates publishes it; see
+[`docs/frontend-deployment.md`](docs/frontend-deployment.md).
+
 The earlier warning that an unauthenticated API must not leave local development still applies to
 anything with data behind it. This environment is safe today because there is nothing behind it:
 the only reachable endpoints are `/actuator/health`, `/api/v1/meta` and an error surface, all
