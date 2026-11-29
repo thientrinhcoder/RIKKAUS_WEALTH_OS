@@ -1,9 +1,9 @@
 # Xác minh thủ công — issue #49 hồ sơ cá nhân và cài đặt tỷ giá (frontend)
 
-**Kết quả: 20/20 scenario đạt** trên Expo web (`localhost:8094`), gọi API thật `services/api` profile
+**Kết quả: 20/20 scenario đạt, kể cả lần chạy lại sau khi rebase lên #184** trên Expo web (`localhost:8094`), gọi API thật `services/api` profile
 `local` cổng `8083`. API trỏ vào database riêng `rikkaus_fe_49` trong container
 `rikkaus_wealth_os-postgres-1`. Chạy ngày 29/11/2026 từ 16:58 đến 17:25, giờ Việt Nam. Nhánh
-`claude/fe-49-profile-rate-ccec53`, rebase trên `origin/main` `2319566` (đã có #183).
+`claude/fe-49-profile-rate-ccec53`, rebase trên `origin/main` `63b3b52` (đã có #183 và #184).
 
 - Scenario viết trước khi code:
   [`plans/261129-1647-GH-49-profile-exchange-rate-settings/plan.md`](../261129-1647-GH-49-profile-exchange-rate-settings/plan.md)
@@ -38,6 +38,21 @@
 | X1 | 360px và 1440px | Đạt. Ở 360px: một cột, bottom nav, không cuộn ngang. Ở 1440px: sidebar, nội dung giới hạn 720px, dòng tỷ giá chuẩn nằm trên một dòng | Các ảnh `-360` và `-1440` |
 | X2 | Typecheck, lint, test | Đạt | xem đầu báo cáo |
 | — | Chỉ VND/USD | Đạt. Không có lựa chọn tiền tệ ở đâu cả; `baseCurrency` hiện `Tiền tệ báo cáo: VND`; schema chỉ nhận `VND` | — |
+
+## Chạy lại sau khi rebase lên #184 (nullability đã công bố)
+
+PR #184 merge vào `main` (`63b3b52`) trong lúc kiểm. Nhánh đã rebase lên đó. Contract mới công bố
+`usdToVndRate`, `effectiveDate`, `updatedAt` và cả `displayName` của hồ sơ là `T | null`. Vì vậy schema đổi
+sang `.nullable()` thuần, và hồ sơ xử lý tên `null` (tài khoản chưa từng có tên). Typecheck, lint và
+513/513 test vẫn xanh. Lần chạy smoke lúc 17:25–17:28 dùng API build từ cây đã rebase, cùng database
+(đã sao lưu trước bằng `pg_dump`):
+
+| Kiểm | Kết quả | Bằng chứng |
+|---|---|---|
+| Người dùng cũ: hub, dòng tỷ giá, màn hình tỷ giá | Đạt. `Tỷ giá 25.350 VND/USD · hiệu lực 28/11/2026` | — |
+| Đăng xuất thật từ hub | Đạt. Xác nhận **Đăng xuất** đưa về `/sign-in` | — |
+| Người dùng mới `le.thu.ha@example.com`, không có tên | Đạt. Panel lần đầu **Thiết lập tỷ giá USD/VND** mở `/settings/exchange-rate` ở trạng thái `Chưa có tỷ giá USD/VND`. Hub hiện `Chưa đặt tên hiển thị`, ô tên trống, avatar lấy chữ từ email (`LE`). DB có `display_name` và `preferred_display_name` đều `null` | `rebase-first-login-panel-360.jpg`, `rebase-r1-new-user-rate-missing-360.jpg`, `rebase-null-display-name-360.jpg` |
+| Đặt tên `Lê Thu Hà`, lưu `25.100,5` ngày `29/11/2026` | Đạt. Avatar `LH`; DB lưu `25100.500000`, `2026-11-29`; ngày hôm nay được nhận; trạng thái `Đang sử dụng` | `rebase-r3-rate-saved-360.jpg` |
 
 ## Lỗi tìm thấy khi kiểm và đã sửa
 
