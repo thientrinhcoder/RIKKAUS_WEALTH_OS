@@ -5,7 +5,7 @@ const EXPECTED: Record<
   TypographyRole,
   { variant: string; size: number; lineHeight: number; weight: string }
 > = {
-  display: { variant: 'displaySmall', size: 32, lineHeight: 40, weight: '600' },
+  display: { variant: 'displaySmall', size: 32, lineHeight: 40, weight: '300' },
   heading1: { variant: 'headlineSmall', size: 24, lineHeight: 32, weight: '600' },
   heading2: { variant: 'titleLarge', size: 20, lineHeight: 28, weight: '600' },
   title: { variant: 'titleMedium', size: 18, lineHeight: 24, weight: '600' },

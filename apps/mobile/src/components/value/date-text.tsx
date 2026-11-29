@@ -3,6 +3,7 @@ import { Text } from 'react-native-paper';
 
 import {
   PRODUCT_TIME_ZONE,
+  PRODUCT_UTC_OFFSET_LABEL,
   formatDate,
   formatRelative,
   formatTimestamp,
@@ -96,13 +97,18 @@ export function TimestampText({
         </Text>
       )}
       {showSource ? (
-        <Text
-          style={{ color: theme.colors.onSurfaceVariant }}
-          testID={`${testID}-source`}
-          variant="bodyMedium"
-        >
-          {`UTC: ${formatUtcSource(instant)} · Múi giờ: ${PRODUCT_TIME_ZONE}`}
-        </Text>
+        /** The source panel: the stored UTC instant, the product zone and its local offset. */
+        <View testID={`${testID}-source`}>
+          {[
+            `UTC: ${formatUtcSource(instant)}`,
+            `Múi giờ: ${PRODUCT_TIME_ZONE}`,
+            `Chênh lệch giờ: ${PRODUCT_UTC_OFFSET_LABEL}`,
+          ].map((line) => (
+            <Text key={line} style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              {line}
+            </Text>
+          ))}
+        </View>
       ) : null}
     </View>
   );

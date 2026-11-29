@@ -1,4 +1,9 @@
-import { fontAssets, SANS_FAMILY_BY_WEIGHT, SERIF_FAMILY, sansFamilyFor } from '@/ui/fonts';
+import {
+  fontAssets,
+  SANS_FAMILY_BY_WEIGHT,
+  SERIF_FAMILY_BY_WEIGHT,
+  sansFamilyFor,
+} from '@/ui/fonts';
 import { appTheme } from '@/ui/theme';
 import { NUMERIC_TYPOGRAPHY_ROLES, typographyRoles } from '@/ui/typography';
 
@@ -6,18 +11,22 @@ describe('bundled font assets', () => {
   it('resolves every bundled family to a real asset rather than undefined', () => {
     for (const [family, asset] of Object.entries(fontAssets)) {
       expect(asset).toBeDefined();
-      expect(family).toMatch(/^(IBMPlexSans|NotoSerifDisplay)_/);
+      expect(family).toMatch(/^(Inter|SourceSerif4)_/);
     }
   });
 
-  it('bundles exactly the three sans weights the approved roles use, plus the brand serif', () => {
-    expect(Object.keys(fontAssets)).toHaveLength(4);
+  it('bundles exactly the three sans and three serif weights the approved roles use', () => {
+    expect(Object.keys(fontAssets)).toHaveLength(6);
     expect(SANS_FAMILY_BY_WEIGHT).toEqual({
-      '400': 'IBMPlexSans_400Regular',
-      '500': 'IBMPlexSans_500Medium',
-      '600': 'IBMPlexSans_600SemiBold',
+      '400': 'Inter_400Regular',
+      '500': 'Inter_500Medium',
+      '600': 'Inter_600SemiBold',
     });
-    expect(SERIF_FAMILY).toBe('NotoSerifDisplay_600SemiBold');
+    expect(SERIF_FAMILY_BY_WEIGHT).toEqual({
+      '300': 'SourceSerif4_300Light',
+      '400': 'SourceSerif4_400Regular',
+      '500': 'SourceSerif4_500Medium',
+    });
   });
 
   it('registers every family a typography role asks for', () => {
@@ -29,29 +38,33 @@ describe('bundled font assets', () => {
 
 describe('weight selection', () => {
   it('names the family for a weight, because expo-font cannot switch weight by fontWeight', () => {
-    expect(sansFamilyFor('400')).toBe('IBMPlexSans_400Regular');
-    expect(sansFamilyFor('500')).toBe('IBMPlexSans_500Medium');
-    expect(sansFamilyFor('600')).toBe('IBMPlexSans_600SemiBold');
+    expect(sansFamilyFor('400')).toBe('Inter_400Regular');
+    expect(sansFamilyFor('500')).toBe('Inter_500Medium');
+    expect(sansFamilyFor('600')).toBe('Inter_600SemiBold');
   });
 
-  it('gives every role the family matching its own declared weight', () => {
-    for (const role of Object.values(typographyRoles)) {
+  it('gives every sans role the family matching its own declared weight', () => {
+    for (const [name, role] of Object.entries(typographyRoles)) {
+      if (name === 'display') continue;
       expect(role.fontFamily).toBe(sansFamilyFor(role.fontWeight as never));
     }
   });
 
-  it('keeps every critical value on the bundled sans, never the brand serif', () => {
+  it('keeps every numeric role except the display hero on the bundled sans', () => {
     for (const role of NUMERIC_TYPOGRAPHY_ROLES) {
-      expect(typographyRoles[role].fontFamily).not.toBe(SERIF_FAMILY);
+      if (role === 'display') continue;
+      expect(Object.values(SERIF_FAMILY_BY_WEIGHT)).not.toContain(typographyRoles[role].fontFamily);
     }
   });
 
-  it('keeps the brand serif out of every typography role', () => {
+  it('puts only the display role on the serif, at its light weight', () => {
+    const serif = Object.values(SERIF_FAMILY_BY_WEIGHT) as string[];
     const serifRoles = Object.entries(typographyRoles)
-      .filter(([, role]) => role.fontFamily === SERIF_FAMILY)
+      .filter(([, role]) => serif.includes(role.fontFamily))
       .map(([name]) => name);
 
-    expect(serifRoles).toEqual([]);
+    expect(serifRoles).toEqual(['display']);
+    expect(typographyRoles.display.fontFamily).toBe(SERIF_FAMILY_BY_WEIGHT['300']);
   });
 });
 

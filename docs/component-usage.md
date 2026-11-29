@@ -31,9 +31,9 @@ components that look alike start behaving differently.
 | Concern | Use | Notes |
 |---|---|---|
 | Any colour | `useAppTheme().colors` | Never a hex literal. A test fails the build if one appears outside `src/ui/tokens.ts`. |
-| Any text style | Paper's `variant` on `Text` | The eight approved roles are mapped in `src/ui/typography.ts`. |
+| Any text style | Paper's `variant` on `Text` | The eight approved roles are mapped in `src/ui/typography.ts`. The uppercase button and status labels are `labelRoles` there; `ActionButton` and `StatusIndicator` already apply them. |
 | Spacing, radius, touch targets | `spacing`, `radius`, `sizing` from `@/ui/tokens` | Section 5.3. |
-| Card and modal depth | `elevation` from `@/ui/elevation` | Three recipes only: flat, raised card, modal. |
+| Card and modal depth | `elevation` and `surfaceElevation` from `@/ui/elevation` | Three recipes only: flat, raised card, modal. `surfaceElevation` applies the navy CSS shadow on web and Paper's level on native. |
 
 Read the theme with `useAppTheme()`, not Paper's `useTheme()`. The typed version is what makes a
 misspelled role a compile error instead of an undefined at runtime, and a test enforces it.
@@ -54,6 +54,7 @@ section 12 requires the distinction to survive without colour.
 | Concern | Use |
 |---|---|
 | Text, currency, number, date, select, search, long text | the seven fields in `@/components/form` |
+| A USD amount with cents | `CurrencyField` with `{...currencyInputOptions('USD')}` from `@/money`, which sets `unit`, `allowDecimal` and `maxFractionDigits`; VND stays whole đồng by default |
 | Label, helper, error, required, disabled, read-only | `FieldShell`, which every field already composes |
 | Submit, cancel, validation summary, focus-first-invalid, duplicate-submit prevention | `FormShell` |
 | Whether a form holds unsaved work | `useUnsavedChanges` |
@@ -94,13 +95,13 @@ for anything absent. The API publishes money as bare JSON numbers, so a value wi
 | Concern | Use | Renders |
 |---|---|---|
 | An amount | `MoneyText` | `12.002.000.000 ₫`, `1.250,50 USD`; `null` is unavailable with a reason |
-| A USD value in the reporting currency | `convertToReporting` + `ConvertedMoney` | VND first, then the USD original, the rate and its effective date |
-| The declared rate | `readExchangeRateSettings` + `ExchangeRateText` | `1 USD = 25.100 VND` with `hiệu lực 12/09/2026`, or the rate-needed state |
+| A value in the reporting currency | `convertToReporting` + `ConvertedMoney` | VND first, then `Giá trị gốc: 20.000 USD` and the rate line, or `Nhập trực tiếp bằng VND`. Without a rate the original `20.000 USD` leads, with the reason and an optional `onAddRate` (`Bổ sung tỷ giá`) |
+| The declared rate | `readExchangeRateSettings` + `ExchangeRateText` | `Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026` on one line, or the rate-needed state |
 | A percentage the backend computed | `PercentText` | `18,4%`; `null` is unavailable, never `0%` |
 | A business date | `parseIsoDate` + `DateText` | `12/09/2026`, never shifted by the device zone |
 | A system timestamp | `parseInstant` + `TimestampText` | `09:30, 13/09/2026 (GMT+7)`, relative time only as a supplement |
 | Whether a dated value is current | `FreshnessBadge` | Icon, text, absolute date and update path; you pass `maxAgeDays` |
-| Anything that cannot be shown | `UnavailableValue` | `— Không khả dụng` and the reason |
+| Anything that cannot be shown | `UnavailableValue` | `— Không khả dụng` and the reason; `dash={false}` (used by `PercentText`) shows the words alone |
 | Typed input to the API | `parseVietnameseDecimal` or `fromFormValue` | `12.002.000.000` → `12002000000`, `1.250,50` → `1250.50`, or a named error |
 
 `FreshnessBadge` has no default threshold on purpose: the product has not fixed an N-day rule, and
@@ -111,13 +112,13 @@ the backend makes no freshness judgement. "Today" is the civil date in `Asia/Ho_
 
 | Concern | Use | Section 11.1 requires |
 |---|---|---|
-| Loading | `LoadingState` | Reserved space, no value on screen |
+| Loading | `LoadingState` | Reserved space, a visible `Đang tải` status (`statusLabel`), no value on screen |
 | Nothing yet | `EmptyState` | What is absent, plus the next action |
 | Incomplete inputs | `PartialState` | What is available, what is missing, the impact, the completion path |
 | Out-of-date figure | `StaleState` | An absolute date, the affected value, an update path |
 | Request or offline failure | `ErrorState` | What failed, what was preserved, retry or safe return |
 | Something changed | `SuccessState` | What changed, plus the next action |
-| A short status | `StatusIndicator` | Icon and text, label supplied by you |
+| A short status | `StatusIndicator` | A shaped dot and an uppercase label in a tinted pill, label supplied by you |
 | A persistent notice | `Banner` | Dismissible |
 | A transient notice | `useSnackbar().show` | At least 5 seconds, queued, never the only carrier of a failure |
 
@@ -133,6 +134,7 @@ on-track, at-risk and behind belong to the goals feature.
 |---|---|
 | An ordinary confirmation | `useConfirm().confirm({ title, body, confirmLabel })` |
 | A destructive confirmation | the same call plus `consequence` |
+| A confirmation whose confirm ends something, such as sign-out | `ConfirmDialog` with `confirmVariant="destructive"` |
 | Leaving a dirty form | `UnsavedChangesDialog`, driven by `useUnsavedChanges` |
 | An error with one way out | `BlockingErrorDialog` |
 | Any sheet | `BottomSheet` |

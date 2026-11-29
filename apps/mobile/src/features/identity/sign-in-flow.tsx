@@ -9,8 +9,8 @@ import { ActionButton } from '@/components/action';
 import { ErrorState, StateView, type StateTone } from '@/components/feedback';
 import { TextField } from '@/components/form';
 import { ScreenHeading } from '@/components/shell/screen-heading';
-import { SERIF_FAMILY } from '@/ui/fonts';
-import { radius, spacing } from '@/ui/tokens';
+import { sansFamilyFor, SERIF_FAMILY_BY_WEIGHT, WORDMARK_FAMILY } from '@/ui/fonts';
+import { radius, rules, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { DEV_SIGN_IN_DEFAULTS, DEV_SIGN_IN_ENABLED } from './dev-sign-in';
 import { useGoogleSignIn } from './google-sign-in';
@@ -216,7 +216,7 @@ export function SignInFlow({
   );
 
   const backButton = (label = 'Về màn hình đầu') => (
-    <ActionButton onPress={backToStart} testID="sign-in-back" variant="text">
+    <ActionButton onPress={backToStart} testID="sign-in-back" variant="secondary">
       {label}
     </ActionButton>
   );
@@ -242,12 +242,13 @@ export function SignInFlow({
                 setPhase(initialPhase);
               }}
               testID="sign-in-cancel"
-              variant="text"
+              variant="secondary"
             >
               Hủy và quay lại
             </ActionButton>
           }
           busy
+          live="polite"
           detail={
             <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
               Rikkaus đang xử lý kết quả trả về từ Google. Không đóng cửa sổ này.
@@ -341,12 +342,18 @@ export function SignInFlow({
       testID="sign-in-screen"
     >
       <View style={styles.column}>
-        <BrandHeader />
+        {/** The brand header belongs to the entry screen only; result panels stand alone. */}
+        {phase === 'entry' ? <BrandHeader /> : null}
 
         <View
           style={[
             styles.card,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+              borderTopColor: theme.colors.brandNavy,
+              borderTopWidth: rules.cardTop,
+            },
           ]}
         >
           {body}
@@ -437,11 +444,21 @@ function EntryPanel({
         Tiếp tục bằng Google Account để mở không gian tài chính cá nhân.
       </Text>
 
-      <View style={styles.points}>
+      <View accessibilityRole="list" style={styles.points} testID="sign-in-privacy-points">
         {points.map((point) => (
-          <View key={point} style={styles.point}>
-            <Icon color={theme.colors.primary} size={20} source="check-circle-outline" />
-            <Text style={styles.pointText} variant="bodyLarge">
+          <View
+            accessibilityRole="text"
+            key={point}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: theme.colors.surfaceVariant,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            <View style={[styles.chipMark, { backgroundColor: theme.colors.heritageGold }]} />
+            <Text style={styles.pointText} variant="bodyMedium">
               {point}
             </Text>
           </View>
@@ -467,9 +484,17 @@ function EntryPanel({
         </Text>
       )}
 
-      <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-        Bước chọn tài khoản và xác thực diễn ra trên trang của Google, bên ngoài Rikkaus.
-      </Text>
+      <View
+        style={[styles.boundary, { borderLeftColor: theme.colors.heritageGold }]}
+        testID="sign-in-boundary-note"
+      >
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+          <Text style={{ color: theme.colors.onSurface, fontFamily: sansFamilyFor('600') }}>
+            Ranh giới nhà cung cấp:
+          </Text>{' '}
+          bước chọn tài khoản và xác thực diễn ra trên Google.
+        </Text>
+      </View>
     </View>
   );
 }
@@ -484,6 +509,8 @@ function ResultPanel({
   action: ReactNode;
 }) {
   const theme = useAppTheme();
+  /** Warnings and errors interrupt (role alert); success and information announce politely. */
+  const urgent = copy.tone === 'error' || copy.tone === 'warning';
   const toneColor = {
     neutral: theme.colors.onSurfaceVariant,
     success: theme.colors.success,
@@ -494,7 +521,8 @@ function ResultPanel({
 
   return (
     <View
-      accessibilityLiveRegion={copy.tone === 'error' ? 'assertive' : 'polite'}
+      accessibilityLiveRegion={urgent ? 'assertive' : 'polite'}
+      accessibilityRole={urgent ? 'alert' : undefined}
       style={styles.panel}
       testID={`sign-in-${phase}`}
     >
@@ -525,9 +553,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   wordmark: {
-    fontFamily: SERIF_FAMILY,
-    fontSize: 32,
-    lineHeight: 40,
+    fontFamily: WORDMARK_FAMILY,
+    fontSize: 24,
+    letterSpacing: 24 * 0.22,
+    lineHeight: 32,
+    textTransform: 'uppercase',
   },
   rule: {
     height: 2,
@@ -550,20 +580,35 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   headline: {
-    fontFamily: SERIF_FAMILY,
+    fontFamily: SERIF_FAMILY_BY_WEIGHT['300'],
     fontSize: 28,
     lineHeight: 36,
   },
   points: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  point: {
-    alignItems: 'flex-start',
+  chip: {
+    alignItems: 'center',
+    maxWidth: '100%',
+    borderRadius: radius.input,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  chipMark: {
+    height: spacing.sm,
+    width: spacing.sm,
   },
   pointText: {
-    flex: 1,
+    flexShrink: 1,
+  },
+  boundary: {
+    borderLeftWidth: 2,
+    paddingLeft: spacing.md,
   },
   note: {
     borderRadius: radius.input,

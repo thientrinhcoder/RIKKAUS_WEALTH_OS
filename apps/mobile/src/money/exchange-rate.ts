@@ -36,6 +36,10 @@ const CONVERSION_FRACTION_DIGITS = 2;
 
 export const RATE_MISSING_REASON = 'Chưa có tỷ giá USD/VND';
 
+/** The missing-rate explanation under an unconverted USD figure, as the design words it. */
+export const RATE_MISSING_CONVERSION_DETAIL =
+  'Chưa có tỷ giá hiệu lực nên chưa thể quy đổi sang VND. Giá trị gốc vẫn được giữ.';
+
 export function readExchangeRateSettings(
   payload: ExchangeRateSettingsPayload,
 ): ExchangeRateSettings {
@@ -66,6 +70,14 @@ export function formatRatePerUnit(snapshot: ExchangeRateSnapshot): string {
 /** `hiệu lực 12/09/2026`. */
 export function formatRateEffective(snapshot: ExchangeRateSnapshot): string {
   return `hiệu lực ${formatDate(snapshot.effectiveDate)}`;
+}
+
+/**
+ * `Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026` — the one canonical rate line, on a single line,
+ * wherever a rate is shown (Product Owner decision, 2026-11-28).
+ */
+export function formatRateLine(snapshot: ExchangeRateSnapshot): string {
+  return `Tỷ giá ${formatRatePerUnit(snapshot)} · ${formatRateEffective(snapshot)}`;
 }
 
 export type Conversion =

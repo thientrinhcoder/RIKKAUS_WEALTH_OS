@@ -83,7 +83,7 @@ export function FilterSheet<Filters>({
 
         <View style={styles.actions}>
           <ActionButton onPress={onDismiss} testID={`${testID}-cancel`} variant="text">
-            Huỷ
+            Hủy
           </ActionButton>
 
           <ActionButton

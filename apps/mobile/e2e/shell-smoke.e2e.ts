@@ -16,7 +16,7 @@ const VIEWPORTS = [
     name: 'phone 360px',
     size: { width: 360, height: 780 },
     chrome: 'shell-bottom-nav',
-    labels: ['Tổng quan', 'TS & Nợ', 'Dòng tiền', 'Mục tiêu', 'Nhận định'],
+    labels: ['Tổng quan', 'Tài sản & Nợ', 'Dòng tiền', 'Mục tiêu', 'Nhận định'],
   },
   {
     name: 'desktop 1440px',

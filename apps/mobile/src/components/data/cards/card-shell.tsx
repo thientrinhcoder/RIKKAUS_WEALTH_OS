@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Surface, TouchableRipple } from 'react-native-paper';
 
-import { elevation } from '@/ui/elevation';
-import { radius, sizing, spacing } from '@/ui/tokens';
+import { elevation, surfaceElevation } from '@/ui/elevation';
+import { radius, rules, sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 /**
@@ -23,17 +23,20 @@ export interface CardShellProps {
 
 export function CardShell({ children, onPress, accessibilityLabel, testID }: CardShellProps) {
   const theme = useAppTheme();
+  const lift = surfaceElevation(onPress === undefined ? elevation.flat : elevation.raisedCard);
 
+  /** Section 5.3.1: a hairline border, a 2pt navy top rule, 24pt padding, 2pt radius. */
   const surface = (
     <Surface
-      elevation={onPress === undefined ? elevation.flat.level : elevation.raisedCard.level}
+      elevation={lift.level}
       style={[
         styles.card,
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.outlineVariant,
-          borderWidth: onPress === undefined ? StyleSheet.hairlineWidth : 0,
+          borderTopColor: theme.colors.brandNavy,
         },
+        lift.style,
       ]}
       testID={onPress === undefined ? testID : undefined}
     >
@@ -62,8 +65,10 @@ export function CardShell({ children, onPress, accessibilityLabel, testID }: Car
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.card,
+    borderTopWidth: rules.cardTop,
+    borderWidth: 1,
     gap: spacing.sm,
-    padding: spacing.md,
+    padding: spacing.lg,
   },
   pressable: {
     borderRadius: radius.card,

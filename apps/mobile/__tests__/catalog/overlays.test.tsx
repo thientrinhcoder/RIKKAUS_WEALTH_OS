@@ -32,7 +32,7 @@ describe('the overlays example', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Xác nhận thông thường' }));
     await waitFor(() => expect(screen.getByTestId('confirm-dialog')).toBeTruthy());
 
-    fireEvent.press(screen.getByRole('button', { name: 'Huỷ' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Hủy' }));
 
     await waitFor(() => expect(outcome()).toBe('Đã huỷ, không thay đổi gì'));
   });
@@ -55,7 +55,7 @@ describe('the overlays example', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Xác nhận xoá' }));
     await waitFor(() => expect(screen.getByTestId('destructive-dialog')).toBeTruthy());
 
-    fireEvent.press(screen.getByRole('button', { name: 'Huỷ' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Hủy' }));
 
     await waitFor(() => expect(outcome()).toBe('Đã huỷ, không thay đổi gì'));
   });

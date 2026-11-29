@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
 
-import { radius, spacing } from '@/ui/tokens';
+import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 export interface LoadingStateProps {
@@ -14,6 +15,8 @@ export interface LoadingStateProps {
   lines?: number;
   /** What is loading, so a screen reader hears more than "busy". */
   accessibilityLabel: string;
+  /** The visible status above the skeleton (section 5.3.1). */
+  statusLabel?: string;
   testID?: string;
 }
 
@@ -26,6 +29,7 @@ export function LoadingState({
   reservedHeight,
   lines = 3,
   accessibilityLabel,
+  statusLabel = 'Đang tải',
   testID = 'loading-state',
 }: LoadingStateProps) {
   const theme = useAppTheme();
@@ -38,6 +42,13 @@ export function LoadingState({
       style={[styles.skeleton, { height: reservedHeight }]}
       testID={testID}
     >
+      <View style={styles.status} testID={`${testID}-status`}>
+        <ActivityIndicator color={theme.colors.primary} size={14} />
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+          {statusLabel}
+        </Text>
+      </View>
+
       {Array.from({ length: lines }, (_, index) => (
         <View
           key={index}
@@ -45,6 +56,7 @@ export function LoadingState({
             styles.line,
             {
               backgroundColor: theme.colors.surfaceVariant,
+              borderColor: theme.colors.outlineVariant,
               width: index === lines - 1 ? '60%' : '100%',
             },
           ]}
@@ -60,8 +72,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: 'flex-start',
   },
+  status: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  /** Square bars: no radius, section 5.3.1. */
   line: {
-    borderRadius: radius.input,
+    borderWidth: 1,
     height: 16,
   },
 });

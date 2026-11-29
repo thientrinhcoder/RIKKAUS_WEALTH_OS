@@ -1,7 +1,6 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { DestinationItem, LABEL_HIDDEN_BELOW_WIDTH } from './destination-item';
 import { DESTINATIONS, type Destination } from './destinations';
@@ -40,6 +39,8 @@ export function BottomNav({ activeRoute, onNavigate }: BottomNavProps) {
         <DestinationItem
           destination={destination}
           key={destination.key}
+          compactLabel={width < 400}
+          indicator="top"
           labelVariant="short"
           onPress={onNavigate}
           orientation="vertical"
@@ -56,7 +57,6 @@ const styles = StyleSheet.create({
   bar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
-    paddingTop: spacing.xs,
   },
   item: {
     flex: 1,

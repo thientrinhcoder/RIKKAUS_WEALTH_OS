@@ -104,11 +104,9 @@ describe('overlay shell', () => {
     expect(elevation.modal.level).toBe(3);
   });
 
-  it('uses a dialog radius inside the approved band', () => {
-    expect(radius.dialog).toBeGreaterThanOrEqual(20);
-    expect(radius.dialog).toBeLessThanOrEqual(24);
-    expect(radius.sheet).toBeGreaterThanOrEqual(20);
-    expect(radius.sheet).toBeLessThanOrEqual(24);
+  it('uses the 4pt dialog and sheet radius', () => {
+    expect(radius.dialog).toBe(4);
+    expect(radius.sheet).toBe(4);
   });
 });
 
@@ -127,7 +125,7 @@ describe('confirmation dialog', () => {
     expect(screen.getByTestId('confirm-dialog-title')).toHaveTextContent(PROPS.title);
     expect(screen.getByTestId('confirm-dialog-body')).toHaveTextContent(PROPS.body);
     expect(screen.getByRole('button', { name: 'Ghi nhận' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Huỷ' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hủy' })).toBeTruthy();
   });
 
   it('reports the confirmed choice', async () => {
@@ -150,7 +148,7 @@ describe('confirmation dialog', () => {
       <ConfirmDialog {...PROPS} onCancel={onCancel} onConfirm={onConfirm} visible />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Huỷ' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Hủy' }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -196,7 +194,7 @@ describe('destructive dialog', () => {
       <DestructiveDialog {...PROPS} onCancel={onCancel} onConfirm={onConfirm} visible />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Huỷ' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Hủy' }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -232,7 +230,7 @@ describe('unsaved changes dialog', () => {
 
     expect(screen.getByTestId('unsaved-changes-dialog')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Tiếp tục chỉnh sửa' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Rời đi và bỏ thay đổi' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bỏ thay đổi' })).toBeTruthy();
   });
 
   it('reports the discard intent without mutating anything itself', async () => {
@@ -242,7 +240,7 @@ describe('unsaved changes dialog', () => {
       <UnsavedChangesDialog isDirty onDiscard={onDiscard} onKeepEditing={jest.fn()} visible />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Rời đi và bỏ thay đổi' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
 
     expect(onDiscard).toHaveBeenCalledTimes(1);
     expect(onDiscard).toHaveBeenCalledWith();

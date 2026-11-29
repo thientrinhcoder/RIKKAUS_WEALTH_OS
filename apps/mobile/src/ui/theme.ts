@@ -1,11 +1,11 @@
 import { MD3LightTheme, useTheme } from 'react-native-paper';
 
 import { buildPaperFonts } from './typography';
-import { colors } from './tokens';
+import { colors, radius } from './tokens';
 
 /**
  * The project token set is the design authority; this Paper theme is an adapter over it.
- * The ten direct MD3 mappings and the seven project extensions are both recorded in
+ * The ten direct MD3 mappings and the nine project extensions are both recorded in
  * docs/design-guidelines.md section 5.1, "React Native Paper MD3 handoff".
  *
  * A Paper upgrade that renames an MD3 role changes this file, not every component.
@@ -13,6 +13,11 @@ import { colors } from './tokens';
 export const appTheme = {
   ...MD3LightTheme,
   dark: false as const,
+  /**
+   * Paper derives button, outlined-input and chip corners from roundness (MD3 multiplies it for
+   * some components), so it is pinned to the 2pt control radius of section 5.3.
+   */
+  roundness: radius.input,
   colors: {
     ...MD3LightTheme.colors,
 
@@ -34,10 +39,12 @@ export const appTheme = {
     /** Interactive-control boundaries. Never the quieter decorative border. */
     outline: colors.controlBorder,
 
-    // The seven roles MD3 cannot express faithfully, as typed project extensions.
+    // The nine roles MD3 cannot express faithfully, as typed project extensions.
     brandNavy: colors.brandNavy,
     primaryPressed: colors.primaryPressed,
     heritageGold: colors.heritageGold,
+    goldLight: colors.goldLight,
+    rule: colors.rule,
     success: colors.success,
     warning: colors.warning,
     info: colors.info,

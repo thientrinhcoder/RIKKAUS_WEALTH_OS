@@ -1,0 +1,68 @@
+<!-- Part of the design guideline. Index and loading rules: ../design-guidelines.md -->
+
+## 14. Design review checklist
+
+A design task is ready for frontend implementation only when the review can answer **yes** to all
+applicable items:
+
+### Product integrity
+
+- Does the screen support an approved MVP 1A–1D behavior?
+- Are VND reporting, USD conversion, source dates, and manual-data limitations visible where
+  relevant?
+- Can every aggregate, forecast, projection, and insight be traced to its inputs?
+
+### Mobile usability
+
+- Does the 360/375px layout work without horizontal scrolling?
+- Is the primary action reachable with one hand and clear above the keyboard/safe area?
+- Are all touch targets and gaps large enough?
+- Does back navigation preserve draft, filters, and scroll position as appropriate?
+
+### Responsive behavior
+
+- Are phone, tablet, desktop, and landscape behaviors specified?
+- Does navigation retain the same hierarchy and labels at every breakpoint?
+- Are long forms and explanations bounded on larger screens?
+
+### Accessibility
+
+- Are contrast, text scaling, keyboard navigation, screen-reader order, focus behavior, and
+  reduced motion specified?
+- Does every color-coded state also have a label or icon?
+- Is there an accessible alternative to each chart?
+
+### State coverage
+
+- Are loading, empty, partial, stale, error, success, disabled, and destructive states designed?
+- Do errors include a recovery path and preserve valid user input?
+
+### Visual consistency
+
+- Does Quiet Ledger govern the functional UI?
+- Is Modern Heritage limited to approved brand moments?
+- Are semantic tokens and shared components used instead of page-specific styling?
+- Are gold, serif, motion, elevation, and decoration within the guardrails above?
+
+## 15. Governance and extension
+
+- Shared tokens and components are the default. A design task may introduce a new variant only
+  when an existing variant cannot express a real product state.
+- Page-specific decisions should be added under a clearly named section in the owning guideline
+  part or a linked page guideline when the page has enough durable exceptions to justify one.
+- Do not copy token values into task descriptions. Link to the guideline part and document only
+  the task-specific behavior.
+- Accessibility and responsive behavior are part of design acceptance, not a final polish phase.
+- Pilot feedback may change these guidelines. Record approved changes here with the affected
+  principle or token; do not preserve obsolete alternatives in production guidance.
+- 2026-11-28: the Product Owner adopted the private-banking refresh of the review HTML (commit
+  `134b23f`) in full, including the 720px content width, the full `Tài sản & Nợ` bottom-bar label
+  and the inset navigation indicator. Where the HTML and an older rule here disagreed, the HTML
+  won, with one exception: `color.controlBorder` was darkened to `#858992` to stay above AA.
+- The approved issue #36 evidence is the
+  [`design-system-responsive-shell-review.html`](../design-system-responsive-shell-review.html)
+  design-contract review board. It illustrates this contract but is not a second source of truth
+  and does not approve the complete MVP clickable prototype described in section 16.
+- 2026-11-29: the guideline was split into topic parts behind the
+  [`design-guidelines.md`](../design-guidelines.md) index so a task loads only the parts it
+  touches. Section numbers and content did not change.

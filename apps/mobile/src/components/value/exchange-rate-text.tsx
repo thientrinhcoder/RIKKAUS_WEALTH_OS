@@ -3,10 +3,10 @@ import { Text } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
 import {
+  RATE_MISSING_CONVERSION_DETAIL,
   RATE_MISSING_REASON,
-  formatExchangeRate,
   formatMoney,
-  formatRateEffective,
+  formatRateLine,
   formatRatePerUnit,
   type Conversion,
   type ExchangeRateSnapshot,
@@ -25,7 +25,7 @@ export interface ExchangeRateTextProps {
   testID?: string;
 }
 
-/** The rate and its effective date, always together: `1 USD = 25.100 VND · hiệu lực 12/09/2026`. */
+/** The rate and its effective date on one line: `Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026`. */
 export function ExchangeRateText({
   rate,
   setupLabel,
@@ -51,25 +51,9 @@ export function ExchangeRateText({
   }
 
   return (
-    <View
-      accessibilityLabel={`Tỷ giá ${formatExchangeRate(rate)}, ${formatRateEffective(rate)}`}
-      accessible
-      style={styles.stack}
-      testID={testID}
-    >
-      <Text
-        style={{ color: theme.colors.onSurface }}
-        testID={`${testID}-rate`}
-        variant="titleLarge"
-      >
-        {formatExchangeRate(rate)}
-      </Text>
-      <Text
-        style={{ color: theme.colors.onSurfaceVariant }}
-        testID={`${testID}-effective`}
-        variant="bodyMedium"
-      >
-        {formatRateEffective(rate)}
+    <View accessible style={styles.stack} testID={testID}>
+      <Text style={{ color: theme.colors.onSurface }} testID={`${testID}-rate`} variant="bodyLarge">
+        {formatRateLine(rate)}
       </Text>
     </View>
   );
@@ -78,6 +62,9 @@ export function ExchangeRateText({
 export interface ConvertedMoneyProps {
   conversion: Conversion;
   variant?: FigureVariant;
+  /** The missing-rate path: "Bổ sung tỷ giá". Shown only with `onAddRate`. */
+  addRateLabel?: string;
+  onAddRate?: () => void;
   testID?: string;
 }
 
@@ -89,31 +76,63 @@ export interface ConvertedMoneyProps {
 export function ConvertedMoney({
   conversion,
   variant = 'titleLarge',
+  addRateLabel = 'Bổ sung tỷ giá',
+  onAddRate,
   testID = 'converted-money',
 }: ConvertedMoneyProps) {
   const theme = useAppTheme();
 
+  const provenance = (text: string) => (
+    <Text
+      style={{ color: theme.colors.onSurfaceVariant }}
+      testID={`${testID}-provenance`}
+      variant="bodyMedium"
+    >
+      {text}
+    </Text>
+  );
+
   if (conversion.status === 'reporting') {
     return (
-      <MoneyText amount={conversion.amount} currency="VND" testID={testID} variant={variant} />
+      <View style={styles.stack} testID={testID}>
+        <MoneyText
+          amount={conversion.amount}
+          currency="VND"
+          testID={`${testID}-reporting`}
+          variant={variant}
+        />
+        {provenance('Nhập trực tiếp bằng VND')}
+      </View>
     );
   }
 
   if (conversion.status === 'unavailable') {
+    /**
+     * Without a rate the original amount is the answer: it leads at full size, and the reason and
+     * the path to add a rate follow underneath.
+     */
     return (
       <View style={styles.stack} testID={testID}>
-        <UnavailableValue
-          reason={`${conversion.reason}. Giá trị gốc vẫn được giữ.`}
-          testID={`${testID}-reporting`}
-          variant={variant === 'bodyMedium' ? 'bodyLarge' : variant}
-        />
         <MoneyText
           amount={conversion.original.amount}
           currency={conversion.original.currency}
           testID={`${testID}-original`}
-          tone="secondary"
-          variant="bodyLarge"
+          variant={variant}
         />
+        <Text
+          style={{ color: theme.colors.onSurfaceVariant }}
+          testID={`${testID}-reporting-reason`}
+          variant="bodyMedium"
+        >
+          {conversion.reason === RATE_MISSING_REASON
+            ? RATE_MISSING_CONVERSION_DETAIL
+            : `${conversion.reason}. Giá trị gốc vẫn được giữ.`}
+        </Text>
+        {onAddRate !== undefined ? (
+          <ActionButton onPress={onAddRate} testID={`${testID}-add-rate`} variant="secondary">
+            {addRateLabel}
+          </ActionButton>
+        ) : null}
       </View>
     );
   }
@@ -130,19 +149,19 @@ export function ConvertedMoney({
         testID={`${testID}-reporting`}
         variant={variant}
       />
-      <MoneyText
-        amount={conversion.original.amount}
-        currency={conversion.original.currency}
+      <Text
+        style={{ color: theme.colors.onSurfaceVariant }}
         testID={`${testID}-original`}
-        tone="secondary"
-        variant="bodyLarge"
-      />
+        variant="bodyMedium"
+      >
+        {`Giá trị gốc: ${formatMoney(conversion.original.amount, conversion.original.currency)}`}
+      </Text>
       <Text
         style={{ color: theme.colors.onSurfaceVariant }}
         testID={`${testID}-rate`}
         variant="bodyMedium"
       >
-        {`Tỷ giá ${formatRatePerUnit(conversion.rate)} · ${formatRateEffective(conversion.rate)}`}
+        {formatRateLine(conversion.rate)}
       </Text>
       <Text
         style={{ color: theme.colors.onSurfaceVariant }}

@@ -12,6 +12,8 @@ export {
   RATE_MISSING_REASON,
   convertToReporting,
   formatExchangeRate,
+  formatRateLine,
+  RATE_MISSING_CONVERSION_DETAIL,
   formatRateEffective,
   formatRatePerUnit,
   formatRateValue,
@@ -24,6 +26,7 @@ export {
 export {
   CURRENCIES,
   REPORTING_CURRENCY,
+  currencyInputOptions,
   currencyUnit,
   formatAmount,
   formatMoney,

@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { Icon, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
-import { spacing } from '@/ui/tokens';
-import { useAppTheme } from '@/ui/theme';
+import { radius, statusTints, spacing } from '@/ui/tokens';
+import { labelRoles } from '@/ui/typography';
 
 /**
  * One generic indicator for the five shared tones, per the Product Owner decision of
@@ -16,13 +16,28 @@ export const STATUS_TONES = ['success', 'warning', 'error', 'info', 'stale'] as 
 
 export type StatusTone = (typeof STATUS_TONES)[number];
 
-/** Section 12 requires a distinction to survive without colour, so each tone brings a shape. */
-const TONE_ICON: Record<StatusTone, string> = {
-  success: 'check-circle-outline',
-  warning: 'alert-outline',
-  error: 'close-circle-outline',
-  info: 'information-outline',
-  stale: 'clock-alert-outline',
+/**
+ * Section 12 requires a distinction to survive without colour, so each tone's 8pt dot has its own
+ * shape and the label always carries the meaning in words.
+ */
+const DOT_SIZE = spacing.sm;
+const ROUND = DOT_SIZE / 2;
+const SQUARE = radius.input / 2;
+
+const TONE_DOT: Record<StatusTone, { corner: number; rotate?: string }> = {
+  success: { corner: ROUND },
+  info: { corner: ROUND },
+  warning: { corner: SQUARE },
+  stale: { corner: SQUARE },
+  error: { corner: SQUARE, rotate: '45deg' },
+};
+
+const TONE_TINT: Record<StatusTone, (typeof statusTints)[keyof typeof statusTints]> = {
+  success: statusTints.success,
+  warning: statusTints.warning,
+  error: statusTints.error,
+  info: statusTints.info,
+  stale: statusTints.warning,
 };
 
 export interface StatusIndicatorProps {
@@ -33,28 +48,25 @@ export interface StatusIndicatorProps {
 }
 
 export function StatusIndicator({ tone, label, testID = 'status' }: StatusIndicatorProps) {
-  const theme = useAppTheme();
-
-  const color = {
-    success: theme.colors.success,
-    warning: theme.colors.warning,
-    error: theme.colors.error,
-    info: theme.colors.info,
-    stale: theme.colors.warning,
-  }[tone];
+  const tint = TONE_TINT[tone];
+  const dot = TONE_DOT[tone];
 
   return (
     <View
       accessibilityLabel={label}
       accessibilityRole="text"
-      style={styles.indicator}
+      style={[styles.indicator, { backgroundColor: tint.fill, borderColor: tint.border }]}
       testID={testID}
     >
-      {/** Paper's Icon does not forward testID, so the wrapper carries it. */}
-      <View testID={`${testID}-icon`}>
-        <Icon color={color} size={16} source={TONE_ICON[tone]} />
-      </View>
-      <Text style={{ color }} testID={`${testID}-label`} variant="labelLarge">
+      <View
+        style={[
+          styles.dot,
+          { backgroundColor: tint.text, borderRadius: dot.corner },
+          dot.rotate !== undefined && { transform: [{ rotate: dot.rotate }] },
+        ]}
+        testID={`${testID}-icon`}
+      />
+      <Text style={[labelRoles.statusLabel, { color: tint.text }]} testID={`${testID}-label`}>
         {label}
       </Text>
     </View>
@@ -64,7 +76,16 @@ export function StatusIndicator({ tone, label, testID = 'status' }: StatusIndica
 const styles = StyleSheet.create({
   indicator: {
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: radius.input,
+    borderWidth: 1,
     flexDirection: 'row',
-    gap: spacing.xs,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.base / 2,
+  },
+  dot: {
+    height: DOT_SIZE,
+    width: DOT_SIZE,
   },
 });

@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
     paddingHorizontal: spacing.xs,
-    width: 88,
+    width: 96,
   },
   item: {
     alignSelf: 'stretch',

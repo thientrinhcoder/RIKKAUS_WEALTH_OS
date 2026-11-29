@@ -77,7 +77,7 @@ export default function AssetScreen() {
                 <ActionButton
                   onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
                   testID="asset-unavailable-back"
-                  variant="text"
+                  variant="secondary"
                 >
                   Về trang trước an toàn
                 </ActionButton>
@@ -90,9 +90,10 @@ export default function AssetScreen() {
               </Text>
             }
             icon="close-circle-outline"
+            live="assertive"
             message="Không thể mở mục này"
             testID="asset-unavailable"
-            tone="neutral"
+            tone="error"
           />
         </View>
       );

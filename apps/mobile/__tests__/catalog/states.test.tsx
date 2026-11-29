@@ -40,8 +40,10 @@ describe('the states example', () => {
   it('gives the empty state a next action rather than a bare message', async () => {
     await renderStates();
 
-    expect(screen.getByTestId('catalog-empty-message')).toHaveTextContent('Chưa có tài sản nào');
-    expect(screen.getByRole('button', { name: 'Thêm tài sản đầu tiên' })).toBeTruthy();
+    expect(screen.getByTestId('catalog-empty-message')).toHaveTextContent(
+      'Chưa có tài sản để hiển thị.',
+    );
+    expect(screen.getByRole('button', { name: 'Mở hướng dẫn Thêm' })).toBeTruthy();
   });
 
   it('gives the partial state all four of its required parts', async () => {
@@ -71,9 +73,7 @@ describe('the states example', () => {
   it('distinguishes the offline error from the request error', async () => {
     await renderStates();
 
-    expect(screen.getByTestId('catalog-error-message')).toHaveTextContent(
-      'Không lưu được định giá mới.',
-    );
+    expect(screen.getByTestId('catalog-error-message')).toHaveTextContent('Không thể tải dữ liệu');
     expect(screen.getByTestId('catalog-offline-message')).toHaveTextContent(
       'Thiết bị đang ngoại tuyến.',
     );
@@ -82,7 +82,7 @@ describe('the states example', () => {
   it('states what was preserved in both error variants', async () => {
     await renderStates();
 
-    expect(screen.getByTestId('catalog-error-preserved')).toHaveTextContent(/vẫn được giữ lại/);
+    expect(screen.getByTestId('catalog-error-preserved')).toHaveTextContent(/được giữ nguyên/);
     expect(screen.getByTestId('catalog-offline-preserved')).toHaveTextContent(/vẫn nằm trên máy/);
   });
 

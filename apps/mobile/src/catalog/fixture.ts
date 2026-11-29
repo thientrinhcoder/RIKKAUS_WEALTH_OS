@@ -16,7 +16,8 @@ import { decimal, formatMoney } from '@/money';
  */
 
 export const EXCHANGE_RATE = {
-  pair: '1 USD = 25.100 VND',
+  /** The canonical rate line (Product Owner decision, 2026-11-28). */
+  line: 'Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026',
   rate: 25_100,
   updatedOn: '12/09/2026',
 } as const;

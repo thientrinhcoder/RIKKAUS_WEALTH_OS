@@ -115,7 +115,7 @@ describe('layout safety across the reviewed widths', () => {
     expect(content.minWidth).toBeUndefined();
   });
 
-  it.each([360, 375])('keeps the bottom bar to one line per destination at %ipx', async (width) => {
+  it.each([360, 375])('caps each bottom-bar label at two lines at %ipx', async (width) => {
     atWidth(width, 1.6);
     await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
 
@@ -124,11 +124,10 @@ describe('layout safety across the reviewed widths', () => {
       const [label] = within(item).getAllByText(destination.shortLabel);
 
       /**
-       * The bottom bar gives each destination a fifth of the width. A wrapped label makes its
-       * item taller than its siblings and knocks the row out of alignment, so the bar shows the
-       * short label on a single line instead.
+       * The bottom bar gives each destination a fifth of the width. The full name may wrap to a
+       * second line rather than truncate; the row stretches every item to the same height.
        */
-      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.numberOfLines).toBe(2);
     }
   });
 
@@ -157,14 +156,15 @@ describe('layout safety across the reviewed widths', () => {
       expect(screen.getByRole('tab', { name: destination.label })).toBeTruthy();
     }
 
-    expect(screen.queryByText('TS & Nợ')).toBeNull();
+    expect(screen.queryByText('Tài sản & Nợ')).toBeNull();
   });
 
-  it('shows the short label once there is room for it', async () => {
+  it('shows the full label once there is room for it', async () => {
     atWidth(375);
     await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
 
-    expect(screen.getByText('TS & Nợ')).toBeTruthy();
+    /** The top app bar title shows the active route only, so this is the bottom-bar label. */
+    expect(screen.getByText('Tài sản & Nợ')).toBeTruthy();
     /** The full label is still what assistive technology hears. */
     expect(screen.getByRole('tab', { name: 'Tài sản & Nợ' })).toBeTruthy();
   });
@@ -172,7 +172,7 @@ describe('layout safety across the reviewed widths', () => {
 
 describe('hierarchy consistency', () => {
   it.each([375, 768, 1440])(
-    'keeps one navigation list and one profile entry at %ipx',
+    'keeps one navigation list and one sign-out entry at %ipx',
     async (width) => {
       atWidth(width);
       await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
@@ -188,7 +188,7 @@ describe('hierarchy consistency', () => {
 
       expect(chromes).toHaveLength(1);
       expect(chromes[0]?.props.accessibilityRole).toBe('tablist');
-      expect(screen.getAllByRole('button', { name: 'Hồ sơ và cài đặt' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'Mở xác nhận đăng xuất' })).toHaveLength(1);
       expect(screen.getAllByRole('tab')).toHaveLength(DESTINATIONS.length);
     },
   );

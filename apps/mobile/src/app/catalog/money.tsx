@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { CardShell } from '@/components/data';
-import { TextField } from '@/components/form';
+import { CurrencyField, TextField } from '@/components/form';
 import { ScreenHeading } from '@/components/shell/screen-heading';
 import {
   ConvertedMoney,
@@ -20,7 +20,9 @@ import {
   DECIMAL_PARSE_MESSAGES,
   RATE_LIMITS,
   convertToReporting,
+  currencyInputOptions,
   decimal,
+  fromFormValue,
   parseVietnameseDecimal,
   type DecimalParseOptions,
   type ExchangeRateSnapshot,
@@ -93,6 +95,35 @@ function ParseProbe({
   );
 }
 
+/** A real CurrencyField and the canonical decimal it would submit. */
+function CurrencyProbe({
+  currency,
+  label,
+  testID,
+}: {
+  currency: 'VND' | 'USD';
+  label: string;
+  testID: string;
+}) {
+  const [value, setValue] = useState('');
+  const submitted = fromFormValue(value);
+
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <CurrencyField
+        {...currencyInputOptions(currency)}
+        label={label}
+        onChangeValue={setValue}
+        testID={testID}
+        value={value}
+      />
+      <Text testID={`${testID}-submitted`} variant="bodyMedium">
+        {`Giá trị gửi API: ${submitted ?? '—'}`}
+      </Text>
+    </View>
+  );
+}
+
 export default function MoneyCatalog() {
   return (
     <View style={{ gap: spacing.lg }} testID="catalog-money">
@@ -125,13 +156,18 @@ export default function MoneyCatalog() {
           testID="r-converted"
         />
         <ConvertedMoney
+          conversion={convertToReporting(decimal('12002000000'), 'VND', RATE)}
+          testID="r-direct"
+        />
+        <ConvertedMoney
           conversion={convertToReporting(decimal('20000'), 'USD', null)}
+          onAddRate={() => {}}
           testID="r-no-rate"
         />
         <ExchangeRateText
           onSetup={() => {}}
           rate={null}
-          setupLabel="Thiết lập tỷ giá"
+          setupLabel="Bổ sung tỷ giá"
           testID="r-missing"
         />
       </Section>
@@ -140,7 +176,7 @@ export default function MoneyCatalog() {
         <PercentText testID="q-ratio" value={decimal('18.4')} variant="titleLarge" />
         <PercentText
           testID="q-unavailable"
-          unavailableReason="Tổng tài sản bằng 0 nên không thể tính tỷ lệ."
+          unavailableReason="Tổng tài sản bằng 0 nên không thể tính tỷ lệ. Hệ thống không hiển thị 0%, vô cực hoặc ô trống."
           value={null}
         />
       </Section>
@@ -180,7 +216,7 @@ export default function MoneyCatalog() {
           maxAgeDays={30}
           onUpdate={() => {}}
           testID="s-missing"
-          updateLabel="Thiết lập tỷ giá"
+          updateLabel="Bổ sung tỷ giá"
         />
       </Section>
 
@@ -214,6 +250,11 @@ export default function MoneyCatalog() {
           options={RATE_LIMITS}
           testID="p-rate"
         />
+      </Section>
+
+      <Section testID="money-entry" title="Ô nhập tiền">
+        <CurrencyProbe currency="VND" label="Giá trị VND" testID="e-vnd" />
+        <CurrencyProbe currency="USD" label="Giá trị USD" testID="e-usd" />
       </Section>
 
       <Section testID="money-live" title="Dữ liệu thật từ API (kiểm thử cục bộ)">

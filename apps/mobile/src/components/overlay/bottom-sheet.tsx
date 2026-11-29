@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action';
 import { spacing } from '@/ui/tokens';
+import { useAppTheme } from '@/ui/theme';
 import { OverlayShell, type DismissPolicy } from './overlay-shell';
 
 export interface BottomSheetProps {
@@ -34,6 +35,8 @@ export function BottomSheet({
   dismissPolicy = 'any-route',
   testID = 'bottom-sheet',
 }: BottomSheetProps) {
+  const theme = useAppTheme();
+
   return (
     <OverlayShell
       accessibilityLabel={accessibilityLabel}
@@ -45,8 +48,9 @@ export function BottomSheet({
     >
       {children}
 
-      <View style={styles.dismissRow}>
-        <ActionButton onPress={onDismiss} testID={`${testID}-dismiss`} variant="text">
+      {/** Section 5.3.1: the action row sits under a hairline rule. */}
+      <View style={[styles.dismissRow, { borderTopColor: theme.colors.outlineVariant }]}>
+        <ActionButton onPress={onDismiss} testID={`${testID}-dismiss`} variant="secondary">
           {dismissLabel}
         </ActionButton>
       </View>
@@ -57,6 +61,7 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   dismissRow: {
     alignItems: 'flex-end',
-    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    paddingTop: spacing.md,
   },
 });

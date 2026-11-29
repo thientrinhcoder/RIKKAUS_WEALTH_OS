@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Portal, Surface } from 'react-native-paper';
 
-import { elevation } from '@/ui/elevation';
-import { radius, spacing } from '@/ui/tokens';
+import { elevation, surfaceElevation } from '@/ui/elevation';
+import { radius, rules, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 /**
@@ -107,6 +107,7 @@ export function OverlayShell({
   }
 
   const scrimDismisses = dismissPolicy === 'any-route';
+  const lift = surfaceElevation(elevation.modal);
 
   return (
     <Portal>
@@ -129,11 +130,12 @@ export function OverlayShell({
         <Surface
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="none"
-          elevation={elevation.modal.level}
+          elevation={lift.level}
           style={[
             styles.panel,
             placement === 'bottom' ? styles.panelBottom : styles.panelCenter,
-            { backgroundColor: theme.colors.surface },
+            { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.brandNavy },
+            lift.style,
           ]}
           testID={`${testID}-panel`}
         >
@@ -164,10 +166,14 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
   },
+  /** Section 5.3.1: a 3pt navy top border and 32pt top padding. */
   panel: {
+    borderTopWidth: rules.overlayTop,
     gap: spacing.md,
     maxWidth: 560,
-    padding: spacing.md,
+    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
     width: '100%',
   },
   panelCenter: {

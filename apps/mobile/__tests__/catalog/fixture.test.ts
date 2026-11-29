@@ -41,7 +41,7 @@ describe('the catalog fixture reconciles', () => {
   });
 
   it('carries the exchange rate with the date it was entered', () => {
-    expect(EXCHANGE_RATE.pair).toBe('1 USD = 25.100 VND');
+    expect(EXCHANGE_RATE.line).toBe('Tỷ giá 25.100 VND/USD · hiệu lực 12/09/2026');
     expect(EXCHANGE_RATE.updatedOn).toBe('12/09/2026');
   });
 });

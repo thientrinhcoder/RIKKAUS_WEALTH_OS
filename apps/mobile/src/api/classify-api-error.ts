@@ -102,8 +102,8 @@ const SERVER_UNAVAILABLE: Copy = {
 };
 
 const NETWORK: Copy = {
-  title: 'Không kết nối được máy chủ',
-  message: 'Kiểm tra kết nối mạng rồi thử lại.',
+  title: 'Không thể tải dữ liệu',
+  message: 'Kiểm tra kết nối và thử lại.',
   retryable: true,
 };
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { spacing } from '@/ui/tokens';
@@ -63,7 +63,10 @@ export function StateView({
       testID={testID}
     >
       <View style={styles.headline}>
-        {icon === undefined ? null : (
+        {busy === true ? (
+          /** Work in progress shows a spinner rather than a static icon (section 5.5). */
+          <ActivityIndicator color={toneColor} size={20} testID={`${testID}-spinner`} />
+        ) : icon === undefined ? null : (
           /** Paper's Icon does not forward testID, so the wrapper carries it. */
           <View testID={`${testID}-icon`}>
             <Icon color={toneColor} size={20} source={icon} />

@@ -66,11 +66,17 @@ describe('required UI-graphic pairs meet the 3:1 threshold', () => {
 });
 
 describe('documented exceptions stay documented', () => {
-  it('keeps heritage gold usable for large text but not for normal text', () => {
+  /**
+   * Bronze clears 4.5:1 on canvas by 0.03, but section 4 still restricts it to large decorative
+   * accents. Only the large-text floor is a contract; the normal-text pass is incidental.
+   */
+  it('keeps heritage gold usable for large text and decorative rules', () => {
     expect(contrastRatio(colors.heritageGold, colors.canvas)).toBeGreaterThanOrEqual(
       WCAG_AA.largeText,
     );
-    expect(contrastRatio(colors.heritageGold, colors.canvas)).toBeLessThan(WCAG_AA.normalText);
+    expect(contrastRatio(colors.heritageGold, colors.surface)).toBeGreaterThanOrEqual(
+      WCAG_AA.largeText,
+    );
   });
 
   it('confirms the decorative border is too quiet to be an interactive boundary', () => {

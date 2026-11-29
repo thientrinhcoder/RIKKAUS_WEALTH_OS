@@ -93,13 +93,30 @@ than 8081 needs that origin in `API_ALLOWED_ORIGINS`. The executed frontend case
 | Sign out                    | `curl -s -i -b jar.txt -c jar.txt -X POST http://localhost:8380/api/v1/auth/logout -H 'X-Rikkaus-Client: web' -H 'Origin: http://localhost:8081'`                                                                | 204 with `Set-Cookie: rikkaus_refresh=; Max-Age=0`                         |
 | Preflight                   | `curl -s -i -X OPTIONS http://localhost:8380/api/v1/auth/refresh -H 'Origin: http://localhost:8081' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type,x-rikkaus-client'` | 200 with `Access-Control-Allow-Credentials: true` and the exact origin     |
 
-## 4. Confirm the development sign-in is absent elsewhere
+## 4. Walk the identity screens in the web app
+
+Sign in from `/sign-in` with **Đăng nhập phát triển** (section 2), then check each row at 360px and
+1440px wide. The recorded screenshots are under
+[`plans/261128-1034-epic-1-design-refresh-alignment/evidence/after/`](../plans/261128-1034-epic-1-design-refresh-alignment/evidence/after/).
+
+| Screen | How to reach it | Expect |
+|---|---|---|
+| Sign-out, cancel | Tap the avatar (initials, label `Mở xác nhận đăng xuất`) in the navy top bar, then **Tiếp tục sử dụng** | `Đăng xuất khỏi Rikkaus?` opens in one tap; cancelling closes it and the shell stays signed in |
+| Sign-out, confirm | Tap the avatar, then **Đăng xuất** (white button, red text and border, alert icon) | The session ends and `/sign-in` shows the entry screen; a reload does not restore the session |
+| Sign-out failure | Stop the API, then confirm sign-out | A snackbar `Chưa đăng xuất được. …` with **Thử lại**; the shell stays signed in |
+| Expired | Signed in, copy the `rikkaus_refresh` cookie value from DevTools and spend it once with `curl` (section 3, "Reuse revokes"), then reload the tab | The restore's renewal is refused: `Phiên đăng nhập đã hết hạn` replaces the shell and no financial content is visible behind it |
+| Revoked | As above, but do not reload: wait until the 15-minute access token has expired, then refocus the tab | The session check and its renewal are refused: `Phiên đăng nhập đã kết thúc`; signing in again opens Tổng quan, not the previous deep link |
+| Read-denied | Open `/holdings/00000000-0000-4000-8000-000000000000` | `Không thể mở mục này` in error tone, announced as an alert, with **Quay lại Tổng quan** and the bordered **Về trang trước an toàn** |
+
+There is no `/profile` page any more; the avatar is the only sign-out entry.
+
+## 5. Confirm the development sign-in is absent elsewhere
 
 Run the same jar without `--spring.profiles.active=local` (supply `RIKKAUS_JWT_SECRET`, 32+ bytes) and
 `POST /api/v1/auth/dev-sign-in`: 401 without a token, 404 `not-found` with a valid one. It is also absent
 from `services/api/openapi/openapi.json`.
 
-## 5. Clean up
+## 6. Clean up
 
 Stop the API process you started. Development accounts can be removed with
 `delete from wealth.users where google_subject like 'local-dev|%';` (their sessions cascade).
