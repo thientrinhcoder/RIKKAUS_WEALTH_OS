@@ -1,0 +1,137 @@
+/**
+ * The Vietnamese vocabulary of the asset catalog: the eleven stored categories, the five display
+ * groups the accepted design (#51) arranges them in, and the liquidity and currency choices.
+ *
+ * The API publishes constants only and leaves the copy to the client, so this is the one place the
+ * labels live. Groups are presentation: every category belongs to exactly one group, so the group
+ * subtotals add up to the catalog total.
+ */
+
+export const ASSET_CATEGORIES = [
+  'CASH',
+  'BANK_ACCOUNT',
+  'TERM_DEPOSIT',
+  'LISTED_SECURITIES',
+  'BOND',
+  'INVESTMENT_FUND',
+  'REAL_ESTATE',
+  'PRIVATE_BUSINESS_EQUITY',
+  'VEHICLE_OR_VALUABLE_ASSET',
+  'COLLECTIBLE',
+  'OTHER_ASSET',
+] as const;
+
+export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
+
+export const CATEGORY_LABELS: Record<AssetCategory, string> = {
+  CASH: 'Tiền mặt',
+  BANK_ACCOUNT: 'Tài khoản ngân hàng',
+  TERM_DEPOSIT: 'Tiền gửi có kỳ hạn',
+  LISTED_SECURITIES: 'Chứng khoán niêm yết',
+  BOND: 'Trái phiếu',
+  INVESTMENT_FUND: 'Quỹ đầu tư',
+  REAL_ESTATE: 'Bất động sản',
+  PRIVATE_BUSINESS_EQUITY: 'Vốn góp doanh nghiệp tư nhân',
+  VEHICLE_OR_VALUABLE_ASSET: 'Phương tiện hoặc tài sản có giá trị',
+  COLLECTIBLE: 'Đồ sưu tầm',
+  OTHER_ASSET: 'Tài sản khác',
+};
+
+/** One example per category, shown under the choice in the category picker. */
+export const CATEGORY_EXAMPLES: Record<AssetCategory, string> = {
+  CASH: 'Ví dụ: tiền mặt dự phòng tại nhà',
+  BANK_ACCOUNT: 'Ví dụ: tài khoản thanh toán, tài khoản USD',
+  TERM_DEPOSIT: 'Ví dụ: tiền gửi 12 tháng',
+  LISTED_SECURITIES: 'Ví dụ: danh mục cổ phiếu HOSE',
+  BOND: 'Ví dụ: trái phiếu Chính phủ Việt Nam',
+  INVESTMENT_FUND: 'Ví dụ: quỹ mở cổ phiếu',
+  REAL_ESTATE: 'Ví dụ: căn hộ, đất nền',
+  PRIVATE_BUSINESS_EQUITY: 'Ví dụ: vốn góp công ty gia đình',
+  VEHICLE_OR_VALUABLE_ASSET: 'Ví dụ: ô tô, vàng miếng',
+  COLLECTIBLE: 'Ví dụ: đồng hồ cơ, tranh',
+  OTHER_ASSET: 'Ví dụ: khoản đặt cọc mặt bằng',
+};
+
+export interface AssetGroup {
+  key: string;
+  label: string;
+  categories: readonly AssetCategory[];
+}
+
+export const ASSET_GROUPS: readonly AssetGroup[] = [
+  {
+    key: 'cash-equivalents',
+    label: 'Tiền và tương đương tiền',
+    categories: ['CASH', 'BANK_ACCOUNT', 'TERM_DEPOSIT'],
+  },
+  {
+    key: 'financial-investments',
+    label: 'Đầu tư tài chính',
+    categories: ['LISTED_SECURITIES', 'BOND', 'INVESTMENT_FUND'],
+  },
+  { key: 'real-estate', label: 'Bất động sản', categories: ['REAL_ESTATE'] },
+  { key: 'private-investments', label: 'Đầu tư tư nhân', categories: ['PRIVATE_BUSINESS_EQUITY'] },
+  {
+    key: 'personal-other',
+    label: 'Tài sản cá nhân và khác',
+    categories: ['VEHICLE_OR_VALUABLE_ASSET', 'COLLECTIBLE', 'OTHER_ASSET'],
+  },
+];
+
+export function groupOf(category: AssetCategory): AssetGroup {
+  const group = ASSET_GROUPS.find((candidate) => candidate.categories.includes(category));
+
+  if (group === undefined) {
+    throw new Error(`Category ${category} has no display group`);
+  }
+
+  return group;
+}
+
+export function isAssetCategory(value: unknown): value is AssetCategory {
+  return typeof value === 'string' && (ASSET_CATEGORIES as readonly string[]).includes(value);
+}
+
+export const LIQUIDITIES = ['HIGH', 'MEDIUM', 'LOW'] as const;
+
+export type Liquidity = (typeof LIQUIDITIES)[number];
+
+export const LIQUIDITY_LABELS: Record<Liquidity, string> = {
+  HIGH: 'Cao',
+  MEDIUM: 'Trung bình',
+  LOW: 'Thấp',
+};
+
+export const LIQUIDITY_DESCRIPTIONS: Record<Liquidity, string> = {
+  HIGH: 'Dễ tiếp cận hoặc chuyển đổi.',
+  MEDIUM: 'Cần thêm điều kiện hoặc quy trình.',
+  LOW: 'Không phù hợp cho nhu cầu tiền gần.',
+};
+
+export const LIQUIDITY_OPTIONS = LIQUIDITIES.map((value) => ({
+  value,
+  label: `${LIQUIDITY_LABELS[value]} — ${LIQUIDITY_DESCRIPTIONS[value]}`,
+}));
+
+export const CURRENCY_OPTIONS = [
+  { value: 'VND', label: 'VND' },
+  { value: 'USD', label: 'USD' },
+] as const;
+
+export const ASSET_SORTS = ['-valuationDate', 'valuationDate', 'name', '-name'] as const;
+
+export type AssetSort = (typeof ASSET_SORTS)[number];
+
+export const SORT_LABELS: Record<AssetSort, string> = {
+  '-valuationDate': 'Ngày định giá mới nhất',
+  valuationDate: 'Ngày định giá cũ nhất',
+  name: 'Tên A–Z',
+  '-name': 'Tên Z–A',
+};
+
+/** Labels for the record kinds a deletion can touch, as the deletion-impact body names them. */
+export const LINKED_RECORD_LABELS = {
+  ASSET_VALUATION: 'bản ghi định giá',
+  LIABILITY: 'khoản nợ',
+  CASH_FLOW_ENTRY: 'khoản dòng tiền',
+} as const;

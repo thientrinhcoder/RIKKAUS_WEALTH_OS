@@ -1,9 +1,6 @@
-import { ScreenHeading } from '@/components/shell/screen-heading';
+import { AssetListScreen } from '@/features/assets';
 
-/**
- * Destination placeholder. Domain content arrives with its own MVP slice; this phase only
- * proves the shell routes to it and moves focus to its heading.
- */
+/** `Tài sản & Nợ`: the asset catalog with search, filters and the five display groups. */
 export default function HoldingsScreen() {
-  return <ScreenHeading>Tài sản & Nợ</ScreenHeading>;
+  return <AssetListScreen />;
 }
