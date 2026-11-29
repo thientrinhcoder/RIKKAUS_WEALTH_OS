@@ -5,6 +5,7 @@ import com.rikkaus.wealth.onboarding.domain.OnboardingStatus;
 import com.rikkaus.wealth.onboarding.domain.OnboardingStep;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.List;
 
@@ -30,11 +31,11 @@ public record OnboardingResponse(
         @Schema(
                         description = "When the user first reviewed their dashboard. Null until the client records it.",
                         example = "2026-11-14T12:05:41.208Z")
-                Instant dashboardReviewedAt,
+                @Nullable Instant dashboardReviewedAt,
         @Schema(description = "When the user completed the flow. Null unless status is COMPLETED.")
-                Instant completedAt,
+                @Nullable Instant completedAt,
         @Schema(description = "When the user dismissed the flow. Null unless status is DISMISSED.")
-                Instant dismissedAt) {
+                @Nullable Instant dismissedAt) {
 
     /** One checklist step. */
     @Schema(name = "OnboardingStepState", description = "One checklist step and whether it is done now.")

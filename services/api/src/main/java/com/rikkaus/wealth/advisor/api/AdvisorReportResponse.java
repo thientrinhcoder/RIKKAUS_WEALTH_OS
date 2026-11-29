@@ -17,6 +17,7 @@ import com.rikkaus.wealth.advisor.application.AdvisorReport.Threshold;
 import com.rikkaus.wealth.advisor.application.AdvisorReport.Unit;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -187,11 +188,11 @@ public record AdvisorReportResponse(
                                             + " liquidity, 2 the period's cash flow, 3 reserve and structure, 4 goals,"
                                             + " 5 data freshness.",
                             example = "3")
-                    Integer tier,
+                    @Nullable Integer tier,
             @Schema(description = "Set exactly when ATTENTION.", example = "REVIEW_ASSET_CONCENTRATION")
-                    ActionFamily actionFamily,
+                    @Nullable ActionFamily actionFamily,
             @Schema(description = "The upstream observation, unchanged; null exactly when NOT_EVALUATED.")
-                    AdvisorObserved observed,
+                    @Nullable AdvisorObserved observed,
             AdvisorThreshold threshold,
             @ArraySchema(
                             arraySchema =
@@ -206,14 +207,14 @@ public record AdvisorReportResponse(
                                             + " the earliest payment or maturity in the window. A goal: its target"
                                             + " date. null otherwise.",
                             example = "2026-11-30")
-                    LocalDate dueDate,
+                    @Nullable LocalDate dueDate,
             @Schema(
                             description =
                                     "|observed.value - threshold.value| / threshold.value, six decimals HALF_UP; for a"
                                             + " goal (100 - coverage) / 100, negative when the plan covers more than"
                                             + " required. null when the threshold is zero or a value is missing.",
                             example = "0.249792")
-                    BigDecimal relativeDeviation,
+                    @Nullable BigDecimal relativeDeviation,
             @Schema(
                             description =
                                     "The item-level note, the data limit of this finding: USER_ASSUMED_RETURN for a"
@@ -228,7 +229,7 @@ public record AdvisorReportResponse(
                                             + " notEvaluatedReason, or a goal's first unavailableReasons entry"
                                             + " (TIMELINE_<timeline> when it has none).",
                             example = "NO_LIABILITIES")
-                    String reason) {}
+                    @Nullable String reason) {}
 
     @Schema(description = "What the upstream rule measured.")
     public record AdvisorObserved(
@@ -236,20 +237,20 @@ public record AdvisorReportResponse(
                     BigDecimal value,
             @Schema(example = "FRACTION") Unit unit,
             @Schema(description = "The upstream subject, such as the largest category; null otherwise.", example = "REAL_ESTATE")
-                    String subject,
-            @Schema(description = "The upstream observed date; null otherwise.") LocalDate date,
+                    @Nullable String subject,
+            @Schema(description = "The upstream observed date; null otherwise.") @Nullable LocalDate date,
             @Schema(
                             description =
                                     "Snapshot: the upstream numerator. Health: the numerator of the indicator in"
                                             + " dependsOn. Goal: the planned monthly contribution. null otherwise.",
                             example = "7500000000.00")
-                    BigDecimal numeratorVnd,
+                    @Nullable BigDecimal numeratorVnd,
             @Schema(
                             description =
                                     "Snapshot: the upstream denominator. Health: the denominator of the indicator in"
                                             + " dependsOn. Goal: the required monthly contribution. null otherwise.",
                             example = "12002000000.00")
-                    BigDecimal denominatorVnd) {}
+                    @Nullable BigDecimal denominatorVnd) {}
 
     @Schema(description = "The upstream threshold, unchanged; the advisor defines none.")
     public record AdvisorThreshold(
@@ -260,23 +261,23 @@ public record AdvisorReportResponse(
                             example = "GREATER_THAN")
                     Comparison comparison,
             @Schema(description = "null only when the upstream threshold is itself an unconvertible sum.", example = "0.500000")
-                    BigDecimal value,
+                    @Nullable BigDecimal value,
             @Schema(example = "FRACTION") Unit unit,
             @Schema(
                             description = "The fully qualified configuration property the value comes from, when there is one.",
                             example = "rikkaus.snapshot.insights.max-category-share")
-                    String property) {}
+                    @Nullable String property) {}
 
     @Schema(description = "A record behind a finding, openable from the report.")
     public record AdvisorAffectedRecord(
             @Schema(example = "ASSET") RecordType sourceType,
-            @Schema(description = "null for EXCHANGE_RATE, which has no identifier.") UUID sourceId,
+            @Schema(description = "null for EXCHANGE_RATE, which has no identifier.") @Nullable UUID sourceId,
             @Schema(
                             description =
                                     "The record's name as the user entered it; null when the upstream evidence carries"
                                             + " none (financial-health rows, the exchange rate).",
                             example = "Căn hộ Thảo Điền")
-                    String name,
+                    @Nullable String name,
             @Schema(
                             description = "The route that reads the record.",
                             example = "/api/v1/assets/6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531")
@@ -313,8 +314,8 @@ public record AdvisorReportResponse(
                     List<String> findingIds,
             @ArraySchema(arraySchema = @Schema(description = "The union of the findings' records, each once."))
                     List<AdvisorAffectedRecord> affectedRecords,
-            @Schema(description = "The nearest of the findings' due dates.") LocalDate dueDate,
-            @Schema(description = "The largest of the findings' relative deviations.") BigDecimal relativeDeviation,
+            @Schema(description = "The nearest of the findings' due dates.") @Nullable LocalDate dueDate,
+            @Schema(description = "The largest of the findings' relative deviations.") @Nullable BigDecimal relativeDeviation,
             @ArraySchema(arraySchema = @Schema(description = "The findings' notes, each once, in finding order."))
                     List<NoteId> noteIds) {}
 }

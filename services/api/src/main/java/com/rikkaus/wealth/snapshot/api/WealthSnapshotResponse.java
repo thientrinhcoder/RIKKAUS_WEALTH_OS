@@ -11,6 +11,7 @@ import com.rikkaus.wealth.snapshot.application.WealthSnapshot.Group;
 import com.rikkaus.wealth.snapshot.application.WealthSnapshot.SourceType;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,7 +34,7 @@ public record WealthSnapshotResponse(
                 description =
                         "The USD/VND rate declared in settings, which every USD asset is converted with; null when"
                                 + " none is declared. USD liabilities are converted at their own usdToVndRate instead.")
-                WealthSnapshotExchangeRate exchangeRate,
+                @Nullable WealthSnapshotExchangeRate exchangeRate,
         @Schema(
                         description =
                                 "False when at least one USD asset could not be converted because no settings rate"
@@ -203,18 +204,18 @@ public record WealthSnapshotResponse(
                                     "totalAssets minus totalLiabilities; may be negative. Null when either amountVnd is"
                                             + " null.",
                             example = "10470000000.00")
-                    BigDecimal netWorth,
+                    @Nullable BigDecimal netWorth,
             @Schema(
                             description =
                                     "totalLiabilities / totalAssets as a fraction, six decimals, HALF_UP (0.127645 is"
                                             + " 12.7645 %). Null when total assets are zero or either amountVnd is null.",
                             example = "0.127645")
-                    BigDecimal debtToAssetRatio,
+                    @Nullable BigDecimal debtToAssetRatio,
             @Schema(description = "Assets whose liquidity is HIGH, converted to VND.") WealthSnapshotTotal liquidAssets,
             @Schema(
                             description = "The newest date in sourceDates; null when there is no source.",
                             example = "2026-09-19")
-                    LocalDate lastDataUpdate) {}
+                    @Nullable LocalDate lastDataUpdate) {}
 
     @Schema(
             description =
@@ -222,7 +223,7 @@ public record WealthSnapshotResponse(
                             + " excluded; knownAmountVnd is always the sum of the converted records.")
     public record WealthSnapshotTotal(
             @Schema(description = "The total, or null when excludedRecordCount > 0.", example = "12002000000.00")
-                    BigDecimal amountVnd,
+                    @Nullable BigDecimal amountVnd,
             @Schema(description = "The sum of the records that were converted.", example = "12002000000.00")
                     BigDecimal knownAmountVnd,
             @Schema(description = "Every record in the set.", example = "11") int recordCount,
@@ -237,7 +238,7 @@ public record WealthSnapshotResponse(
     public record WealthSnapshotCategory(
             @Schema(description = "The asset category code.", example = "REAL_ESTATE") String category,
             @Schema(description = "The sum, or null when a record is excluded.", example = "6100000000.00")
-                    BigDecimal amountVnd,
+                    @Nullable BigDecimal amountVnd,
             @Schema(description = "The sum of the converted records.", example = "6100000000.00")
                     BigDecimal knownAmountVnd,
             @Schema(example = "1") int recordCount,
@@ -247,7 +248,7 @@ public record WealthSnapshotResponse(
     public record WealthSnapshotLiquidity(
             @Schema(description = "HIGH, MEDIUM or LOW.", example = "HIGH") String liquidity,
             @Schema(description = "The sum, or null when a record is excluded.", example = "3180000000.00")
-                    BigDecimal amountVnd,
+                    @Nullable BigDecimal amountVnd,
             @Schema(description = "The sum of the converted records.", example = "3180000000.00")
                     BigDecimal knownAmountVnd,
             @Schema(example = "4") int recordCount,
@@ -303,14 +304,14 @@ public record WealthSnapshotResponse(
                                     "The recurring payment for PAYMENT, the outstanding balance for MATURITY, in the"
                                             + " liability's currency. Null when no recurring payment is stated.",
                             example = "18750000.00")
-                    BigDecimal amount,
+                    @Nullable BigDecimal amount,
             @Schema(example = "VND") Currency currency,
             @Schema(
                             description =
                                     "amount in VND at the liability's own rate; null when amount is null or it is USD"
                                             + " and the liability has no rate.",
                             example = "18750000.00")
-                    BigDecimal amountVnd) {}
+                    @Nullable BigDecimal amountVnd) {}
 
     @Schema(description = "The date one source contributes to the snapshot.")
     public record WealthSnapshotSourceDate(
@@ -318,9 +319,9 @@ public record WealthSnapshotResponse(
             @Schema(
                             description = "The asset or liability; null for EXCHANGE_RATE.",
                             example = "6a1f3c9e-2b47-4d85-9e10-c7b4a2d8f531")
-                    UUID sourceId,
+                    @Nullable UUID sourceId,
             @Schema(description = "Its name; null for EXCHANGE_RATE.", example = "Danh mục cổ phiếu HOSE")
-                    String name,
+                    @Nullable String name,
             @Schema(
                             description =
                                     "An asset's valuationDate, the day (in timeZone) a liability was last saved, or the"
@@ -340,7 +341,7 @@ public record WealthSnapshotResponse(
             @Schema(
                             description = "value in VND; null when USD and no rate is declared.",
                             example = "502000000.00")
-                    BigDecimal valueVnd,
+                    @Nullable BigDecimal valueVnd,
             @Schema(example = "2026-09-12") LocalDate valuationDate) {}
 
     @Schema(description = "A liability as the snapshot counts it.")
@@ -366,11 +367,11 @@ public record WealthSnapshotResponse(
                                     "outstandingBalance in VND at the liability's own usdToVndRate; null when USD and"
                                             + " the liability has no rate.",
                             example = "1500000000.00")
-                    BigDecimal outstandingBalanceVnd,
-            @Schema(example = "2026-12-20") LocalDate nextPaymentDate,
-            @Schema(example = "2041-09-20") LocalDate maturityDate,
-            @Schema(example = "18750000.00") BigDecimal recurringPaymentAmount,
-            @Schema(example = "MONTHLY") String recurringPaymentFrequency,
+                    @Nullable BigDecimal outstandingBalanceVnd,
+            @Schema(example = "2026-12-20") @Nullable LocalDate nextPaymentDate,
+            @Schema(example = "2041-09-20") @Nullable LocalDate maturityDate,
+            @Schema(example = "18750000.00") @Nullable BigDecimal recurringPaymentAmount,
+            @Schema(example = "MONTHLY") @Nullable String recurringPaymentFrequency,
             @Schema(description = "The day, in timeZone, the liability was last saved.", example = "2026-11-22")
                     LocalDate updatedOn) {}
 }

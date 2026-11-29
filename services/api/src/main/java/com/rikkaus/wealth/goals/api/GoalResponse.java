@@ -4,6 +4,7 @@ import com.rikkaus.wealth.goals.domain.Goal;
 import com.rikkaus.wealth.goals.domain.GoalType;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,11 +35,11 @@ public record GoalResponse(
                 BigDecimal currentAllocatedAmount,
         @Schema(description = "The date to reach the goal by.", example = "2030-12-31") LocalDate targetDate,
         @Schema(description = "Planned monthly contribution. Null when not stated.", example = "25000000.00")
-                BigDecimal plannedMonthlyContribution,
+                @Nullable BigDecimal plannedMonthlyContribution,
         @Schema(
                         description = "The user's assumed annual return in percent. Null when no assumption.",
                         example = "7.00")
-                BigDecimal expectedAnnualReturnPercent,
+                @Nullable BigDecimal expectedAnnualReturnPercent,
         @Schema(description = "When the server first stored this goal.", example = "2026-11-14T10:35:40.512Z")
                 Instant createdAt,
         @Schema(description = "When the server last stored a change to it.", example = "2026-11-14T10:35:40.512Z")

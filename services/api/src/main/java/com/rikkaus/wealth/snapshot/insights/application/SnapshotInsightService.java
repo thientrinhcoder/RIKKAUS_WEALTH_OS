@@ -53,7 +53,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SnapshotInsightService {
 
-    private static final String LOW_LIQUIDITY = "LOW";
+    private static final String HIGH_LIQUIDITY = "HIGH";
 
     private static final Locale VIETNAMESE = Locale.forLanguageTag("vi-VN");
 
@@ -66,7 +66,7 @@ public class SnapshotInsightService {
                 new Thresholds(
                         fraction(properties.maxCategoryShare()),
                         fraction(properties.maxDebtToAssetRatio()),
-                        fraction(properties.maxLowLiquidityShare()),
+                        fraction(properties.minLiquidShare()),
                         properties.dueWindowDays(),
                         properties.maxValuationAgeDays(),
                         properties.maxExchangeRateAgeDays());
@@ -146,29 +146,31 @@ public class SnapshotInsightService {
                 liabilityEvidence(snapshot, snapshot.liabilities().stream()));
     }
 
-    /** The share of total assets marked {@code LOW}; the evidence is those assets, possibly none. */
+    /**
+     * The share of total assets marked {@code HIGH}, the snapshot's liquid assets; liquidity is low when
+     * that share is below the minimum. The evidence is those liquid assets, possibly none.
+     */
     private Insight lowLiquidityShare(WealthSnapshot snapshot) {
-        Threshold threshold =
-                new Threshold(Comparison.GREATER_THAN, thresholds.maxLowLiquidityShare(), Unit.FRACTION);
+        Threshold threshold = new Threshold(Comparison.LESS_THAN, thresholds.minLiquidShare(), Unit.FRACTION);
         Optional<Insight> unavailable = shareUnavailable(RuleId.LOW_LIQUIDITY_SHARE, threshold, snapshot);
         if (unavailable.isPresent()) {
             return unavailable.get();
         }
         BigDecimal total = snapshot.kpis().totalAssets().amountVnd();
-        // No LOW asset is a real zero: the total is known and none of it is of low liquidity.
-        BigDecimal low = snapshot.assetsByLiquidity().stream()
-                .filter(group -> LOW_LIQUIDITY.equals(group.key()))
+        // No HIGH asset is a real zero: the total is known and none of it can be used at once.
+        BigDecimal liquid = snapshot.assetsByLiquidity().stream()
+                .filter(group -> HIGH_LIQUIDITY.equals(group.key()))
                 .map(group -> group.aggregate().amountVnd())
                 .findFirst()
                 .orElse(BigDecimal.ZERO.setScale(total.scale()));
-        BigDecimal share = share(low, total);
+        BigDecimal share = share(liquid, total);
         return judged(
                 RuleId.LOW_LIQUIDITY_SHARE,
-                share.compareTo(threshold.value()) > 0,
-                new Observed(share, Unit.FRACTION, null, low, total, null),
+                share.compareTo(threshold.value()) < 0,
+                new Observed(share, Unit.FRACTION, null, liquid, total, null),
                 threshold,
                 assetEvidence(snapshot, snapshot.assets().stream()
-                        .filter(line -> LOW_LIQUIDITY.equals(line.liquidity()))));
+                        .filter(line -> HIGH_LIQUIDITY.equals(line.liquidity()))));
     }
 
     /**

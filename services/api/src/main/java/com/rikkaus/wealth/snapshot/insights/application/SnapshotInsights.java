@@ -64,6 +64,8 @@ public record SnapshotInsights(
     public enum Comparison {
         /** {@code ATTENTION} when the observed value is strictly greater than the threshold. */
         GREATER_THAN,
+        /** {@code ATTENTION} when the observed value is strictly less than the threshold. */
+        LESS_THAN,
         /** {@code ATTENTION} when the observed value is less than or equal to the threshold. */
         AT_MOST
     }
@@ -81,7 +83,7 @@ public record SnapshotInsights(
     public record Thresholds(
             BigDecimal maxCategoryShare,
             BigDecimal maxDebtToAssetRatio,
-            BigDecimal maxLowLiquidityShare,
+            BigDecimal minLiquidShare,
             int dueWindowDays,
             int maxValuationAgeDays,
             int maxExchangeRateAgeDays) {}

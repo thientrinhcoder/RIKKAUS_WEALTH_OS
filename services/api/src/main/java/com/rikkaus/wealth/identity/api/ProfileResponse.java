@@ -2,6 +2,7 @@ package com.rikkaus.wealth.identity.api;
 
 import com.rikkaus.wealth.identity.domain.UserAccount;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.util.UUID;
 
 /**
@@ -26,7 +27,7 @@ public record ProfileResponse(
         @Schema(
                         description = "The name the user chose, or the Google name if they never chose one.",
                         example = "An Nguyễn")
-                String displayName) {
+                @Nullable String displayName) {
 
     static ProfileResponse of(UserAccount user) {
         return new ProfileResponse(user.getId(), user.getEmail(), user.effectiveDisplayName());

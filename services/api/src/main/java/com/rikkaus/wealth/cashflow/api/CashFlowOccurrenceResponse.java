@@ -7,6 +7,7 @@ import com.rikkaus.wealth.cashflow.domain.CashFlowOccurrence;
 import com.rikkaus.wealth.cashflow.domain.CashFlowRecurrence;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -49,7 +50,7 @@ public record CashFlowOccurrenceResponse(
         @Schema(
                         description = "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
                         example = "MONTHLY")
-                CashFlowRecurrence recurrence) {
+                @Nullable CashFlowRecurrence recurrence) {
 
     static CashFlowOccurrenceResponse of(CashFlowOccurrence occurrence) {
         CashFlowEntry entry = occurrence.entry();

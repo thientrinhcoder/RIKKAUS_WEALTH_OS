@@ -1,6 +1,7 @@
 package com.rikkaus.wealth.shared.deletion;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,9 +20,8 @@ public record LinkedRecordReference(
                         description =
                                 "The user's label for it: a liability's name, a cash-flow entry's notes. Null "
                                         + "for an entry recorded without notes.",
-                        example = "Vay mua nhà Vietcombank",
-                        nullable = true)
-                String label,
+                        example = "Vay mua nhà Vietcombank")
+                @Nullable String label,
         @Schema(description = "The affected record's category constant.", example = "BANK_LOAN")
                 String category) {
 

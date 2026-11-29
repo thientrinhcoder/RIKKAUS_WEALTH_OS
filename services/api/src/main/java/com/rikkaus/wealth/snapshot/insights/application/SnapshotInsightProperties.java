@@ -6,9 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * The system reference thresholds the six wealth snapshot insight rules are judged against.
  *
- * <p>A share or ratio above its maximum, a valuation or rate older than its maximum age, and a liability
- * due within the window are what turn an insight to {@code ATTENTION}. A value equal to its threshold is
- * not above it. The accepted design for issue #66 shows these values as a review fixture, not as an
+ * <p>A share or ratio above its maximum, the liquid share below its minimum, a valuation or rate older
+ * than its maximum age, and a liability due within the window are what turn an insight to
+ * {@code ATTENTION}. A value equal to its threshold is neither above nor below it. The accepted design for issue #66 shows these values as a review fixture, not as an
  * approved business configuration, which is why they live in configuration in one place: changing one is
  * a deployment decision, not a code change, and every response states the values it was judged with, so
  * a result can be reproduced after the configuration changes.
@@ -19,7 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param maxCategoryShare the largest asset category's share of total assets above which it is reported
  * @param maxDebtToAssetRatio total liabilities over total assets above which the ratio is reported
- * @param maxLowLiquidityShare the share of assets marked {@code LOW} above which it is reported
+ * @param minLiquidShare the share of total assets marked {@code HIGH} below which it is reported
  * @param dueWindowDays how many days after today a payment or maturity date still counts as upcoming
  * @param maxValuationAgeDays the age in days above which an asset's latest valuation is stale
  * @param maxExchangeRateAgeDays the age in days above which the declared USD/VND rate is stale
@@ -28,7 +28,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record SnapshotInsightProperties(
         BigDecimal maxCategoryShare,
         BigDecimal maxDebtToAssetRatio,
-        BigDecimal maxLowLiquidityShare,
+        BigDecimal minLiquidShare,
         Integer dueWindowDays,
         Integer maxValuationAgeDays,
         Integer maxExchangeRateAgeDays) {
@@ -44,13 +44,13 @@ public record SnapshotInsightProperties(
     public SnapshotInsightProperties {
         share(maxCategoryShare, "max-category-share");
         positiveFraction(maxDebtToAssetRatio, "max-debt-to-asset-ratio");
-        share(maxLowLiquidityShare, "max-low-liquidity-share");
+        share(minLiquidShare, "min-liquid-share");
         days(dueWindowDays, "due-window-days");
         days(maxValuationAgeDays, "max-valuation-age-days");
         days(maxExchangeRateAgeDays, "max-exchange-rate-age-days");
     }
 
-    /** A share of total assets can never exceed one, so a maximum above one would never be reached. */
+    /** A share of total assets can never exceed one, so a threshold above one would be meaningless. */
     private static void share(BigDecimal value, String name) {
         positiveFraction(value, name);
         if (value.compareTo(BigDecimal.ONE) > 0) {

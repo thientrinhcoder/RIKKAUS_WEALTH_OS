@@ -12,6 +12,7 @@ import com.rikkaus.wealth.shared.money.ExchangeRate;
 import com.rikkaus.wealth.shared.time.TimeConventions;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -224,9 +225,8 @@ public record CashFlowForecastResponse(
                             description =
                                     "MONTHLY, QUARTERLY or YEARLY for an entry; MONTHLY, QUARTERLY, SEMIANNUAL or YEARLY"
                                             + " for a liability; null for a one-time entry.",
-                            example = "MONTHLY",
-                            nullable = true)
-                    String cadence,
+                            example = "MONTHLY")
+                    @Nullable String cadence,
             @Schema(
                             description =
                                     "The date's position in the record's series: counted from an entry's effective date,"
@@ -285,9 +285,8 @@ public record CashFlowForecastResponse(
             @Schema(description = "The zone today is read in.", example = "Asia/Ho_Chi_Minh") String timeZone,
             @Schema(description = "The currency every total is expressed in.", example = "VND") Currency currency,
             @Schema(
-                            description = "The rate USD amounts were converted with. Null when the user has declared none.",
-                            nullable = true)
-                    CashFlowForecastExchangeRate exchangeRate,
+                            description = "The rate USD amounts were converted with. Null when the user has declared none.")
+                    @Nullable CashFlowForecastExchangeRate exchangeRate,
             @ArraySchema(
                             arraySchema = @Schema(description = "The asset categories the opening balance is made of."),
                             schema = @Schema(example = "BANK_ACCOUNT"))
@@ -295,9 +294,8 @@ public record CashFlowForecastResponse(
             @Schema(
                             description =
                                     "The days between today and the horizon that are not projected. Null when there are"
-                                            + " none.",
-                            nullable = true)
-                    CashFlowForecastDateRange notProjected) {}
+                                            + " none.")
+                    @Nullable CashFlowForecastDateRange notProjected) {}
 
     @Schema(description = "The user-declared USD/VND rate the forecast used.")
     public record CashFlowForecastExchangeRate(

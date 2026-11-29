@@ -84,7 +84,7 @@ public class AdvisorReportService {
     private static final Map<String, String> SNAPSHOT_PROPERTIES = Map.of(
             SnapshotInsights.RuleId.CATEGORY_CONCENTRATION.name(), "rikkaus.snapshot.insights.max-category-share",
             SnapshotInsights.RuleId.DEBT_TO_ASSET_RATIO.name(), "rikkaus.snapshot.insights.max-debt-to-asset-ratio",
-            SnapshotInsights.RuleId.LOW_LIQUIDITY_SHARE.name(), "rikkaus.snapshot.insights.max-low-liquidity-share",
+            SnapshotInsights.RuleId.LOW_LIQUIDITY_SHARE.name(), "rikkaus.snapshot.insights.min-liquid-share",
             SnapshotInsights.RuleId.UPCOMING_LIABILITY_DUE.name(), "rikkaus.snapshot.insights.due-window-days",
             SnapshotInsights.RuleId.STALE_VALUATION.name(), "rikkaus.snapshot.insights.max-valuation-age-days",
             SnapshotInsights.RuleId.STALE_EXCHANGE_RATE.name(), "rikkaus.snapshot.insights.max-exchange-rate-age-days");
@@ -517,7 +517,7 @@ public class AdvisorReportService {
                 "You may check the debt payments you entered against the income of the period, then review the result."));
         actions.put(ActionFamily.RECONCILE_CASH_WITH_RESERVE, new Action(
                 ActionId.COMPARE_LIQUID_ASSETS_WITH_RESERVE,
-                "You may compare your cash reserve with the assets that are slower to turn into cash, such as %s, then"
+                "You may compare the cash you can use at once, such as %s, with your reserve and upcoming needs, then"
                         + " review the result.",
                 "You may compare your cash reserve with the reference number of months of essential expenses, then"
                         + " review the result."));

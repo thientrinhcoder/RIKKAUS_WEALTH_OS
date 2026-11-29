@@ -2,6 +2,7 @@ package com.rikkaus.wealth.shared.deletion;
 
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -25,9 +26,8 @@ public record LinkedRecordEffect(
                         description =
                                 "For UNLINKED, the response member that becomes null on each affected record. "
                                         + "Null for DELETED.",
-                        example = "collateralAssetId",
-                        nullable = true)
-                String field,
+                        example = "collateralAssetId")
+                @Nullable String field,
         @Schema(description = "How many records are affected. Always at least 1.", example = "1")
                 long count,
         @ArraySchema(

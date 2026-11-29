@@ -7,6 +7,7 @@ import com.rikkaus.wealth.cashflow.domain.CashFlowRecurrence;
 import com.rikkaus.wealth.cashflow.domain.CashFlowTiming;
 import com.rikkaus.wealth.shared.money.Currency;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -40,16 +41,16 @@ public record CashFlowEntryResponse(
         @Schema(description = "The currency the amount is expressed in.", example = "VND") Currency currency,
         @Schema(description = "ONE_TIME or RECURRING.", example = "RECURRING") CashFlowTiming timing,
         @Schema(description = "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.", example = "MONTHLY")
-                CashFlowRecurrence recurrence,
+                @Nullable CashFlowRecurrence recurrence,
         @Schema(description = "The date a one-time entry applies, or the first date of a recurring one.", example = "2026-01-01")
                 LocalDate effectiveDate,
         @Schema(description = "The last date a recurring entry applies. Null when open-ended or one-time.", example = "2029-06-30")
-                LocalDate endDate,
+                @Nullable LocalDate endDate,
         @Schema(description = "The user's asset this entry refers to. Null when unlinked.", example = "a81d4f27-6c3e-4b19-8f55-0d2e7c9a3b64")
-                UUID linkedAssetId,
+                @Nullable UUID linkedAssetId,
         @Schema(description = "The user's liability this entry refers to. Null when unlinked.", example = "7d3e9a14-2c6b-4f81-a0d5-6b8e1f4c2a97")
-                UUID linkedLiabilityId,
-        @Schema(description = "The user's own note. Null when not recorded.", example = "Lương tháng") String notes,
+                @Nullable UUID linkedLiabilityId,
+        @Schema(description = "The user's own note. Null when not recorded.", example = "Lương tháng") @Nullable String notes,
         @Schema(description = "When the server first stored this entry.", example = "2026-11-14T10:42:11.503Z")
                 Instant createdAt,
         @Schema(description = "When the server last stored a change to it.", example = "2026-11-14T10:42:11.503Z")

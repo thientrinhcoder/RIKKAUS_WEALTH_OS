@@ -4,6 +4,7 @@ import com.rikkaus.wealth.assets.application.ValuationEntry;
 import com.rikkaus.wealth.assets.domain.AssetCurrency;
 import com.rikkaus.wealth.assets.domain.AssetValuation;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,17 +43,17 @@ public record AssetValuationResponse(
                                 "The USD/VND rate the user applied when recording this value. Null on a VND "
                                         + "record, and null when the user did not capture it.",
                         example = "25100.000000")
-                BigDecimal usdToVndRate,
+                @Nullable BigDecimal usdToVndRate,
         @Schema(
                         description = "The date the user states that rate took effect. Null whenever usdToVndRate is.",
                         example = "2026-09-12")
-                LocalDate rateEffectiveDate,
+                @Nullable LocalDate rateEffectiveDate,
         @Schema(description = "The user's note, or the reason for a correction. Null when not given.", example = "Cập nhật số dư sau khi đối chiếu sao kê.")
-                String note,
+                @Nullable String note,
         @Schema(
                         description = "The record this one corrects, when it is a correction. Null otherwise.",
                         example = "6d2f8a41-3b9c-4e07-8f15-2a7c4e9b0d63")
-                UUID correctsValuationId,
+                @Nullable UUID correctsValuationId,
         @Schema(
                         description =
                                 "True on exactly one record of an asset: the one its current value, currency "
