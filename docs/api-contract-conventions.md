@@ -1824,6 +1824,14 @@ last_data_update         = max(sourceDates[].date)
   `rateEffectiveDate`; the settings rate never touches a liability. A due item converts at its
   liability's rate too. The `EXCHANGE_RATE` source date is listed only when the settings rate converted
   an asset.
+- **Known gap (accepted 2026-11-29, Product Owner).** Only the wealth snapshot and its insights use the
+  liability's own rate. The cash-flow forecast (`ForecastSourceReader`, `CashFlowForecastService`) and
+  financial health (`FinancialHealthService`) still convert a USD liability's payments and maturity at
+  the **settings** rate, and leave it out as unconvertible when no settings rate is declared. So a
+  5.000 USD loan entered at 25.100 reads `125.500.000 ₫` in the snapshot and `125.100.000 ₫` in
+  forecast and health when the settings rate is 25.020. The advisor report, which combines snapshot and
+  health findings, can show both figures side by side. A follow-up Backend issue extends the
+  per-liability rate to those two readers.
 - Each line is converted on its own through `ConversionTrace` and rounded once to whole đồng; totals are
   sums of those rounded figures, so every total equals the sum of the lines the response carries. VND
   amounts are written with two decimals, like every catalog amount (`502000000.00`).
