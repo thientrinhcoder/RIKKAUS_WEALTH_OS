@@ -76,6 +76,22 @@ members as `T | null`. The hand-written schemas already read them with `.nullabl
 - A UI create of `Tiền mặt trong két 35.500.000 ₫` followed by a delete returned to the list with
   the snackbar (`rebase-delete-360`).
 
+## After the code review
+
+The fixes are listed in
+[`code-reviewer-261129-1729-fe-52-asset-catalog.md`](code-reviewer-261129-1729-fe-52-asset-catalog.md).
+On the final code, the API was started again on `63b3b52` and every scenario was re-run in the UI:
+
+- **360px:** S1 (fresh user `cuong.le@example.com`), S3 (offline and retry), S5, S7 and S8, S9,
+  S11 (totals and group collapse), S13, S14, S16 (`sort=-name`), S17 and S18, S19 (through L1 and
+  L3), S21 (unknown id on the edit route, and cross-user), S23.
+- **1440px:** S10 (USD create: `8.500 USD × 25.100 = 213.350.000 ₫`, rate from the stored
+  valuation), S15 and M1 (inline filter kept during the debounce), S20 (delete with a linked loan
+  and entry; `?confirm=true`; both links NULL in PostgreSQL).
+- **S25:** `currentValue: 0` → 400 `validation-failed` on `currentValue`.
+- **Review fixes:** H1, H2, M2, L1–L4 were each checked in the UI, with screenshots named
+  `final-…`.
+
 ## Defects found and fixed during the run
 
 - **The shell content did not scroll.** On a long screen the whole document scrolled, so the bottom
