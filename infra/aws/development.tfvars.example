@@ -18,9 +18,9 @@ api_desired_count = 1
 # America and Europe and add a round trip to every call.
 cloudfront_price_class = "PriceClass_200"
 
-# Browser origins permitted to call the API, comma-separated. Empty registers no CORS mapping at
-# all, which is the application's intended default. Fill this in once issue #46 publishes an Expo
-# web preview origin.
+# Extra browser origins permitted to call the API, comma-separated. The web preview is served from
+# the API's own hostname and is always allowed, so this stays empty unless another web client — a
+# local Expo dev server pointed at this API, say — needs access.
 api_allowed_origins = ""
 
 # Google OAuth, for after issue #42 merges. Until then leave all three empty: no parameter is
@@ -37,5 +37,6 @@ google_oauth_client_secret = ""
 # This environment serves HTTPS, so Google will accept a redirect URI here. Use the CloudFront
 # hostname from `tofu output -raw api_base_url` — for example
 # https://d2x3k9abcdef.cloudfront.net/auth/callback — and register the identical string on the
-# Google OAuth client, which compares it character for character.
+# Google OAuth client, which compares it character for character. That is the web preview's own
+# callback page; `tofu output -raw google_web_redirect_uri` prints it exactly.
 google_oauth_redirect_uris = ""

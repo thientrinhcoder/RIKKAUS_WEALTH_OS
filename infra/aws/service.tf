@@ -86,7 +86,7 @@ resource "aws_ecs_task_definition" "api" {
       environment = [
         { name = "DB_URL", value = local.jdbc_url },
         { name = "POSTGRES_USER", value = aws_db_instance.main.username },
-        { name = "API_ALLOWED_ORIGINS", value = var.api_allowed_origins },
+        { name = "API_ALLOWED_ORIGINS", value = local.api_allowed_origins },
         { name = "GOOGLE_OAUTH_REDIRECT_URIS", value = var.google_oauth_redirect_uris },
         # Names the environment in the task rather than relying on the reader inferring it from a
         # log group. The application has no profile of this name and ignores it today; it exists so

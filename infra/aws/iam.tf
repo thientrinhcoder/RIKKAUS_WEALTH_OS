@@ -211,3 +211,75 @@ resource "aws_iam_role_policy" "github_deploy" {
   role   = aws_iam_role.github_deploy.id
   policy = data.aws_iam_policy_document.github_deploy.json
 }
+
+# ---------------------------------------------------------------------------------------------
+# GitHub Actions web preview role
+# ---------------------------------------------------------------------------------------------
+
+# A second role rather than more statements on the API's, so the Frontend workflow can publish
+# files and nothing else: it cannot push an image, register a task definition or roll the service,
+# and the Backend workflow cannot touch the bucket.
+#
+# Its trust policy admits the branch form of the subject only. The Frontend deploy job deliberately
+# declares no `environment:`, so it presents `repo:owner/name:ref:refs/heads/<branch>` and the branch
+# allowlist applies to it directly. Omitting the environment form here means even a job that did
+# declare one could not assume this role — the guarantee does not depend on `needs:` ordering the
+# way the API's environment form does.
+data "aws_iam_policy_document" "github_web_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = [for branch in var.github_deploy_branches : "repo:${var.github_repository}:ref:refs/heads/${branch}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "github_web_deploy" {
+  name                 = "${local.name}-github-web-deploy"
+  description          = "Assumed by the Frontend workflow to publish the web preview"
+  assume_role_policy   = data.aws_iam_policy_document.github_web_assume.json
+  max_session_duration = 3600
+}
+
+data "aws_iam_policy_document" "github_web_deploy" {
+  # `aws s3 sync` lists the bucket to decide what changed and what to delete.
+  statement {
+    sid       = "ListThePreviewBucket"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.web.arn]
+  }
+
+  statement {
+    sid       = "ReplaceThePreviewFiles"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.web.arn}/*"]
+  }
+
+  # HTML is cached for no time at all, but CloudFront can still hold a copy fetched seconds before
+  # the upload, so each deploy invalidates the distribution and waits for it.
+  statement {
+    sid       = "InvalidateThisDistribution"
+    actions   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
+    resources = [aws_cloudfront_distribution.api.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "github_web_deploy" {
+  name   = "deploy-web-preview"
+  role   = aws_iam_role.github_web_deploy.id
+  policy = data.aws_iam_policy_document.github_web_deploy.json
+}

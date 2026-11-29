@@ -20,6 +20,12 @@
 # it and adds `aliases` plus an ACM certificate in us-east-1. Either way `API_BASE_URL` changes and
 # the Google OAuth redirect URIs must be re-registered to match, because Google compares them
 # exactly.
+#
+# The same distribution also serves the static web preview (web.tf explains why it must be the same
+# one). `/api/*` and `/actuator/*` go to the load balancer exactly as before; every other path is
+# the Expo web export in S3. The API serves nothing outside those two prefixes in this environment —
+# springdoc's `/v3/api-docs` and `/swagger-ui` are disabled outside local development — so no API
+# route moved.
 
 # Managed policies, looked up by name rather than pasted as opaque UUIDs.
 data "aws_cloudfront_cache_policy" "disabled" {
@@ -36,7 +42,7 @@ locals {
 
 resource "aws_cloudfront_distribution" "api" {
   enabled         = true
-  comment         = "${local.name} API — HTTPS front for the ALB"
+  comment         = "${local.name} web preview and API — HTTPS front for S3 and the ALB"
   is_ipv6_enabled = true
   price_class     = var.cloudfront_price_class
 
@@ -56,10 +62,36 @@ resource "aws_cloudfront_distribution" "api" {
     }
   }
 
+  origin {
+    origin_id                = local.web_origin_id
+    domain_name              = aws_s3_bucket.web.bucket_regional_domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
+  }
+
+  # The web preview. Read-only methods, because nothing is written to a bucket through a page.
   default_cache_behavior {
+    target_origin_id       = local.web_origin_id
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+
+    cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+    compress                   = true
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.web_router.arn
+    }
+  }
+
+  # The API. Every setting below is what the default behaviour carried before the web preview
+  # moved in; only the path pattern is new.
+  ordered_cache_behavior {
+    path_pattern     = "/api/*"
     target_origin_id = local.alb_origin_id
 
-    # The whole reason this distribution exists. A viewer arriving on HTTP is redirected to HTTPS
+    # The reason the distribution was created. A viewer arriving on HTTP is redirected to HTTPS
     # rather than served, so there is no way to reach the API in clear text.
     viewer_protocol_policy = "redirect-to-https"
 
@@ -79,6 +111,19 @@ resource "aws_cloudfront_distribution" "api" {
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
 
     compress = true
+  }
+
+  # Health and readiness, for the deploy jobs and for a QE engineer with a browser. Same settings as
+  # `/api/*`, for the same reasons: never cached, every header but Host forwarded.
+  ordered_cache_behavior {
+    path_pattern             = "/actuator/*"
+    target_origin_id         = local.alb_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+    compress                 = true
   }
 
   restrictions {

@@ -76,7 +76,7 @@ variable "db_allocated_storage" {
 }
 
 variable "api_allowed_origins" {
-  description = "Comma-separated browser origins permitted to call the API. Empty registers no CORS mapping at all, which is the application's intended default; set it to the Expo web preview origin once issue #46 publishes one."
+  description = "Comma-separated extra browser origins permitted to call the API. The web preview's own origin (the distribution's hostname) is always allowed and need not be listed; see web.tf. Leave empty unless a second web client, such as a local Expo dev server pointed at this API, needs access."
   type        = string
   default     = ""
 }

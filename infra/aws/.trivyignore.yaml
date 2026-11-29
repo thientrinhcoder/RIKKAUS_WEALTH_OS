@@ -70,6 +70,18 @@ misconfigurations:
       puts real sessions here or a pilot user is given the URL, which is what the expiry is for.
     expiredAt: 2027-04-01
 
+  - id: AWS-0132
+    paths:
+      - "web.tf"
+    statement: >-
+      Web preview bucket encrypted with S3-managed keys (SSE-S3), not a customer-managed KMS key.
+      Everything in this bucket is the static web export, which CloudFront serves to any visitor by
+      design, so a key policy restricting who may decrypt it would protect nothing that is not
+      already public. A CMK would also add a monthly key charge and a KMS grant for CloudFront's
+      Origin Access Control to every request. The answer changes if this bucket ever holds anything
+      that is not public, such as user uploads, which belong in a different bucket in any case.
+    expiredAt: 2027-04-01
+
   # ------------------------------------------------------------------------------------------
   # MEDIUM
   # ------------------------------------------------------------------------------------------
@@ -120,6 +132,17 @@ misconfigurations:
   # ------------------------------------------------------------------------------------------
   # LOW
   # ------------------------------------------------------------------------------------------
+  - id: AWS-0089
+    paths:
+      - "web.tf"
+    statement: >-
+      No S3 server access logging on the web preview bucket. The bucket's only reader is the
+      CloudFront distribution, through Origin Access Control, and its only writer is the Frontend
+      deploy role, whose calls CloudTrail already records. Access logs would need a second bucket
+      with its own lifecycle, and would duplicate the viewer logging that AWS-0010 already declines
+      for the distribution. It is re-asked together with AWS-0010.
+    expiredAt: 2027-04-01
+
   - id: AWS-0017
     paths:
       - "service.tf"

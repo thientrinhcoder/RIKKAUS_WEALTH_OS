@@ -71,3 +71,28 @@ output "database_endpoint" {
   description = "RDS address. Reachable only from inside the VPC; there is no public route to it."
   value       = aws_db_instance.main.address
 }
+
+output "web_url" {
+  description = "The static web preview. The same hostname as the API, because the web session cookie only works same-site; see web.tf. This is the address to hand a Product Owner or QE engineer."
+  value       = local.web_origin
+}
+
+output "web_bucket" {
+  description = "Becomes the GitHub repository variable WEB_BUCKET. Private; only CloudFront reads it."
+  value       = aws_s3_bucket.web.bucket
+}
+
+output "web_distribution_id" {
+  description = "Becomes the GitHub repository variable WEB_DISTRIBUTION_ID, which the Frontend deploy job invalidates after each upload."
+  value       = aws_cloudfront_distribution.api.id
+}
+
+output "github_web_deploy_role_arn" {
+  description = "Becomes the GitHub repository secret AWS_WEB_DEPLOY_ROLE_ARN. Kept out of logs for the same reason as the API's role."
+  value       = aws_iam_role.github_web_deploy.arn
+}
+
+output "google_web_redirect_uri" {
+  description = "The web preview's OAuth callback. Put it in google_oauth_redirect_uris and register the identical string on the Google web client."
+  value       = "${local.web_origin}/auth/callback"
+}
