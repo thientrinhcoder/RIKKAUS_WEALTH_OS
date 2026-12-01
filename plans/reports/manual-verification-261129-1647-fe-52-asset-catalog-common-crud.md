@@ -7,7 +7,9 @@ Date: 29/11/2026, Asia/Saigon. Plan: [`plans/261129-1647-fe-52-asset-catalog-com
 All 25 scenarios passed against the real API. S1–S24 ran on the branch cut from `3b65408`. Backend
 PRs #183 and #184 merged during the run, so the branch was rebased onto `origin/main` (`63b3b52`)
 and re-verified (see *After the rebase*). S25, the server-side refusal of `currentValue: 0`, now
-passes on the rebased API.
+passes on the rebased API. After #187 (#49, settings hub, profile and rate) merged, the branch was
+rebased onto `340ca61` and the shell, settings and rate paths were re-verified, with a new scenario
+S26 (see *After #187*).
 `npm run typecheck`, `npm run lint`, Prettier and the existing suite (46 suites, 513 tests) are
 green. No unit tests were added, on Product Owner direction.
 
@@ -92,6 +94,44 @@ On the final code, the API was started again on `63b3b52` and every scenario was
 - **Review fixes:** H1, H2, M2, L1–L4 were each checked in the UI, with screenshots named
   `final-…`.
 
+## After #187
+
+Rebased onto `origin/main` `340ca61` on 01/12/2026. `(app)/_layout.tsx` conflicted and keeps both
+behaviours: the avatar opens the `/settings` hub with `routeTitle` titles, and `/holdings/<id>`
+keeps `Tài sản & Nợ` selected and titled. Two integration fixes followed in `5d39be8`:
+
+- `SettingsScreenFrame` drops its own `ScrollView` and becomes a plain `View`. It was written for
+  a shell that did not scroll; with this branch the shell content is the scroll view, so the
+  settings screens would otherwise nest two.
+- `features/assets` reads the rate through #49's `useExchangeRateQuery`, replacing its own reader
+  under `['settings', 'exchange-rate', 'asset-catalog']`. A saved declaration lands in the shared
+  cache, so the catalog no longer waits up to 30 s of `staleTime` for the new rate.
+
+Gates on `5d39be8`: Prettier, `npm run typecheck`, `npm run lint`, `npm test` (46 suites, 513
+tests) and `npm run build:web` pass. The API ran on the unchanged `63b3b52` service code (#187 is
+frontend only) against `rikkaus_fe_52`. Re-run in the UI, screenshots prefixed `after187-`:
+
+- **360px, #49 settings:** the avatar opens `Hồ sơ & cài đặt`; the hub, `Hồ sơ cá nhân` and
+  `Tỷ giá USD/VND` (form opened and scrolled) each have `shell-scroll` as the only scrolling element
+  and no document scroll; the sign-out confirmation opens in view over the scrolled hub and signs
+  out.
+- **360px, assets:** list total `12.002.000.000 ₫` at `25.100 VND/USD · hiệu lực 12/09/2026`; the
+  `Tài khoản USD` detail keeps the `Tài sản & Nợ` tab selected and titled and opens at the top.
+- **S26 — lưu tỷ giá mới → tổng tài sản cập nhật ngay, không chờ 30s:** with the list loaded at
+  `25.100`, the rate was saved as `25.400`, `hiệu lực 01/12/2026`, and `Tài sản & Nợ` opened from the
+  nav. 5.5 s after the save the total read `12.008.000.000 ₫` (+ `20.000 USD × 300`) and
+  `Tài khoản USD` read `508.000.000 ₫`. The network log shows the `PUT` and no later rate `GET`:
+  the list read the value the save wrote to the shared cache.
+- **1440px:** list and inline filters; `Hồ sơ & cài đặt`, `Hồ sơ cá nhân` and `Tỷ giá USD/VND` in the
+  sidebar layout; USD create `Quỹ ETF Vanguard S&P 500`, whose form states the new rate and whose
+  stored snapshot is `12.500,75 USD × 25.400 = 317.519.050 ₫`; the detail opens at the top; delete
+  confirms in view over the scrolled detail, returns to the list with `Đã xóa tài sản “Quỹ ETF
+  Vanguard S&P 500”.` and the list back to 11 assets.
+
+Not re-run after #187: the validation, filter-sheet, edit round-trip, linked-delete and
+unavailable-target scenarios (S2–S9, S12–S24 apart from those listed). None of their code changed in
+the rebase; they last passed on `38219b8`.
+
 ## Defects found and fixed during the run
 
 - **The shell content did not scroll.** On a long screen the whole document scrolled, so the bottom
@@ -107,6 +147,7 @@ On the final code, the API was started again on `63b3b52` and every scenario was
 ## Shared files touched
 
 `apps/mobile/src/components/shell/app-shell.tsx`, `apps/mobile/src/app/(app)/_layout.tsx`,
+`apps/mobile/src/features/settings/settings-screen-frame.tsx` (one scroll view, after #187),
 `.gitignore` (an exception so `apps/mobile/src/features/assets/` is not swallowed by the
 repository-wide `assets/` rule), and `docs/follow-ups.md`.
 
