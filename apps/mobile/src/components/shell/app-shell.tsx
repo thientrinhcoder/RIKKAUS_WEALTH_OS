@@ -18,8 +18,13 @@ interface AppShellProps {
   onNavigate?: (destination: Destination) => void;
   /** Initials shown in the top app bar avatar. */
   initials?: string;
-  /** The avatar opens the sign-out confirmation; the caller owns that dialog. */
+  /** The avatar opens Hồ sơ & cài đặt; the caller owns the navigation. */
   onPressAvatar?: () => void;
+  /**
+   * The top app bar title for a route that is not a primary destination, such as the settings
+   * screens behind the avatar. Destinations are titled from `DESTINATIONS`.
+   */
+  routeTitle?: string;
   onCreate?: (recordType: CreateRecordType) => void;
 }
 
@@ -38,6 +43,7 @@ export function AppShell({
   onNavigate = () => {},
   initials = '',
   onPressAvatar = () => {},
+  routeTitle,
   onCreate = () => {},
 }: AppShellProps) {
   const theme = useAppTheme();
@@ -60,7 +66,7 @@ export function AppShell({
           <TopAppBar
             initials={initials}
             onPressAvatar={onPressAvatar}
-            title={titleForRoute(activeRoute)}
+            title={routeTitle ?? titleForRoute(activeRoute)}
           />
 
           <View
