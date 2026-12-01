@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
@@ -9,7 +9,6 @@ import {
   CurrencyField,
   DateField,
   FormShell,
-  NumberField,
   SelectField,
   TextField,
   TextareaField,
@@ -21,14 +20,12 @@ import { todayInProductZone } from '@/time';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
-import {
-  CATEGORY_LABELS,
-  CURRENCY_OPTIONS,
-  LIQUIDITY_OPTIONS,
-  type AssetCategory,
-} from './asset-catalog';
+import { CATEGORY_LABELS, CURRENCY_OPTIONS, DETAIL_FIELDS, LIQUIDITY_OPTIONS } from './asset-catalog';
+import { AssetDetailFields } from './asset-detail-fields';
 import {
   FIELD_LABELS,
+  detailFieldsFor,
+  withoutDetails,
   readServerErrors,
   validateAssetForm,
   validateField,
@@ -48,11 +45,6 @@ export interface AssetFormProps {
   onChangeCategory?: () => void;
   /** The declared settings rate, used to explain how a USD value will be reported. */
   rate?: ExchangeRateSnapshot | null;
-  /**
-   * The slot for category-specific fields. Issue #55 renders its section here for the categories
-   * that carry instrument details, so the common form needs no rewrite to gain them.
-   */
-  renderCategoryFields?: (category: AssetCategory) => ReactNode;
   submitLabel: string;
   testID?: string;
 }
@@ -72,13 +64,17 @@ export function AssetForm({
   onLeave,
   onChangeCategory,
   rate,
-  renderCategoryFields,
   submitLabel,
   testID = 'asset-form',
 }: AssetFormProps) {
   const theme = useAppTheme();
   const unsaved = useUnsavedChanges();
   const [values, setValues] = useState(initialValues);
+  /**
+   * The values the form opened with, frozen: a background refetch rebuilds `initialValues`, and a
+   * detail field must not vanish while its typed value would still be saved.
+   */
+  const [opening] = useState(initialValues);
   const [errors, setErrors] = useState<Partial<Record<AssetFieldName, string>>>({});
   const [requestError, setRequestError] = useState<{ title: string; detail: string } | null>(null);
   /** Where the user asked to go while the form was dirty; null when no dialog is open. */
@@ -125,6 +121,18 @@ export function AssetForm({
   });
 
   const frozen = mode === 'edit';
+  /** A stored detail stays on screen while it is emptied, and anything holding a value shows. */
+  const detailFields =
+    values.category === '' ? [] : detailFieldsFor(values.category, opening, values);
+
+  const clearDetails = () => {
+    setValues((current) => withoutDetails(current));
+    setErrors((current) => ({
+      ...current,
+      ...Object.fromEntries(DETAIL_FIELDS.map((field) => [field, undefined])),
+    }));
+    unsaved.markChanged();
+  };
   const amountOptions = currencyInputOptions(values.currency === '' ? 'VND' : values.currency);
 
   /** Every way out of a dirty form asks first: Hủy and Đổi danh mục alike (section 8). */
@@ -287,6 +295,20 @@ export function AssetForm({
           value={values.liquidity}
         />
 
+        {values.category === '' ? null : (
+          <AssetDetailFields
+            category={values.category}
+            currency={values.currency}
+            errors={errors}
+            fields={detailFields}
+            onBlur={(field) => judge(field)}
+            onChange={(field, next) => change(field, next)}
+            onClearAll={clearDetails}
+            testID={testID}
+            values={values}
+          />
+        )}
+
         <Text accessibilityRole="header" style={styles.section} variant="titleMedium">
           Thông tin tùy chọn
         </Text>
@@ -319,15 +341,6 @@ export function AssetForm({
           value={values.purchaseDate}
         />
 
-        <NumberField
-          {...fieldProps('quantity')}
-          allowDecimal
-          helperText="Số đơn vị đang nắm giữ, nếu có ý nghĩa."
-          onBlur={() => judge('quantity')}
-          onChangeValue={(next) => change('quantity', next)}
-          value={values.quantity}
-        />
-
         <TextField
           {...fieldProps('institution')}
           onBlur={() => judge('institution')}
@@ -341,10 +354,6 @@ export function AssetForm({
           onChangeValue={(next) => change('notes', next)}
           value={values.notes}
         />
-
-        {values.category === '' || renderCategoryFields === undefined
-          ? null
-          : renderCategoryFields(values.category)}
       </FormShell>
 
       <UnsavedChangesDialog

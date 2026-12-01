@@ -135,3 +135,62 @@ export const LINKED_RECORD_LABELS = {
   LIABILITY: 'khoản nợ',
   CASH_FLOW_ENTRY: 'khoản dòng tiền',
 } as const;
+
+/**
+ * The optional, category-specific details of the accepted design (#54). Every one is entered by
+ * hand and none is used to compute the current value, a yield, interest or a gain.
+ */
+export const DETAIL_FIELDS = [
+  'symbol',
+  'quantity',
+  'costPerUnit',
+  'currentPricePerUnit',
+  'interestRate',
+] as const;
+
+export type DetailField = (typeof DETAIL_FIELDS)[number];
+
+/**
+ * Which details each category offers. A field appears only where it is useful; it is optional
+ * wherever it appears. The API accepts a superset (it also takes instrument details on
+ * `OTHER_ASSET`, and a quantity on any category), so an off-matrix value stored earlier is still
+ * shown and kept rather than hidden: see `visibleDetailFields`.
+ */
+export const CATEGORY_DETAIL_FIELDS: Record<AssetCategory, readonly DetailField[]> = {
+  CASH: [],
+  BANK_ACCOUNT: [],
+  TERM_DEPOSIT: ['interestRate'],
+  LISTED_SECURITIES: ['symbol', 'quantity', 'costPerUnit', 'currentPricePerUnit'],
+  BOND: ['symbol', 'quantity', 'costPerUnit', 'currentPricePerUnit', 'interestRate'],
+  /** A fund's expected return belongs in the notes; the API refuses a rate on a fund. */
+  INVESTMENT_FUND: ['symbol', 'quantity', 'costPerUnit', 'currentPricePerUnit'],
+  REAL_ESTATE: [],
+  PRIVATE_BUSINESS_EQUITY: [],
+  VEHICLE_OR_VALUABLE_ASSET: [],
+  COLLECTIBLE: [],
+  OTHER_ASSET: [],
+};
+
+/** Why a category shows no detail fields, in the design's words. */
+export const CATEGORY_DETAIL_OMISSION: Partial<Record<AssetCategory, string>> = {
+  CASH: 'Thông tin chung đã đủ cho tiền mặt.',
+  BANK_ACCOUNT: 'Thông tin chung đã đủ cho tài khoản ngân hàng trong MVP 1A.',
+  REAL_ESTATE: 'Không dùng đơn giá công cụ cho ước tính bất động sản.',
+  PRIVATE_BUSINESS_EQUITY: 'Không ngụ ý vốn góp tư nhân được định giá như chứng khoán.',
+  VEHICLE_OR_VALUABLE_ASSET: 'Thông tin chung đã đủ cho phương tiện hoặc tài sản có giá trị.',
+  COLLECTIBLE: 'Không ngụ ý có nguồn giá thị trường cho đồ sưu tầm.',
+  OTHER_ASSET: 'Loại chung mặc định giữ biểu mẫu ngắn gọn.',
+};
+
+/**
+ * The details to show for a category: its matrix fields, plus any other field that already holds a
+ * value, so a stored value is never invisible on screen while a `PUT` keeps sending it.
+ */
+export function visibleDetailFields(
+  category: AssetCategory,
+  hasValue: (field: DetailField) => boolean,
+): DetailField[] {
+  const offered = CATEGORY_DETAIL_FIELDS[category];
+
+  return DETAIL_FIELDS.filter((field) => offered.includes(field) || hasValue(field));
+}

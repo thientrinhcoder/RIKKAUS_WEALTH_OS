@@ -13,7 +13,6 @@ import { ScreenHeading } from '@/components/shell/screen-heading';
 import { ConvertedMoney, DateText, MoneyText, UnavailableValue } from '@/components/value';
 import {
   convertToReporting,
-  formatDecimal,
   formatExchangeRate,
   formatMoney,
   type Conversion,
@@ -34,6 +33,7 @@ import {
 } from './asset-queries';
 import type { Asset, DeletionImpact, ValuationRecord } from './asset-schema';
 import { listHref } from './asset-list-memory';
+import { AssetTypeDetailsCard } from './asset-type-details-card';
 import {
   AssetLoadFailure,
   DetailRow,
@@ -275,9 +275,6 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
         <DetailRow label="Tổ chức hoặc nơi lưu giữ" testID="asset-meta-institution">
           {optional(asset.institution)}
         </DetailRow>
-        <DetailRow label="Số lượng" testID="asset-meta-quantity">
-          {asset.quantity === null ? 'Chưa ghi nhận' : formatDecimal(asset.quantity, { maxFractionDigits: 6, fractionStyle: 'trim' })}
-        </DetailRow>
         <DetailRow label="Giá mua hoặc giá vốn" testID="asset-meta-purchase-value">
           {asset.purchaseValue === null ? 'Chưa ghi nhận' : formatMoney(asset.purchaseValue, asset.currency)}
         </DetailRow>
@@ -288,6 +285,8 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
           {optional(asset.notes)}
         </DetailRow>
       </CardShell>
+
+      <AssetTypeDetailsCard asset={asset} />
 
       <CardShell testID="asset-detail-continuity">
         <SectionTitle>Tính liên tục</SectionTitle>
