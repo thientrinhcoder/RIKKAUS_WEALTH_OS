@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useNavigationMode } from '@/ui/navigation-mode';
 import { useResponsiveLayout } from '@/ui/responsive';
@@ -26,6 +26,11 @@ interface AppShellProps {
    */
   routeTitle?: string;
   onCreate?: (recordType: CreateRecordType) => void;
+  /**
+   * Changes when the screen changes (the pathname). The content scroll view is keyed by it, so a
+   * new screen opens at its top instead of at the previous screen's scroll offset.
+   */
+  scrollKey?: string;
 }
 
 function titleForRoute(activeRoute: string): string {
@@ -45,6 +50,7 @@ export function AppShell({
   onPressAvatar = () => {},
   routeTitle,
   onCreate = () => {},
+  scrollKey,
 }: AppShellProps) {
   const theme = useAppTheme();
   const mode = useNavigationMode();
@@ -69,21 +75,34 @@ export function AppShell({
             title={routeTitle ?? titleForRoute(activeRoute)}
           />
 
-          <View
-            style={[
-              styles.content,
-              { paddingHorizontal: horizontalPadding, paddingBottom: CREATE_CLEARANCE },
-              /**
-               * Section 5.3 bounds the shell's content area at desktop widths only. Below that
-               * the column is already the width of the screen, so a maxWidth would do nothing
-               * but complicate the layout.
-               */
-              mode === 'sidebar' && { maxWidth: sizing.shellContentMaxWidth },
-            ]}
-            testID="shell-content"
+          {/**
+           * The content scrolls inside the shell, not the document. A screen taller than the
+           * viewport would otherwise scroll the whole page, carrying the bottom navigation out of
+           * view and leaving overlays, which portal to the app root, at the top of the document.
+           */}
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            key={scrollKey}
+            keyboardShouldPersistTaps="handled"
+            style={styles.scroll}
+            testID="shell-scroll"
           >
-            {children}
-          </View>
+            <View
+              style={[
+                styles.content,
+                { paddingHorizontal: horizontalPadding, paddingBottom: CREATE_CLEARANCE },
+                /**
+                 * Section 5.3 bounds the shell's content area at desktop widths only. Below that
+                 * the column is already the width of the screen, so a maxWidth would do nothing
+                 * but complicate the layout.
+                 */
+                mode === 'sidebar' && { maxWidth: sizing.shellContentMaxWidth },
+              ]}
+              testID="shell-content"
+            >
+              {children}
+            </View>
+          </ScrollView>
 
           {/**
            * Pinned inside the shell (section 6.2): bottom-right above the bottom navigation on
@@ -122,9 +141,15 @@ const styles = StyleSheet.create({
   main: {
     flex: 1,
   },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
   content: {
     alignSelf: 'center',
-    flex: 1,
+    flexGrow: 1,
     paddingVertical: spacing.lg,
     width: '100%',
   },

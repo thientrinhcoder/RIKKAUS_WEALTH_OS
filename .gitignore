@@ -160,6 +160,9 @@ assets/
 # Expo runtime assets are part of the mobile application artifact.
 !apps/mobile/assets/
 !apps/mobile/assets/**
+# The asset catalog feature module is source code, not showcase assets.
+!apps/mobile/src/features/assets/
+!apps/mobile/src/features/assets/**
 # Exception: use-mcp ships a persistent tool catalog at assets/tools.json
 !claude/skills/use-mcp/assets/
 !claude/skills/use-mcp/assets/**

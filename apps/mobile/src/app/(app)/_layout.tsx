@@ -1,6 +1,6 @@
 import { Slot, usePathname, useRouter } from 'expo-router';
 
-import { AppShell } from '@/components/shell';
+import { AppShell, DESTINATIONS } from '@/components/shell';
 import { initialsFor, SessionGate, useSession } from '@/features/identity';
 import { useProfileQuery } from '@/features/profile/profile-api';
 
@@ -24,6 +24,20 @@ const SETTINGS_TITLES: Record<string, string> = {
   '/settings/exchange-rate': 'Tỷ giá USD/VND',
 };
 
+/**
+ * The destination a nested route belongs to, so `/holdings/<id>` keeps `Tài sản & Nợ` selected and
+ * titled. The overview route `/` matches only itself.
+ */
+function destinationRouteFor(pathname: string): string {
+  return (
+    DESTINATIONS.find(
+      (destination) =>
+        destination.route !== '/' &&
+        (pathname === destination.route || pathname.startsWith(`${destination.route}/`)),
+    )?.route ?? pathname
+  );
+}
+
 /** Mounted only for a live session, so the avatar always belongs to a signed-in user. */
 function SignedInShell() {
   const pathname = usePathname();
@@ -34,7 +48,7 @@ function SignedInShell() {
 
   return (
     <AppShell
-      activeRoute={pathname}
+      activeRoute={destinationRouteFor(pathname)}
       initials={initialsFor(
         profile.data?.displayName ?? session.user?.displayName ?? session.user?.email,
       )}
@@ -42,6 +56,7 @@ function SignedInShell() {
       onNavigate={(destination) => router.push(destination.route as never)}
       onPressAvatar={() => router.push('/settings' as never)}
       routeTitle={SETTINGS_TITLES[pathname]}
+      scrollKey={pathname}
     >
       <Slot />
     </AppShell>
