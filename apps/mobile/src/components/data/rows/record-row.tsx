@@ -3,6 +3,7 @@ import { Text, TouchableRipple } from 'react-native-paper';
 
 import { sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
+import { StatusIndicator, type StatusTone } from '../../feedback/status-indicator';
 import { UNAVAILABLE_LABEL } from '../cards/kpi-card';
 import { RowMetadata } from './row-metadata';
 
@@ -14,6 +15,8 @@ export interface RecordRowProps {
   /** For example an original USD amount beside its converted value. */
   secondaryValue?: string;
   date?: string;
+  /** A state the caller names, such as a schedule cue; shown in text and shape, never colour only. */
+  status?: { tone: StatusTone; label: string };
   onPress?: () => void;
   testID?: string;
 }
@@ -35,6 +38,7 @@ export function RecordRow({
   primaryValue,
   secondaryValue,
   date,
+  status,
   onPress,
   testID,
 }: RecordRowProps) {
@@ -60,6 +64,16 @@ export function RecordRow({
         {available ? primaryValue : UNAVAILABLE_LABEL}
       </Text>
 
+      {status === undefined ? null : (
+        <View style={styles.status}>
+          <StatusIndicator
+            label={status.label}
+            testID={testID === undefined ? undefined : `${testID}-status`}
+            tone={status.tone}
+          />
+        </View>
+      )}
+
       {secondaryValue === undefined ? null : (
         <Text
           style={{ color: theme.colors.onSurfaceVariant }}
@@ -82,7 +96,9 @@ export function RecordRow({
 
   return (
     <TouchableRipple
-      accessibilityLabel={`${title}: ${available ? primaryValue : UNAVAILABLE_LABEL}`}
+      accessibilityLabel={`${title}: ${available ? primaryValue : UNAVAILABLE_LABEL}${
+        status === undefined ? '' : `. ${status.label}`
+      }`}
       accessibilityRole="button"
       onPress={onPress}
       style={styles.row}
@@ -101,5 +117,8 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: spacing.xs,
+  },
+  status: {
+    alignItems: 'flex-start',
   },
 });
