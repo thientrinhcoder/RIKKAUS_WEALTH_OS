@@ -37,28 +37,8 @@ export function AssetLoadFailure({
   onBackToList: () => void;
   testID: string;
 }) {
-  const theme = useAppTheme();
-
   if (isUnavailableTarget(error)) {
-    return (
-      <StateView
-        action={
-          <ActionButton onPress={onBackToList} testID={`${testID}-back`} variant="primary">
-            Quay lại danh mục
-          </ActionButton>
-        }
-        detail={
-          <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
-            Nội dung không khả dụng. Không có thông tin nào về bản ghi hoặc chủ sở hữu được hiển thị.
-          </Text>
-        }
-        icon="close-circle-outline"
-        live="assertive"
-        message="Không thể mở mục này"
-        testID={`${testID}-unavailable`}
-        tone="error"
-      />
-    );
+    return <UnavailableTarget backLabel="Quay lại danh mục" onBack={onBackToList} testID={testID} />;
   }
 
   const failure = classifyApiError(error);
@@ -73,6 +53,42 @@ export function AssetLoadFailure({
       safeReturnLabel="Quay lại danh mục"
       testID={`${testID}-error`}
       variant={failure.variant}
+    />
+  );
+}
+
+/**
+ * `Không thể mở mục này`, with one safe way back. It never says whether the record exists or
+ * whose it is (section 11.1).
+ */
+export function UnavailableTarget({
+  backLabel,
+  onBack,
+  testID,
+}: {
+  backLabel: string;
+  onBack: () => void;
+  testID: string;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <StateView
+      action={
+        <ActionButton onPress={onBack} testID={`${testID}-back`} variant="primary">
+          {backLabel}
+        </ActionButton>
+      }
+      detail={
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
+          Nội dung không khả dụng. Không có thông tin nào về bản ghi hoặc chủ sở hữu được hiển thị.
+        </Text>
+      }
+      icon="close-circle-outline"
+      live="assertive"
+      message="Không thể mở mục này"
+      testID={`${testID}-unavailable`}
+      tone="error"
     />
   );
 }

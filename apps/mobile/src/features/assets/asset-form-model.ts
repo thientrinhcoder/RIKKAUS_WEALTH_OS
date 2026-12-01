@@ -195,6 +195,19 @@ function isPositive(value: DecimalString): boolean {
 }
 
 /**
+ * A valuation amount: greater than 0, within the contract's digits, and exact as a JSON number.
+ * Shared by the asset form and the valuation form, so both refuse the same values.
+ */
+export function validateAmount(formValue: string): string | undefined {
+  const value = fromFormValue(formValue);
+  if (value === null || !isPositive(value)) return 'Nhập giá trị lớn hơn 0.';
+  if (integerDigits(value) > 17) return 'Giá trị tối đa 17 chữ số phần nguyên.';
+  if (fractionDigits(value) > 2) return 'Giá trị tối đa 2 chữ số thập phân.';
+  if (tooPrecise(value)) return TOO_PRECISE;
+  return undefined;
+}
+
+/**
  * One field's problem, or `undefined`. The copy names the correction, per section 11.1. A field
  * frozen in edit mode is never judged there: the user cannot change it.
  */
@@ -214,14 +227,8 @@ export function validateField(
     }
     case 'category':
       return values.category === '' ? 'Chọn danh mục tài sản.' : undefined;
-    case 'currentValue': {
-      const value = fromFormValue(values.currentValue);
-      if (value === null || !isPositive(value)) return 'Nhập giá trị lớn hơn 0.';
-      if (integerDigits(value) > 17) return 'Giá trị tối đa 17 chữ số phần nguyên.';
-      if (fractionDigits(value) > 2) return 'Giá trị tối đa 2 chữ số thập phân.';
-      if (tooPrecise(value)) return TOO_PRECISE;
-      return undefined;
-    }
+    case 'currentValue':
+      return validateAmount(values.currentValue);
     case 'currency':
       return values.currency === '' ? 'Chọn VND hoặc USD.' : undefined;
     case 'valuationDate':
