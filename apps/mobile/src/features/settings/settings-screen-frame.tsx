@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
@@ -20,7 +20,7 @@ interface SettingsScreenFrameProps {
 /**
  * The frame every settings screen shares in design #48: a back control, the screen heading that
  * receives focus on arrival, a one-line description, then the screen's content in one scrolling
- * column. The shell's content area does not scroll, so the frame owns the only scroll view.
+ * column. The shell's content area is the scroll view, so the frame adds none of its own.
  */
 export function SettingsScreenFrame({
   title,
@@ -33,12 +33,7 @@ export function SettingsScreenFrame({
   const theme = useAppTheme();
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      style={styles.scroll}
-      testID={testID}
-    >
+    <View style={styles.content} testID={testID}>
       <View style={styles.header}>
         <ActionButton
           accessibilityLabel={backLabel}
@@ -56,7 +51,7 @@ export function SettingsScreenFrame({
       </View>
 
       {children}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -69,9 +64,6 @@ export function SettingsSectionTitle({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-  },
   content: {
     gap: spacing.lg,
     paddingBottom: spacing.lg,

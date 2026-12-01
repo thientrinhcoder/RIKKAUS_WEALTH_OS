@@ -89,13 +89,6 @@ export const DeletionImpactSchema = z.object({
 
 export type DeletionImpact = z.output<typeof DeletionImpactSchema>;
 
-export const ExchangeRateSettingsSchema = z.object({
-  baseCurrency: optional(z.string()),
-  usdToVndRate: optional(z.number()),
-  effectiveDate: optional(z.string()),
-  updatedAt: optional(z.string()),
-});
-
 /** Instrument fields the edit form does not show yet; carried so a `PUT` never clears them. */
 export interface InstrumentFields {
   symbol: string | undefined;

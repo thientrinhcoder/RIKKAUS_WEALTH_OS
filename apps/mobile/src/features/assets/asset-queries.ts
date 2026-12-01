@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-query';
 
 import { isApiError, useApiClient, type ApiClient } from '@/api';
-import { readExchangeRateSettings, type ExchangeRateSettings } from '@/money';
 
 import type { AssetCategory, AssetSort, Liquidity } from './asset-catalog';
 import {
@@ -15,7 +14,6 @@ import {
   AssetResponseSchema,
   AssetValuationListSchema,
   DeletionImpactSchema,
-  ExchangeRateSettingsSchema,
   toAsset,
   toValuation,
   type Asset,
@@ -42,13 +40,6 @@ export const assetKeys = {
   detail: (assetId: string) => [...assetKeys.all, 'detail', assetId] as const,
   valuations: (assetId: string) => [...assetKeys.all, 'detail', assetId, 'valuations'] as const,
 };
-
-/**
- * Under the settings prefix, so the settings screen invalidating `['settings', 'exchange-rate']`
- * after a new declaration also refreshes the totals here; a distinct last segment keeps this
- * reader's cached shape from colliding with the settings screen's own.
- */
-export const exchangeRateKey = ['settings', 'exchange-rate', 'asset-catalog'] as const;
 
 function listQuery(params: AssetListParams) {
   return {
@@ -114,26 +105,11 @@ export function useAssetValuationsQuery(assetId: string, enabled = true) {
   });
 }
 
-export function useExchangeRateQuery() {
-  const client = useApiClient();
-
-  return useQuery({
-    queryKey: exchangeRateKey,
-    queryFn: async ({ signal }): Promise<ExchangeRateSettings> => {
-      const { data } = await client.request('get', '/api/v1/settings/exchange-rate', {
-        schema: ExchangeRateSettingsSchema,
-        signal,
-      });
-
-      return readExchangeRateSettings({
-        baseCurrency: data.baseCurrency,
-        usdToVndRate: data.usdToVndRate,
-        effectiveDate: data.effectiveDate,
-        updatedAt: data.updatedAt,
-      });
-    },
-  });
-}
+/**
+ * The declared settings rate, read through the settings feature's own query so a new declaration
+ * reaches the catalog totals and the create form as soon as it is saved.
+ */
+export { useExchangeRateQuery } from '@/features/settings/exchange-rate-api';
 
 /** A write changed the catalog: refresh every list and the touched detail. */
 function afterWrite(queryClient: QueryClient, asset: Asset) {
