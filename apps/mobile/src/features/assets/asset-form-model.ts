@@ -7,7 +7,13 @@ import {
   type ExchangeRateSnapshot,
 } from '@/money';
 
-import type { AssetCategory, Liquidity } from './asset-catalog';
+import {
+  DETAIL_FIELDS,
+  visibleDetailFields,
+  type AssetCategory,
+  type DetailField,
+  type Liquidity,
+} from './asset-catalog';
 import type { Asset } from './asset-schema';
 
 /**
@@ -29,6 +35,10 @@ export interface AssetFormValues {
   quantity: string;
   institution: string;
   notes: string;
+  symbol: string;
+  costPerUnit: string;
+  currentPricePerUnit: string;
+  interestRate: string;
 }
 
 export type AssetFieldName = keyof AssetFormValues;
@@ -47,6 +57,19 @@ export const FIELD_LABELS: Record<AssetFieldName, string> = {
   quantity: 'Số lượng',
   institution: 'Tổ chức hoặc nơi lưu giữ',
   notes: 'Ghi chú',
+  symbol: 'Mã hoặc mã công cụ',
+  costPerUnit: 'Giá vốn mỗi đơn vị',
+  currentPricePerUnit: 'Giá hiện tại mỗi đơn vị',
+  interestRate: 'Lãi suất hoặc lợi suất dự kiến (%)',
+};
+
+/** Detail labels on the read-only detail, where the value already carries its `%`. */
+export const DETAIL_DISPLAY_LABELS: Record<DetailField, string> = {
+  symbol: FIELD_LABELS.symbol,
+  quantity: FIELD_LABELS.quantity,
+  costPerUnit: FIELD_LABELS.costPerUnit,
+  currentPricePerUnit: FIELD_LABELS.currentPricePerUnit,
+  interestRate: 'Lãi suất hoặc lợi suất dự kiến',
 };
 
 /** Visual order, so the error summary and focus follow the form top to bottom. */
@@ -57,9 +80,13 @@ const FIELD_ORDER: readonly AssetFieldName[] = [
   'currency',
   'valuationDate',
   'liquidity',
+  'symbol',
+  'quantity',
+  'costPerUnit',
+  'currentPricePerUnit',
+  'interestRate',
   'purchaseValue',
   'purchaseDate',
-  'quantity',
   'institution',
   'notes',
 ];
@@ -72,7 +99,7 @@ export const FROZEN_ON_EDIT: ReadonlySet<AssetFieldName> = new Set([
   'valuationDate',
 ]);
 
-export const LIMITS = { name: 120, institution: 160, notes: 2000 } as const;
+export const LIMITS = { name: 120, institution: 160, notes: 2000, symbol: 32 } as const;
 
 export function emptyAssetForm(category: AssetCategory | ''): AssetFormValues {
   return {
@@ -87,6 +114,10 @@ export function emptyAssetForm(category: AssetCategory | ''): AssetFormValues {
     quantity: '',
     institution: '',
     notes: '',
+    symbol: '',
+    costPerUnit: '',
+    currentPricePerUnit: '',
+    interestRate: '',
   };
 }
 
@@ -105,7 +136,32 @@ export function assetToFormValues(asset: Asset): AssetFormValues {
     quantity: amount(asset.quantity),
     institution: asset.institution ?? '',
     notes: asset.notes ?? '',
+    symbol: asset.instrument.symbol ?? '',
+    costPerUnit: amount(asset.instrument.costPerUnit),
+    currentPricePerUnit: amount(asset.instrument.currentPricePerUnit),
+    interestRate: amount(asset.instrument.interestRate),
   };
+}
+
+/**
+ * The detail fields a form shows: the category's matrix plus any field the record already held a
+ * value for. Judged on the values the form opened with, so a field never disappears while the user
+ * empties it.
+ */
+export function detailFieldsFor(
+  category: AssetCategory,
+  opening: AssetFormValues,
+  current: AssetFormValues,
+): DetailField[] {
+  return visibleDetailFields(
+    category,
+    (field) => opening[field].trim() !== '' || current[field].trim() !== '',
+  );
+}
+
+/** The values with every detail field emptied, for "Để trống toàn bộ chi tiết". */
+export function withoutDetails(values: AssetFormValues): AssetFormValues {
+  return { ...values, ...Object.fromEntries(DETAIL_FIELDS.map((field) => [field, ''])) };
 }
 
 export interface ValidationContext {
@@ -198,6 +254,30 @@ export function validateField(
       if (tooPrecise(value)) return TOO_PRECISE;
       return undefined;
     }
+    case 'symbol':
+      return [...values.symbol.trim()].length > LIMITS.symbol
+        ? 'Mã tối đa 32 ký tự.'
+        : undefined;
+    case 'costPerUnit':
+    case 'currentPricePerUnit': {
+      if (values[field] === '') return undefined;
+      const value = fromFormValue(values[field]);
+      if (value === null) return 'Nhập đơn giá bằng số, ví dụ 24.150,5.';
+      if (value.startsWith('-')) return 'Đơn giá không được âm.';
+      if (fractionDigits(value) > 6) return 'Đơn giá tối đa 6 chữ số thập phân.';
+      if (integerDigits(value) > 13) return 'Đơn giá tối đa 13 chữ số phần nguyên.';
+      if (tooPrecise(value)) return TOO_PRECISE;
+      return undefined;
+    }
+    case 'interestRate': {
+      if (values.interestRate === '') return undefined;
+      const value = fromFormValue(values.interestRate);
+      if (value === null) return 'Nhập lãi suất bằng số, ví dụ 6,25.';
+      if (value.startsWith('-')) return 'Lãi suất không được âm.';
+      if (integerDigits(value) > 3 || Number(value) > 100) return 'Lãi suất tối đa 100%.';
+      if (fractionDigits(value) > 4) return 'Lãi suất tối đa 4 chữ số thập phân.';
+      return undefined;
+    }
     case 'institution':
       return [...values.institution.trim()].length > LIMITS.institution
         ? 'Tổ chức hoặc nơi lưu giữ tối đa 160 ký tự.'
@@ -234,13 +314,24 @@ const optionalText = (value: string) => (value.trim() === '' ? undefined : value
 
 const optionalDate = (value: string) => (value === '' ? undefined : value);
 
-function commonOptional(values: AssetFormValues) {
+const optionalNumber = (value: string) => (value === '' ? undefined : toNumber(value));
+
+/**
+ * The optional members both bodies carry. A detail field the category does not show is always
+ * empty here (create starts empty; edit shows every field that holds a stored value), so sending
+ * every non-empty detail sends exactly what the user sees.
+ */
+function optionalMembers(values: AssetFormValues) {
   return {
-    purchaseValue: values.purchaseValue === '' ? undefined : toNumber(values.purchaseValue),
+    purchaseValue: optionalNumber(values.purchaseValue),
     purchaseDate: optionalDate(values.purchaseDate),
-    quantity: values.quantity === '' ? undefined : toNumber(values.quantity),
     institution: optionalText(values.institution),
     notes: optionalText(values.notes),
+    quantity: optionalNumber(values.quantity),
+    symbol: optionalText(values.symbol),
+    costPerUnit: optionalNumber(values.costPerUnit),
+    currentPricePerUnit: optionalNumber(values.currentPricePerUnit),
+    interestRate: optionalNumber(values.interestRate),
   };
 }
 
@@ -262,24 +353,21 @@ export function toCreateBody(
     currency: values.currency as 'VND' | 'USD',
     valuationDate: values.valuationDate,
     liquidity: values.liquidity as Liquidity,
-    ...commonOptional(values),
+    ...optionalMembers(values),
     ...(usd ? { usdToVndRate: Number(rate.usdToVndRate), rateEffectiveDate: rate.effectiveDate } : {}),
   };
 }
 
 /**
- * The edit body. `PUT` replaces the record, so every stored editable member is sent, the
- * instrument fields this form does not show included: leaving one out would clear it.
+ * The edit body. `PUT` replaces the record and an omitted member is cleared, so every stored
+ * editable member is sent back from the form, which starts from the stored record and shows every
+ * detail that holds a value. Only a field the user emptied is left out.
  */
-export function toUpdateBody(values: AssetFormValues, asset: Asset): UpdateAssetBody {
+export function toUpdateBody(values: AssetFormValues): UpdateAssetBody {
   return {
     name: values.name.trim(),
     liquidity: values.liquidity as Liquidity,
-    ...commonOptional(values),
-    symbol: asset.instrument.symbol,
-    costPerUnit: asset.instrument.costPerUnit,
-    currentPricePerUnit: asset.instrument.currentPricePerUnit,
-    interestRate: asset.instrument.interestRate,
+    ...optionalMembers(values),
   };
 }
 
@@ -302,6 +390,9 @@ function serverMessage(field: AssetFieldName, message: string): string {
   if (text.includes('future')) return `${FIELD_LABELS[field]} không được sau hôm nay.`;
   if (text.includes('greater than zero') || text.includes('positive')) {
     return field === 'currentValue' ? 'Nhập giá trị lớn hơn 0.' : `${FIELD_LABELS[field]} phải lớn hơn 0.`;
+  }
+  if (text.includes('must not be set')) {
+    return `${FIELD_LABELS[field]} không áp dụng cho danh mục này. Xóa giá trị rồi lưu lại.`;
   }
   if (text.includes('negative')) return `${FIELD_LABELS[field]} không được âm.`;
   if (text.includes('null character')) {

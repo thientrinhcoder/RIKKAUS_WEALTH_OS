@@ -89,12 +89,16 @@ export const DeletionImpactSchema = z.object({
 
 export type DeletionImpact = z.output<typeof DeletionImpactSchema>;
 
-/** Instrument fields the edit form does not show yet; carried so a `PUT` never clears them. */
+/**
+ * The category-specific instrument details (#54). Numbers are read as exact decimals, as money is,
+ * so a unit price such as `24150.123456` is shown and sent back without float drift.
+ */
 export interface InstrumentFields {
-  symbol: string | undefined;
-  costPerUnit: number | undefined;
-  currentPricePerUnit: number | undefined;
-  interestRate: number | undefined;
+  symbol: string | null;
+  costPerUnit: DecimalString | null;
+  currentPricePerUnit: DecimalString | null;
+  /** A percent per year: `6.25` is 6,25%. */
+  interestRate: DecimalString | null;
 }
 
 export interface Asset {
@@ -131,10 +135,10 @@ export function toAsset(response: AssetResponse): Asset {
     institution: response.institution ?? null,
     notes: response.notes ?? null,
     instrument: {
-      symbol: response.symbol,
-      costPerUnit: response.costPerUnit,
-      currentPricePerUnit: response.currentPricePerUnit,
-      interestRate: response.interestRate,
+      symbol: response.symbol ?? null,
+      costPerUnit: fromApiValue(response.costPerUnit),
+      currentPricePerUnit: fromApiValue(response.currentPricePerUnit),
+      interestRate: fromApiValue(response.interestRate),
     },
     createdAt: parseInstant(response.createdAt),
     updatedAt: parseInstant(response.updatedAt),

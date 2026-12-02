@@ -5,7 +5,7 @@ import { Text } from 'react-native-paper';
 import { classifyApiError } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ErrorState, StateView } from '@/components/feedback';
-import { sizing, spacing } from '@/ui/tokens';
+import { radius, sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 /** Answers that must not reveal whether a record exists or whose it is (section 11.1). */
@@ -101,6 +101,26 @@ export function DetailRow({
   );
 }
 
+/**
+ * A short, persistent boundary note: a bold lead and one sentence, set on a muted rule. Used where
+ * the design states what the product will not do with the data (no live price, no computed value).
+ */
+export function ManualNote({ title, children, testID }: { title: string; children: string; testID?: string }) {
+  const theme = useAppTheme();
+
+  return (
+    <View
+      style={[styles.note, { backgroundColor: theme.colors.surfaceVariant, borderLeftColor: theme.colors.outline }]}
+      testID={testID}
+    >
+      <Text variant="labelLarge">{title}</Text>
+      <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 export function SectionTitle({ children }: { children: string }) {
   return (
     <Text accessibilityRole="header" variant="titleMedium">
@@ -110,6 +130,12 @@ export function SectionTitle({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
+  note: {
+    borderLeftWidth: spacing.xs,
+    borderRadius: radius.card,
+    gap: spacing.xs,
+    padding: spacing.md,
+  },
   row: {
     columnGap: spacing.md,
     flexDirection: 'row',

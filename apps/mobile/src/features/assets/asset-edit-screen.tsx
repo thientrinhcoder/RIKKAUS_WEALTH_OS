@@ -53,7 +53,7 @@ export function AssetEditScreen({ assetId }: { assetId: string }) {
         mode="edit"
         onLeave={toDetail}
         onSubmit={async (values) => {
-          await update.mutateAsync(toUpdateBody(values, asset));
+          await update.mutateAsync(toUpdateBody(values));
 
           snackbar.show({ message: 'Đã lưu thông tin chung. Giá trị hiện tại không thay đổi.' });
           toDetail();
