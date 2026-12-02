@@ -54,6 +54,28 @@ Screenshots are in [`fe-58-screenshots/`](fe-58-screenshots/), named `sNN-…-36
 | S17 | USD record without a rate | Pass. The row and record show `— Không khả dụng` with `Lần định giá này chưa ghi tỷ giá USD/VND đã dùng`, never 0. | `s17-usd-without-rate-360` |
 | S18 | Duplicate submit | Pass. Two clicks in the same tick sent one `POST` (201). | network log |
 
+## After the rebase onto #55 and #61
+
+On 02/12/2026 the branch was rebased onto `origin/main` `ca6d4ed`, after #191 (#55,
+type-specific asset details) and #192 (#61, liabilities). The only conflict was
+`asset-detail-screen.tsx`: it now renders #55's `AssetTypeDetailsCard` followed by
+`RecentValuations`, and keeps the `Thêm định giá` action in the value card. #61's
+`HoldingsSegment` and the `record-row.tsx` `status` prop merged without conflict.
+
+The backend is unchanged since the first run, so the same API build and database were used.
+`format:check`, `lint`, `typecheck`, the suite (46 suites, 513 tests) and `build:web` pass.
+Re-checked in the UI:
+
+- `Tài khoản USD` at 360px: value card with `Thêm định giá`, rate trace and recent history as
+  before (`rebase-usd-detail-360`).
+- A new `Danh mục cổ phiếu HOSE` (VNM, 20.000 units, cost 61.500 ₫, price 64.300 ₫) shows
+  `Chi tiết theo loại` above `Lịch sử gần đây` at 360px and 1440px
+  (`rebase-type-details-and-history-*`). Appending 1.320.000.000 ₫ on 01/12/2026 through the form
+  made it current and kept every instrument field (`rebase-append-on-stock-360`).
+- The catalog at 1440px shows #61's `Tài sản / Công nợ` segment and the total
+  `2.539.655.000 ₫` (533.375.000 + 365.000.000 + 321.280.000 + 1.320.000.000), with no
+  horizontal overflow (`rebase-list-segment-1440`).
+
 ## Fixed during verification
 
 - Submitting an invalid form did not move focus to the first invalid field. The form now passes
