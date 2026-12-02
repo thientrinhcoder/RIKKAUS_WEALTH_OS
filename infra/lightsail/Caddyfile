@@ -1,0 +1,63 @@
+# One hostname for the web build and the API. Copied to /opt/rikkaus/caddy/Caddyfile by each deploy.
+#
+# The web client keeps its refresh token in the SameSite=Strict cookie rikkaus_refresh, which a
+# browser never sends cross-site, so the API has to be same-origin with the pages. Caddy serves
+# both: /api/* and /actuator/* go to the API container, everything else is the Expo web export.
+#
+# SITE_HOST is the environment's hostname, beta.rikkaus.capital for Development, and Caddy obtains
+# and renews its Let's Encrypt certificate on its own once the name's A record points at the VPS. The frontend workflow's route check runs this
+# same file with SITE_HOST=:8080, which serves plain HTTP and needs no certificate.
+
+{$SITE_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /actuator/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv/web/current
+
+		# Content-hashed bundles and assets never change under a name; everything else, the HTML
+		# above all, is revalidated so a deploy is visible on the next load.
+		@hashed path /_expo/static/* /assets/*
+		@unhashed not path /_expo/static/* /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @unhashed Cache-Control "no-cache"
+
+		# `expo export` writes one HTML file per route. A dynamic segment keeps its bracketed name,
+		# so /holdings/<id> is holdings/[assetId].html, and each such route needs a line here.
+		# apps/mobile/scripts/check-web-routes.mjs replays every exported route through this file
+		# in CI and fails the build if one does not resolve to its own page.
+		route {
+			@holdingsDetail path_regexp ^/holdings/[^/]+/?$
+			rewrite @holdingsDetail /holdings/[assetId].html
+
+			@trailingSlash path_regexp ^/.+/$
+			uri @trailingSlash strip_suffix /
+
+			try_files {path} {path}.html
+		}
+
+		file_server
+	}
+
+	# A URL that matches no file gets the app's own not-found page rather than a bare 404.
+	handle_errors 404 {
+		root * /srv/web/current
+		rewrite * /+not-found.html
+		file_server
+	}
+}

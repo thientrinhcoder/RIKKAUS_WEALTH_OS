@@ -1,0 +1,128 @@
+# The Development environment: one Lightsail VPS running Caddy, the API and PostgreSQL.
+#
+# This is the Production shape from ARCHITECTURE_TECHNOLOGY_DECISIONS.md at Development size. The
+# same API image runs here, so nothing ECS- or Lightsail-specific reaches the application.
+#
+# Lives at /opt/rikkaus on the VPS. Each deploy copies it there, with the Caddyfile, so the
+# configuration that runs is the configuration in this commit. Three env files are read, all on
+# the VPS and none in git:
+#
+#   .env            secrets the bootstrap script generated once (database password, JWT key, Google)
+#   site.env        SITE_HOST, the public hostname; written by every deploy
+#   api-image.env   API_IMAGE, the digest the Backend workflow deployed last
+#
+# deploy-remote.sh is the only thing that runs Compose here, and it always passes all three.
+#
+# Sized for the 4 GB plan (medium_3_0). The three services were measured at about 370 MiB together
+# at their 1 GB settings after start-up and 900 requests (see docs/backend-deployment.md); the limits
+# below give the API and PostgreSQL several times that headroom for the beta and add up to about
+# 2.4 GB, which leaves roughly 1.5 GB for the operating system, Docker and a second small app. They
+# are ceilings, not reservations: each keeps a leak in one container from starving the others, and
+# the 2 GiB swap file absorbs a spike.
+
+name: rikkaus
+
+# Docker keeps container logs forever by default, and the instance has 80 GB. Three 10 MB files per
+# service is days of Development traffic and a bounded disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in site.env}
+      # Go's collector does not see the cgroup limit; this makes it collect before the OOM killer
+      # would act, on a burst of compressed chunk requests or a certificate renewal.
+      GOMEMLIMIT: 100MiB
+    volumes:
+      # Directories, not single files. A bind-mounted file keeps the inode it had when the container
+      # started, so a deploy that replaced the file would leave Caddy reading the old one. For the
+      # same reason the web root is web/current inside the mount, a symlink each web deploy moves.
+      - ./caddy:/etc/caddy:ro
+      - ./web:/srv/web:ro
+      # The certificate lives here. Losing it means a fresh Let's Encrypt issue, which is rate
+      # limited per domain.
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    depends_on:
+      - api
+
+  api:
+    # The default only lets Compose parse this file before the first backend deploy has written
+    # api-image.env; nothing ever pulls it.
+    image: ${API_IMAGE:-ghcr.io/thientrinhcoder/rikkaus-wealth-api:not-deployed-yet}
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/rikkaus
+      POSTGRES_USER: rikkaus
+      API_ALLOWED_ORIGINS: https://${SITE_HOST}
+      GOOGLE_OAUTH_REDIRECT_URIS: https://${SITE_HOST}/auth/callback
+      RIKKAUS_ENVIRONMENT: development
+      SERVER_PORT: "8080"
+      # Caddy sets X-Forwarded-Proto and -For; the API builds absolute URLs and judges the scheme
+      # from them.
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      # The image defaults to 75 % of the container limit. A fixed heap is easier to reason about
+      # beside PostgreSQL: 1 GiB of heap plus about 300 MiB of metaspace, code cache and threads fits
+      # the 1.5 GiB limit. G1 rather than Serial because the beta may see concurrent users and both
+      # vCPUs are available to it.
+      JAVA_OPTS: -Xms256m -Xmx1g -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+    mem_limit: 1536m
+    # Not published. Only Caddy reaches it, on the Compose network.
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.6-alpine3.24
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: rikkaus
+      POSTGRES_USER: rikkaus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # Sized for a beta with a few dozen users. Hikari opens at most ten connections per API
+    # instance; fifty leaves room for psql sessions and a second app's pool. effective_cache_size is
+    # a planner hint, not an allocation: it tells PostgreSQL how much the OS file cache can hold.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - max_connections=50
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    mem_limit: 768m
+    # Not published. PostgreSQL is reachable only from the API, never from the internet.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rikkaus -d rikkaus"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
