@@ -38,11 +38,18 @@ Caddyfile maps each URL to its file:
 | `/` | `index.html` |
 | `/sign-in`, `/sign-in/` | `sign-in.html` |
 | `/holdings/0f2c8d14-…` | `holdings/[assetId].html` (an explicit rewrite) |
+| `/holdings/0f2c8d14-…/valuations/new` | `holdings/[assetId]/valuations/new.html` (a rewrite for the asset id; `new` is a file) |
+| `/settings` | `settings/index.html` |
 | `/_expo/static/js/web/entry-….js` | unchanged, cached for a year as immutable |
 | anything else | `+not-found.html` with status 404 |
 
 **Dynamic routes need a rewrite.** A route with a dynamic segment needs its own `rewrite` line in the
-Caddyfile.
+Caddyfile. Two rules keep the rewrites from catching the wrong page:
+- **A file that exists always wins.** A request resolves to its own `.html` or `index.html` first, so
+  `/holdings/liabilities` and `/holdings/<id>/valuations/new` are never read as an id, and
+  `/settings` is served without a redirect.
+- **The most specific rewrite comes first.** `/holdings/liabilities/<id>/edit` is listed before
+  `/holdings/<id>/edit`.
 
 Both jobs of the Frontend workflow run `npm run web:routes:check` after the export. The check starts
 the Caddy image named in compose.yaml with the real Caddyfile in front of the export, then requests:
