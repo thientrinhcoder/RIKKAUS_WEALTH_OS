@@ -23,6 +23,7 @@ import {
 import { SelectField } from '@/components/form';
 import { BottomSheet } from '@/components/overlay';
 import { ScreenHeading } from '@/components/shell/screen-heading';
+import { HoldingsSegment } from '@/features/holdings/holdings-segment';
 import { formatMoney, formatRateLine, type ExchangeRateSnapshot } from '@/money';
 import { formatDate } from '@/time';
 import { useBreakpoint } from '@/ui/responsive';
@@ -202,6 +203,7 @@ export function AssetListScreen() {
   const header = (
     <>
       <ScreenHeading>Tài sản & Nợ</ScreenHeading>
+      <HoldingsSegment value="assets" />
       <View style={styles.titleRow}>
         <View style={styles.titleText}>
           <Text accessibilityRole="header" variant="titleLarge">
