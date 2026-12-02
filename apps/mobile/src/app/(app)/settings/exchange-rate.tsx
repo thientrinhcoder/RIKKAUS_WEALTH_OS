@@ -1,9 +1,6 @@
-import { ScreenHeading } from '@/components/shell/screen-heading';
+import { ExchangeRateScreen } from '@/features/settings/exchange-rate-screen';
 
-/**
- * Destination placeholder for the first-login next step. The exchange-rate settings form arrives
- * with its own MVP slice; this route exists so the first-login panel's action lands somewhere real.
- */
-export default function ExchangeRateSettingsScreen() {
-  return <ScreenHeading>Thiết lập tỷ giá USD/VND</ScreenHeading>;
+/** Also the first-login next step's destination for declaring the rate. */
+export default function ExchangeRateRoute() {
+  return <ExchangeRateScreen />;
 }

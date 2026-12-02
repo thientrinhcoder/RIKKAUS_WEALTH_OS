@@ -48,6 +48,15 @@ export function DateField({
         autoCapitalize="none"
         keyboardType="numeric"
         onChangeValue={(text) => {
+          /**
+           * An emptied field is a cleared value, not a malformed date: an optional date must be
+           * removable. Whether the field may be empty is the caller's validation.
+           */
+          if (text.trim() === '') {
+            onChangeValue?.('');
+            return;
+          }
+
           const result = parseVietnameseDate(text);
 
           if (result.error !== undefined) {

@@ -172,7 +172,7 @@ describe('layout safety across the reviewed widths', () => {
 
 describe('hierarchy consistency', () => {
   it.each([375, 768, 1440])(
-    'keeps one navigation list and one sign-out entry at %ipx',
+    'keeps one navigation list and one profile and settings entry at %ipx',
     async (width) => {
       atWidth(width);
       await renderWithProviders(<AppShell activeRoute="/">{null}</AppShell>);
@@ -188,7 +188,7 @@ describe('hierarchy consistency', () => {
 
       expect(chromes).toHaveLength(1);
       expect(chromes[0]?.props.accessibilityRole).toBe('tablist');
-      expect(screen.getAllByRole('button', { name: 'Mở xác nhận đăng xuất' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'Mở hồ sơ và cài đặt' })).toHaveLength(1);
       expect(screen.getAllByRole('tab')).toHaveLength(DESTINATIONS.length);
     },
   );

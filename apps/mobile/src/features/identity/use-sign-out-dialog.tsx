@@ -6,16 +6,16 @@ import { ConfirmDialog } from '@/components/overlay';
 import { useSessionStore } from './session-provider';
 
 export interface SignOutDialog {
-  /** Opens the confirmation; the top app bar avatar calls this in one tap. */
+  /** Opens the confirmation; the Đăng xuất action in Hồ sơ & cài đặt calls this. */
   open: () => void;
   /** Rendered once by the caller, next to the shell. */
   dialog: ReactNode;
 }
 
 /**
- * One-tap sign-out (Product Owner decision, 2026-11-28): the avatar opens this confirmation
- * directly. Cancelling keeps the session. Confirming ends it, and the session gate then replaces
- * the shell with the sign-in screen. A failed sign-out leaves the session live on this device,
+ * The sign-out confirmation, opened from Hồ sơ & cài đặt (design-guidelines section 6.1).
+ * Cancelling keeps the session. Confirming ends it, and the session gate then replaces the shell
+ * with the sign-in screen. A failed sign-out leaves the session live on this device,
  * so it is reported with a retry rather than pretending the user is signed out.
  */
 export function useSignOutDialog(): SignOutDialog {

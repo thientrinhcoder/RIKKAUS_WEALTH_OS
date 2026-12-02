@@ -11,7 +11,7 @@ interface TopAppBarProps {
   title: string;
   /** Up to two letters taken from the signed-in user's name, e.g. `RT`. */
   initials: string;
-  /** The avatar opens the sign-out confirmation in one tap (section 6.1). */
+  /** The avatar opens Hồ sơ & cài đặt, where sign-out also lives (section 6.1). */
   onPressAvatar: () => void;
 }
 
@@ -59,7 +59,7 @@ export function TopAppBar({ title, initials, onPressAvatar }: TopAppBarProps) {
         </Text>
 
         <Pressable
-          accessibilityLabel="Mở xác nhận đăng xuất"
+          accessibilityLabel="Mở hồ sơ và cài đặt"
           accessibilityRole="button"
           onPress={onPressAvatar}
           style={styles.avatarTarget}
