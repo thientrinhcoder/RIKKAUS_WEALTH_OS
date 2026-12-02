@@ -1,9 +1,6 @@
-import { ScreenHeading } from '@/components/shell/screen-heading';
+import { DashboardScreen } from '@/features/dashboard';
 
-/**
- * Destination placeholder. Domain content arrives with its own MVP slice; this phase only
- * proves the shell routes to it and moves focus to its heading.
- */
+/** `Tổng quan`: the wealth snapshot dashboard. */
 export default function OverviewScreen() {
-  return <ScreenHeading>Tổng quan</ScreenHeading>;
+  return <DashboardScreen />;
 }

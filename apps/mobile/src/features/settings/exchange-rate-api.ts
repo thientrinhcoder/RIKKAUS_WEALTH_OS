@@ -94,8 +94,11 @@ export function useUpdateExchangeRateMutation() {
       ),
     onSuccess: (view) => {
       queryClient.setQueryData(EXCHANGE_RATE_QUERY_KEY, view);
-      /** The stale judgement is about the rate that was just replaced. */
-      void queryClient.invalidateQueries({ queryKey: SNAPSHOT_INSIGHTS_QUERY_KEY });
+      /**
+       * The snapshot converts every USD asset at this rate, and the stale judgement is about the
+       * rate that was just replaced: the whole `['wealth-snapshot']` prefix, insights included.
+       */
+      void queryClient.invalidateQueries({ queryKey: [SNAPSHOT_INSIGHTS_QUERY_KEY[0]] });
     },
   });
 }

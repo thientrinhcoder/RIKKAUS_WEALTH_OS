@@ -30,7 +30,7 @@ export interface ScheduleCue {
   date: IsoDate | null;
 }
 
-const CUE: Record<ScheduleState, { tone: StatusTone; label: string }> = {
+export const SCHEDULE_CUES: Record<ScheduleState, { tone: StatusTone; label: string }> = {
   MATURED: { tone: 'error', label: 'Đã quá ngày đáo hạn' },
   PAYMENT_OVERDUE: { tone: 'error', label: 'Ngày thanh toán đã qua' },
   PAYMENT_APPROACHING: { tone: 'warning', label: 'Sắp đến kỳ thanh toán' },
@@ -41,7 +41,7 @@ const CUE: Record<ScheduleState, { tone: StatusTone; label: string }> = {
 };
 
 function cue(state: ScheduleState, date: IsoDate | null): ScheduleCue {
-  return { state, date, ...CUE[state] };
+  return { state, date, ...SCHEDULE_CUES[state] };
 }
 
 /**
