@@ -6,9 +6,9 @@
 # they `needs:` the gate. A pull request therefore cannot reach a shared environment even by
 # accident, and an integration push cannot deploy without the whole gate having passed first.
 #
-# Permissions are declared per job, not at the top. Only `publish` and `deploy` are granted
-# `id-token: write`, so the job that runs untrusted pull-request code has no path to an AWS
-# credential at all.
+# Permissions are declared per job, not at the top. Only `publish` may write a package and only
+# `deploy` is handed the SSH key, so the job that runs untrusted pull-request code has no path to
+# the registry or the Development VPS at all.
 
 name: Backend
 
@@ -17,18 +17,20 @@ on:
     paths:
       - "services/api/**"
       - ".github/workflows/backend.yml"
-      - "infra/aws/**"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
   push:
     branches:
       - main
     paths:
       - "services/api/**"
       - ".github/workflows/backend.yml"
-      - "infra/aws/**"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
   workflow_dispatch:
 
 # A second push supersedes an in-flight run on the same ref. Deployments are exempt: cancelling
-# midway through an ECS rollout leaves the service half-updated with no job watching it.
+# midway through a rollout leaves the VPS half-updated with no job watching it.
 concurrency:
   group: backend-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -148,15 +150,14 @@ jobs:
       # existing ones have been triaged to zero.
       #
       # A new finding therefore has exactly two honest resolutions: change the infrastructure, or
-      # add an entry to infra/aws/.trivyignore.yaml saying what the check wants, why this
-      # environment does not do it, and what would change the answer. Every existing entry carries
-      # that statement and an expiry, so none of them is permanent.
+      # add an infra/lightsail/.trivyignore.yaml entry saying what the check wants, why this
+      # environment does not do it, and what would change the answer, with an expiry. The
+      # Lightsail stack has no findings today, so there is no ignore file.
       - name: Scan infrastructure for misconfiguration
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
-          scan-ref: infra/aws
-          trivyignores: infra/aws/.trivyignore.yaml
+          scan-ref: infra/lightsail
           format: table
           exit-code: "1"
           cache: "true"
@@ -178,54 +179,50 @@ jobs:
           if-no-files-found: warn
 
   # -------------------------------------------------------------------------------------------
-  # Build one image, scan it, and push it to ECR under its commit SHA.
+  # Build one image, scan it, and push it to GHCR under its commit SHA.
   # -------------------------------------------------------------------------------------------
   publish:
     name: Scan and push image
     needs: verify
+    # main only. A manual run from another branch still runs the gate, but publishes nothing.
     if: >-
       github.event_name != 'pull_request'
-      && vars.AWS_REGION != ''
-      && vars.ECR_REPOSITORY != ''
+      && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Mints the short-lived OIDC token that the AWS role trusts. No long-lived access key is
-      # stored in this repository.
-      id-token: write
+      # The job's own GITHUB_TOKEN pushes the image. No registry credential is stored anywhere.
+      packages: write
     timeout-minutes: 30
     outputs:
-      # Whichever path produced it: a fresh build, or the image this commit already has in ECR.
+      # Whichever path produced it: a fresh build, or the image this commit already has.
       image-digest: ${{ steps.push.outputs.digest || steps.existing.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+      - id: image
+        name: Name the image
+        run: |
+          # GHCR rejects upper-case repository names, and the owner is part of the name.
+          echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/rikkaus-wealth-api" >> "${GITHUB_OUTPUT}"
 
-      - id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "${TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
 
-      # Tags are immutable, so pushing a tag that already exists is refused by the registry. That
-      # is the property the promotion model wants, but taken naively it makes three ordinary things
-      # fail: re-running a failed deploy, `gh workflow run` on a commit already built by its merge,
-      # and two branches sitting on the same commit. The image for a given commit is by definition
-      # the image for that commit, so the right answer is to reuse it rather than rebuild it.
+      # The image for a given commit is by definition the image for that commit, so re-running a
+      # failed deploy, or `gh workflow run` on a commit its merge already built, reuses it rather
+      # than rebuilding it. A tag is never pushed twice, which keeps one tag meaning one image.
       - id: existing
         name: Reuse this commit's image if it is already published
         env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
-          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          IMAGE: ${{ steps.image.outputs.name }}
         run: |
           set -euo pipefail
-          digest="$(aws ecr describe-images --repository-name "${REPOSITORY}" \
-            --image-ids "imageTag=${GITHUB_SHA}" \
-            --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)"
-
-          if [ -n "${digest}" ] && [ "${digest}" != "None" ]; then
-            echo "digest=${REGISTRY}/${REPOSITORY}@${digest}" >> "${GITHUB_OUTPUT}"
+          if digest="$(docker buildx imagetools inspect "${IMAGE}:${GITHUB_SHA}" --format '{{.Manifest.Digest}}' 2>/dev/null)" \
+            && [ -n "${digest}" ]; then
+            echo "digest=${IMAGE}@${digest}" >> "${GITHUB_OUTPUT}"
             echo "found=true" >> "${GITHUB_OUTPUT}"
             echo "Reusing the image already published for ${GITHUB_SHA}"
           else
@@ -234,7 +231,7 @@ jobs:
 
       # Built before it is scanned and pushed, and loaded into the local daemon rather than pushed
       # straight through. Scanning an image that is already in the registry would mean a vulnerable
-      # image existed in ECR, however briefly, which a deploy could have picked up.
+      # image existed there, however briefly, which a deploy could have picked up.
       - name: Build the image
         if: steps.existing.outputs.found != 'true'
         run: |
@@ -255,27 +252,23 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
           severity: HIGH,CRITICAL
-          # Covers both halves of the architecture's scan requirement in one pass: the OS packages
-          # in the Temurin base layer and the application's own jars, which Trivy reads from the
-          # packaged artifact.
+          # Both halves of the architecture's scan requirement in one pass: the OS packages in the
+          # Temurin base layer and the application's own jars.
           scanners: vuln
           vuln-type: os,library
           cache: "true"
           github-pat: ${{ secrets.GITHUB_TOKEN }}
 
-      # Tagged with the commit SHA and nothing else. No `latest`, because the whole promotion model
-      # rests on a tag meaning exactly one commit forever; the repository is configured with
-      # immutable tags so a re-push of the same tag is refused by the registry rather than silently
-      # rewriting history.
+      # Tagged with the commit SHA and nothing else. No `latest`, because the promotion model rests
+      # on a tag meaning exactly one commit forever.
       - id: push
-        name: Push to ECR
+        name: Push to GHCR
         if: steps.existing.outputs.found != 'true'
         env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
-          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          IMAGE: ${{ steps.image.outputs.name }}
         run: |
           set -euo pipefail
-          target="${REGISTRY}/${REPOSITORY}:${GITHUB_SHA}"
+          target="${IMAGE}:${GITHUB_SHA}"
           docker tag "local/rikkaus-api:${GITHUB_SHA}" "${target}"
           docker push "${target}"
 
@@ -284,115 +277,70 @@ jobs:
           # same bytes.
           digest="$(docker inspect --format='{{index .RepoDigests 0}}' "${target}")"
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
-
-          # Deliberately not the full reference: the registry host is the AWS account id, and this
-          # repository is public, so printing it here would disclose it for free. The repository
-          # name and the content digest are what a reader actually needs.
-          echo "Pushed ${REPOSITORY}@${digest#*@}"
+          echo "Pushed ${digest}"
 
   # -------------------------------------------------------------------------------------------
-  # Roll the Development ECS service onto the digest just published, then prove it answers.
+  # Run the published digest on the Development VPS, then prove it answers.
   # -------------------------------------------------------------------------------------------
   deploy:
     name: Deploy to Development
     needs: publish
+    # Skips itself, rather than failing, until the VPS exists and its variables are set, so the
+    # quality gate and the image are useful before there is anywhere to deploy to.
     if: >-
-      vars.ECS_CLUSTER != ''
-      && vars.ECS_SERVICE != ''
-      && vars.BASE_TASK_DEFINITION_PARAMETER != ''
+      vars.DEV_HOST != ''
+      && vars.DEV_SSH_KNOWN_HOSTS != ''
     runs-on: ubuntu-latest
-    # Generous, because AWS_MAX_ATTEMPTS below allows the rollout twenty minutes on its own.
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
+      # Lets the VPS pull the private image with this run's token; see deploy-remote.sh.
+      packages: read
     environment:
       name: development
-      url: ${{ vars.API_BASE_URL }}
+      url: https://${{ vars.DEV_HOST }}
+    # One Backend deploy at a time; a newer pending one supersedes an older pending one, which is
+    # what a deploy queue should do. The Frontend deploy is serialised with this one on the VPS
+    # itself, by deploy-remote.sh's lock, because a shared group would let one workflow's pending run
+    # cancel the other's.
+    concurrency:
+      group: development-vps-api
+      cancel-in-progress: false
     steps:
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: actions/checkout@v7
+
+      - id: vps
+        uses: ./.github/actions/dev-vps-connect
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          host: ${{ vars.DEV_HOST }}
+          known-hosts: ${{ vars.DEV_SSH_KNOWN_HOSTS }}
+          private-key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
 
-      # The task definition is derived from the revision OpenTofu last registered, not from the one
-      # currently running. That distinction is the whole point: OpenTofu owns the task's shape — its
-      # CPU, memory, environment, secrets and logging — while this job owns only the image. Copying
-      # the running revision instead would mean a change applied in infra/aws/ never reached a task,
-      # because every deployment would keep re-copying the previous deployment's copy. The pointer
-      # is a Parameter Store entry written by OpenTofu, since both it and this job register into the
-      # same family and nothing else could tell their revisions apart afterwards.
-      - id: taskdef
-        name: Register a task definition pinned to the new digest
+      # The token travels on stdin, never on a command line where `ps` on the VPS would show it, and
+      # deploy-remote.sh logs the VPS out of GHCR as soon as the pull finishes. Compose then
+      # replaces the API container; PostgreSQL and its volume are untouched, and Flyway migrates on
+      # start as it does everywhere else.
+      - name: Pull the image and restart the API
         env:
-          BASE_PARAMETER: ${{ vars.BASE_TASK_DEFINITION_PARAMETER }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_HOST: ${{ vars.DEV_HOST }}
           IMAGE: ${{ needs.publish.outputs.image-digest }}
+          STAGING: ${{ steps.vps.outputs.staging }}
         run: |
           set -euo pipefail
-          base="$(aws ssm get-parameter --name "${BASE_PARAMETER}" \
-            --query 'Parameter.Value' --output text)"
-
-          aws ecs describe-task-definition --task-definition "${base}" \
-            --query 'taskDefinition' --output json > taskdef.json
-
-          # Without this guard a renamed container is a silent no-op: jq would emit the definition
-          # unchanged, registration and the rollout would both succeed, and the smoke check would
-          # pass against the image that was already running. A green build that deployed nothing is
-          # worse than a red one.
-          jq -e '[.containerDefinitions[] | select(.name == "api")] | length == 1' \
-            taskdef.json > /dev/null \
-            || { echo "::error::no container named 'api' in ${base}"; exit 1; }
-
-          # The read-only fields ECS returns are rejected on registration, so they are dropped
-          # rather than edited around.
-          jq --arg image "${IMAGE}" '
-              .containerDefinitions |= map(if .name == "api" then .image = $image else . end)
-              | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
-                    .compatibilities, .registeredAt, .registeredBy)
-            ' taskdef.json > taskdef-next.json
-
-          arn="$(aws ecs register-task-definition --cli-input-json file://taskdef-next.json \
-            --query 'taskDefinition.taskDefinitionArn' --output text)"
-
-          # Proves the registered revision carries the image intended, rather than trusting that
-          # the edit above landed.
-          registered="$(aws ecs describe-task-definition --task-definition "${arn}" \
-            --query 'taskDefinition.containerDefinitions[?name==`api`].image' --output text)"
-          [ "${registered}" = "${IMAGE}" ] \
-            || { echo "::error::registered ${registered}, expected the published digest"; exit 1; }
-
-          echo "arn=${arn}" >> "${GITHUB_OUTPUT}"
-
-      - name: Roll the service and wait for it to stabilise
-        env:
-          CLUSTER: ${{ vars.ECS_CLUSTER }}
-          SERVICE: ${{ vars.ECS_SERVICE }}
-          # The waiter defaults to 40 attempts at 15 seconds, which is ten minutes. A cold Fargate
-          # placement, the health check grace period, two passing checks thirty seconds apart and
-          # the old task's drain can exceed that on a rollout that succeeded, and the job would
-          # then fail on a deployment that actually landed — the worst outcome, because the
-          # instinct is to re-run. Twenty minutes covers it.
-          AWS_MAX_ATTEMPTS: "80"
-        run: |
-          set -euo pipefail
-          aws ecs update-service --cluster "${CLUSTER}" --service "${SERVICE}" \
-            --task-definition "${{ steps.taskdef.outputs.arn }}" >/dev/null
-
-          # Returns only once the new tasks are running, registered healthy with the load balancer
-          # and the old ones are drained. Without this the job would report success at the moment
-          # the rollout was requested, which says nothing about whether it worked.
-          aws ecs wait services-stable --cluster "${CLUSTER}" --services "${SERVICE}"
+          # shellcheck disable=SC2029 # the values are meant to expand here, on the runner
+          printf '%s' "${TOKEN}" | ssh dev-vps \
+            "SITE_HOST='${SITE_HOST}' GHCR_USER='${GITHUB_ACTOR}' '${STAGING}/deploy-remote.sh' api '${IMAGE}'"
 
       # The deployment is not finished until the public URL answers. This is the same check the
-      # Product Owner and QE will run by hand, executed here so a broken deploy is red in CI rather
-      # than discovered by a person opening a browser.
+      # Product Owner and QE run by hand, executed here so a broken deploy is red in CI rather
+      # than discovered by a person opening a browser. The retries cover the JVM start and Flyway.
       - name: Smoke-check the public endpoint
-        if: vars.API_BASE_URL != ''
         env:
-          BASE_URL: ${{ vars.API_BASE_URL }}
+          BASE_URL: https://${{ vars.DEV_HOST }}
         run: |
           set -euo pipefail
-          health="$(curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "${BASE_URL}/actuator/health")"
+          health="$(curl -fsS --retry 20 --retry-delay 6 --retry-all-errors "${BASE_URL}/actuator/health")"
           echo "health: ${health}"
           echo "${health}" | jq -e '.status == "UP"' >/dev/null
 

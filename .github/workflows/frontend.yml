@@ -1,14 +1,12 @@
 # Frontend pipeline for apps/mobile (Expo + React Native Web).
 #
 # Two jobs. `verify` runs for every pull request and every push to main, holds no credential and
-# deploys nothing. `deploy` publishes the static web preview (S3 + CloudFront, infra/aws/web.tf) to
-# Development, and runs only on main, only after `verify` passed, and only once the AWS variables
-# exist — the same shape backend.yml uses for `publish` and `deploy`.
+# deploys nothing. `deploy` publishes the web build to the Development VPS (infra/lightsail), where
+# Caddy serves it on the same hostname as the API. It runs only on main, only after `verify`
+# passed, and only once the VPS variables exist, the same shape backend.yml uses.
 #
-# A pull request cannot deploy for two independent reasons: the `if` on `deploy` excludes it, and
-# the IAM role `deploy` assumes trusts only tokens whose subject names an allowlisted branch. A
-# pull-request run presents `repo:owner/name:pull_request` and cannot match, so deleting the `if`
-# would not be enough. docs/frontend-deployment.md describes the setup.
+# A pull request cannot deploy: the `if` on `deploy` excludes it, and only `deploy` is handed the
+# SSH key. docs/frontend-deployment.md describes the setup.
 #
 # Action references are pinned to full commit SHAs, with the release they correspond to in a
 # trailing comment, so a moved or compromised tag cannot change what runs here.
@@ -19,7 +17,8 @@ on:
   pull_request:
     paths:
       - "apps/mobile/**"
-      - "infra/aws/web-router.js"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"
   push:
@@ -27,7 +26,8 @@ on:
       - main
     paths:
       - "apps/mobile/**"
-      - "infra/aws/web-router.js"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"
   workflow_dispatch:
@@ -103,10 +103,10 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: http://127.0.0.1:18080
         run: npm run build:web
 
-      # The deployed preview is a private bucket that knows files, not routes; CloudFront's router
-      # function maps each URL to its file. This replays every exported route through that function
-      # so a new dynamic route cannot ship without its mapping.
-      - name: Check every exported route resolves on CloudFront
+      # Development serves the export from Caddy, which knows files, not routes. This runs the real
+      # Caddy image with infra/lightsail/Caddyfile in front of the export and requests every route,
+      # so a new dynamic route cannot ship without its rewrite.
+      - name: Check every exported route resolves through Caddy
         run: npm run web:routes:check
 
       # Browser version follows the @playwright/test version in the lockfile.
@@ -132,31 +132,30 @@ jobs:
           if-no-files-found: ignore
 
   # -------------------------------------------------------------------------------------------
-  # Publish the web preview to Development.
+  # Publish the web build to the Development VPS.
   # -------------------------------------------------------------------------------------------
   deploy:
-    name: Deploy web preview to Development
+    name: Deploy the web build to Development
     needs: verify
-    # Skips itself, rather than failing, until infra/aws has been applied and its outputs handed to
-    # GitHub, so the quality gate is useful before any AWS account exists.
+    # Skips itself, rather than failing, until the VPS exists and its variables are set, so the
+    # quality gate is useful before there is anywhere to deploy to.
     if: >-
       github.event_name != 'pull_request'
       && github.ref == 'refs/heads/main'
-      && vars.AWS_REGION != ''
-      && vars.API_BASE_URL != ''
-      && vars.WEB_BUCKET != ''
-      && vars.WEB_DISTRIBUTION_ID != ''
+      && vars.DEV_HOST != ''
+      && vars.DEV_SSH_KNOWN_HOSTS != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # No `environment:` on purpose. Declaring one would change the OIDC subject to the environment
-    # form, which carries no branch; the web deploy role trusts only the branch form.
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
-    # Never two deployments at once, and never cancelled halfway: a sync stopped mid-way leaves HTML
-    # pointing at bundles that were not uploaded yet.
+    environment:
+      name: development
+      url: https://${{ vars.DEV_HOST }}
+    # One Frontend deploy at a time, never cancelled halfway, so a deploy cannot stop between the
+    # upload and the switch. The Backend deploy is serialised with this one on the VPS itself, by
+    # deploy-remote.sh's lock; see backend.yml for why the groups are separate.
     concurrency:
-      group: frontend-deploy-development
+      group: development-vps-web
       cancel-in-progress: false
     defaults:
       run:
@@ -177,82 +176,53 @@ jobs:
       # gate's build deliberately points at an address where nothing listens, so its smoke test can
       # answer the auth calls itself. Same commit, same lockfile; only these values differ.
       #
-      # The API base URL is the preview's own origin. Both are served by one distribution so the
-      # SameSite=Strict refresh cookie works; infra/aws/web.tf explains why that is required.
+      # The API base URL is the page's own origin. Caddy serves both, so the SameSite=Strict refresh
+      # cookie works; infra/lightsail/Caddyfile explains why that is required.
       - name: Export the web build for Development
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ vars.API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: https://${{ vars.DEV_HOST }}
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: npm run build:web
 
-      - name: Check every exported route resolves on CloudFront
+      - name: Check every exported route resolves through Caddy
         run: npm run web:routes:check
 
-      # Secrets cannot appear in a job-level `if`, so a missing role is caught here with a message that
-      # names it, rather than as an opaque federation error from the next step.
-      - name: Check the deploy role is configured
-        env:
-          ROLE_ARN: ${{ secrets.AWS_WEB_DEPLOY_ROLE_ARN }}
-        run: |
-          if [ -z "${ROLE_ARN}" ]; then
-            echo "::error::Set the repository secret AWS_WEB_DEPLOY_ROLE_ARN; see docs/frontend-deployment.md."
-            exit 1
-          fi
-
-      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+      - id: vps
+        uses: ./.github/actions/dev-vps-connect
         with:
-          role-to-assume: ${{ secrets.AWS_WEB_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          host: ${{ vars.DEV_HOST }}
+          known-hosts: ${{ vars.DEV_SSH_KNOWN_HOSTS }}
+          private-key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
 
-      # Order matters. Content-hashed bundles and assets go first and are cached for a year, because
-      # a changed file has a new name. HTML and the other unhashed files go second and are
-      # revalidated on every request, so a page never references a bundle that is not there yet.
-      # Files from older builds are deleted last, once nothing new points at them; the bucket is
-      # versioned, so the deleted copies stay recoverable for fourteen days.
-      - name: Upload the export
+      # Uploaded beside the running build, then switched to in one atomic step by
+      # deploy-remote.sh, so a visitor never gets a page whose bundle is not there yet. The last
+      # five builds stay on the VPS for open tabs and for rollback.
+      - name: Upload and switch to this build
         env:
-          BUCKET: ${{ vars.WEB_BUCKET }}
+          SITE_HOST: ${{ vars.DEV_HOST }}
+          STAGING: ${{ steps.vps.outputs.staging }}
         run: |
           set -euo pipefail
-          aws s3 sync dist "s3://${BUCKET}" --only-show-errors \
-            --exclude '*' --include '_expo/static/*' --include 'assets/*' \
-            --cache-control 'public, max-age=31536000, immutable'
-          aws s3 sync dist "s3://${BUCKET}" --only-show-errors \
-            --exclude '_expo/static/*' --exclude 'assets/*' \
-            --cache-control 'public, max-age=0, must-revalidate'
-          aws s3 sync dist "s3://${BUCKET}" --only-show-errors --delete
+          rsync -a --delete --chmod=D755,F644 dist/ "dev-vps:/opt/rikkaus/web/releases/${GITHUB_SHA}/"
+          # shellcheck disable=SC2029 # the values are meant to expand here, on the runner
+          ssh dev-vps "SITE_HOST='${SITE_HOST}' '${STAGING}/deploy-remote.sh' web '${GITHUB_SHA}'"
 
-      # HTML is never cached for long, but an edge may hold a copy fetched seconds before the upload.
-      # One wildcard path counts as one invalidation, well inside the monthly free allowance.
-      - name: Invalidate the distribution
+      # The deployment is not finished until the public URL serves it. Each page is requested by
+      # its clean URL, including a deep link, and must come back as HTML; then the bundle the new
+      # index.html names must be served, which proves the switch landed.
+      - name: Smoke-check the deployed build
         env:
-          DISTRIBUTION_ID: ${{ vars.WEB_DISTRIBUTION_ID }}
-        run: |
-          set -euo pipefail
-          id="$(aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" \
-            --paths '/*' --query Invalidation.Id --output text)"
-          # One `wait` gives up after ten minutes; a busy edge can take longer, so allow a second.
-          aws cloudfront wait invalidation-completed --distribution-id "${DISTRIBUTION_ID}" --id "${id}" \
-            || aws cloudfront wait invalidation-completed --distribution-id "${DISTRIBUTION_ID}" --id "${id}"
-
-      # The deployment is not finished until the public URL serves this build. Each page must answer
-      # 200 with HTML, the dynamic route must resolve through the router, and the bundle the new
-      # index.html names must be downloadable, which is what proves the HTML and the bundles match.
-      # The API behind `/api/*` is checked by backend.yml, not here, so a preview deploy does not go
-      # red while the API is scaled to zero between test windows.
-      - name: Smoke-check the public preview
-        env:
-          BASE_URL: ${{ vars.API_BASE_URL }}
+          BASE_URL: https://${{ vars.DEV_HOST }}
         run: |
           set -euo pipefail
           for path in / /sign-in /auth/callback /holdings/0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93; do
-            type="$(curl -fsS -o /dev/null -w '%{content_type}' --retry 5 --retry-all-errors "${BASE_URL}${path}")"
+            type="$(curl -fsS -o /dev/null -w '%{content_type}' --retry 5 --retry-delay 3 --retry-all-errors "${BASE_URL}${path}")"
             echo "${path}: ${type}"
-            case "${type}" in text/html*) ;; *) echo "::error::${path} answered ${type}"; exit 1 ;; esac
+            case "${type}" in text/html*) ;; *) echo "::error::${path} answered ${type}, expected HTML"; exit 1 ;; esac
           done
 
-          bundle="$(grep -o '/_expo/static/js/web/[^"]*\.js' dist/index.html | head -n 1)"
+          bundle="$(curl -fsS "${BASE_URL}/" | grep -o '/_expo/static/js/web/[^"]*\.js' | head -n 1)"
+          [ -n "${bundle}" ] || { echo "::error::index.html names no bundle"; exit 1; }
           curl -fsS -o /dev/null "${BASE_URL}${bundle}"
-          echo "bundle: ${bundle}"
 
-          echo "::notice title=Development web preview::${BASE_URL} serves ${GITHUB_SHA}"
+          echo "::notice title=Development web::${BASE_URL} serves ${GITHUB_SHA}"
