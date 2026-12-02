@@ -59,6 +59,8 @@ export const AssetValuationSchema = z.object({
   recordedAt: z.string(),
 });
 
+export type AssetValuationResponse = z.output<typeof AssetValuationSchema>;
+
 export const AssetValuationListSchema = z.array(AssetValuationSchema);
 
 const RecordTypeSchema = z.enum(['ASSET', 'ASSET_VALUATION', 'LIABILITY', 'CASH_FLOW_ENTRY', 'GOAL']);
@@ -151,10 +153,17 @@ export interface ValuationRecord {
   currency: CurrencyCode;
   effectiveDate: IsoDate | null;
   rate: { usdToVndRate: DecimalString; effectiveDate: IsoDate } | null;
+  /** The user's note, or the reason for a correction. */
+  note: string | null;
+  /** The earlier record this one corrects; that record is kept unchanged. */
+  correctsValuationId: string | null;
+  /** Set by the contract on exactly one record; never inferred from list order. */
   current: boolean;
+  /** When the server stored the record, distinct from the date the value was true. */
+  recordedAt: Date | null;
 }
 
-export function toValuation(response: z.output<typeof AssetValuationSchema>): ValuationRecord {
+export function toValuation(response: AssetValuationResponse): ValuationRecord {
   const rateValue = fromApiValue(response.usdToVndRate);
   const rateDate = parseIsoDate(response.rateEffectiveDate);
 
@@ -167,6 +176,9 @@ export function toValuation(response: z.output<typeof AssetValuationSchema>): Va
       rateValue === null || rateDate === null
         ? null
         : { usdToVndRate: rateValue, effectiveDate: rateDate },
+    note: response.note ?? null,
+    correctsValuationId: response.correctsValuationId ?? null,
     current: response.current,
+    recordedAt: parseInstant(response.recordedAt),
   };
 }

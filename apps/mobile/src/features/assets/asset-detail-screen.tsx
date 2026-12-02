@@ -34,6 +34,7 @@ import {
 import type { Asset, DeletionImpact, ValuationRecord } from './asset-schema';
 import { listHref } from './asset-list-memory';
 import { AssetTypeDetailsCard } from './asset-type-details-card';
+import { RecentValuations, newValuationHref } from './valuation-history';
 import {
   AssetLoadFailure,
   DetailRow,
@@ -206,6 +207,16 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
         </Text>
         <ConvertedMoney conversion={conversion} testID="asset-detail-converted" variant="titleLarge" />
         <DateText date={asset.valuationDate} prefix="Ngày định giá" />
+        <View style={styles.primaryAction}>
+          <ActionButton
+            icon="plus"
+            onPress={() => router.push(newValuationHref(asset.id) as never)}
+            testID="asset-detail-add-valuation"
+            variant="primary"
+          >
+            Thêm định giá
+          </ActionButton>
+        </View>
       </CardShell>
 
       <CardShell testID="asset-detail-trace">
@@ -288,12 +299,7 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
 
       <AssetTypeDetailsCard asset={asset} />
 
-      <CardShell testID="asset-detail-continuity">
-        <SectionTitle>Tính liên tục</SectionTitle>
-        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-          Giá trị mới được thêm vào lịch sử định giá, không ghi đè giá trị hiện tại.
-        </Text>
-      </CardShell>
+      <RecentValuations assetId={asset.id} />
 
       <View style={styles.actions}>
         <ActionButton
@@ -341,6 +347,10 @@ const styles = StyleSheet.create({
   },
   back: {
     alignItems: 'flex-start',
+  },
+  primaryAction: {
+    alignItems: 'flex-start',
+    marginTop: spacing.sm,
   },
   inlineError: {
     alignItems: 'flex-start',

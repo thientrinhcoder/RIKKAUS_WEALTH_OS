@@ -13,13 +13,16 @@ import {
   AssetListSchema,
   AssetResponseSchema,
   AssetValuationListSchema,
+  AssetValuationSchema,
   DeletionImpactSchema,
   toAsset,
   toValuation,
   type Asset,
   type DeletionImpact,
+  type ValuationRecord,
 } from './asset-schema';
 import type { CreateAssetBody, UpdateAssetBody } from './asset-form-model';
+import type { RecordValuationBody } from './valuation-form-model';
 
 export interface AssetListParams {
   q: string;
@@ -149,6 +152,39 @@ export function useUpdateAssetMutation(assetId: string) {
         ).data,
       ),
     onSuccess: (asset) => afterWrite(queryClient, asset),
+  });
+}
+
+/**
+ * Appends a valuation record. Nothing already recorded changes; when the record becomes current the
+ * server moves the asset's value, currency and date to it in the same transaction, so the detail,
+ * its history and every list (and the totals they carry) refetch.
+ */
+export function useRecordValuationMutation(assetId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: RecordValuationBody): Promise<ValuationRecord> =>
+      toValuation(
+        (
+          await client.request('post', '/api/v1/assets/{assetId}/valuations', {
+            pathParams: { assetId },
+            body,
+            schema: AssetValuationSchema,
+          })
+        ).data,
+      ),
+    /**
+     * Settled, not only on success: after a lost response the record may have been written, and
+     * the screens must show what the server holds before the user tries again.
+     */
+    onSettled: () => {
+      /** The detail key is the prefix of the history key, so both refetch. */
+      void queryClient.invalidateQueries({ queryKey: assetKeys.detail(assetId) });
+      void queryClient.invalidateQueries({ queryKey: assetKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: ['wealth-snapshot'] });
+    },
   });
 }
 
