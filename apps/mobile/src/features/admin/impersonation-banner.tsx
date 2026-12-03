@@ -57,7 +57,6 @@ export function ImpersonationBanner() {
 
   return (
     <View
-      accessibilityLiveRegion="polite"
       accessibilityRole="summary"
       style={[
         styles.banner,

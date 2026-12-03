@@ -4,7 +4,7 @@ import { Switch, Text } from 'react-native-paper';
 
 import { classifyApiError } from '@/api';
 import { CardShell } from '@/components/data';
-import { LoadingState } from '@/components/feedback';
+import { LoadingState, useSnackbar } from '@/components/feedback';
 import { useConfirm } from '@/components/overlay';
 import { QueryError } from '@/features/membership/query-error';
 import { spacing } from '@/ui/tokens';
@@ -19,6 +19,7 @@ export function AdminSettingsScreen() {
   const settings = useAdminSettingsQuery();
   const save = useSetBetaAllAccess();
   const { confirm, dialog } = useConfirm();
+  const { show } = useSnackbar();
   const [error, setError] = useState<string | null>(null);
 
   async function toggle(enabled: boolean) {
@@ -37,6 +38,12 @@ export function AdminSettingsScreen() {
     }
 
     save.mutate(enabled, {
+      onSuccess: (saved) =>
+        show({
+          message: saved.betaAllAccess
+            ? 'Đã bật mở khoá toàn bộ cho gói Miễn phí.'
+            : 'Đã tắt mở khoá toàn bộ cho gói Miễn phí.',
+        }),
       onError: (failure) => {
         const presentation = classifyApiError(failure);
 
@@ -50,7 +57,7 @@ export function AdminSettingsScreen() {
 
   return (
     <View style={styles.screen} testID="admin-settings">
-      <AdminPageHeader description="Cài đặt áp dụng cho mọi thành viên." title="Cài đặt" />
+      <AdminPageHeader description="Áp dụng cho mọi thành viên." title="Cài đặt" />
 
       {settings.isPending ? (
         <LoadingState accessibilityLabel="Đang tải cài đặt" reservedHeight={120} />
@@ -66,20 +73,31 @@ export function AdminSettingsScreen() {
             <View style={styles.copy}>
               <Text variant="titleMedium">Mở khoá toàn bộ cho gói Miễn phí</Text>
               <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-                {enabled
-                  ? 'Đang bật: trong giai đoạn thử nghiệm, gói Miễn phí dùng được mọi tính năng.'
-                  : 'Đang tắt: gói Miễn phí chỉ dùng được tính năng của gói.'}
-                {updatedAt ? ` Cập nhật ${updatedAt}.` : ''}
+                Khi bật, thành viên gói Miễn phí dùng được mọi tính năng trong giai đoạn thử nghiệm.
+                Áp dụng ngay cho mọi thành viên.
               </Text>
+              {updatedAt ? (
+                <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+                  {`Cập nhật ${updatedAt}`}
+                </Text>
+              ) : null}
             </View>
-            <Switch
-              accessibilityLabel="Mở khoá toàn bộ cho gói Miễn phí"
-              disabled={save.isPending}
-              onValueChange={(next) => void toggle(next)}
-              testID="admin-settings-beta-switch"
-              value={Boolean(enabled)}
-            />
+            <View style={styles.switch}>
+              <Text testID="admin-settings-beta-state" variant="labelLarge">
+                {enabled ? 'Bật' : 'Tắt'}
+              </Text>
+              <Switch
+                accessibilityLabel="Mở khoá toàn bộ cho gói Miễn phí"
+                disabled={save.isPending}
+                onValueChange={(next) => void toggle(next)}
+                testID="admin-settings-beta-switch"
+                value={Boolean(enabled)}
+              />
+            </View>
           </View>
+          <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+            beta_all_access
+          </Text>
           {error ? (
             <Text
               accessibilityRole="alert"
@@ -104,6 +122,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
+  },
+  switch: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   copy: {
     flex: 1,

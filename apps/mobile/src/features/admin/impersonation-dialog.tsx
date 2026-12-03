@@ -15,11 +15,7 @@ export const REASON_MAX = 500;
 export function reasonError(reason: string): string | null {
   const length = reason.trim().length;
 
-  if (length === 0) return 'Nhập lý do truy cập.';
-  if (length < REASON_MIN) return `Lý do cần ít nhất ${REASON_MIN} ký tự.`;
-  if (length > REASON_MAX) return `Lý do tối đa ${REASON_MAX} ký tự.`;
-
-  return null;
+  return length < REASON_MIN || length > REASON_MAX ? 'Nhập lý do từ 5 đến 500 ký tự.' : null;
 }
 
 interface ImpersonationDialogProps {
@@ -46,18 +42,20 @@ export function ImpersonationDialog({
 }: ImpersonationDialogProps) {
   const theme = useAppTheme();
   const [reason, setReason] = useState('');
-  const [touched, setTouched] = useState(false);
-  const fieldError = touched ? reasonError(reason) : null;
+  /** Checked when leaving the field and on `Bắt đầu xem`, never while typing (design D10). */
+  const [fieldError, setFieldError] = useState<string | null>(null);
 
   function start() {
-    setTouched(true);
+    const error = reasonError(reason);
 
-    if (reasonError(reason) === null) onStart(reason.trim());
+    setFieldError(error);
+
+    if (error === null) onStart(reason.trim());
   }
 
   function cancel() {
     setReason('');
-    setTouched(false);
+    setFieldError(null);
     onCancel();
   }
 
@@ -80,9 +78,9 @@ export function ImpersonationDialog({
       </Text>
       <TextareaField
         errorText={fieldError ?? undefined}
-        helperText={`${REASON_MIN}–${REASON_MAX} ký tự`}
+        helperText={`Thành viên sẽ thấy lý do này trong lịch sử truy cập. · ${reason.length}/${REASON_MAX}`}
         label="Lý do truy cập"
-        onBlur={() => setTouched(true)}
+        onBlur={() => reason && setFieldError(reasonError(reason))}
         onChangeValue={setReason}
         required
         rows={3}

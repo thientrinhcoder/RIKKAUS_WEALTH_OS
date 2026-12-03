@@ -12,7 +12,7 @@ import { useAdminSession, useAdminSessionStore } from './admin-session';
 const SECTIONS = [
   { value: '/admin/members', label: 'Thành viên' },
   { value: '/admin/invitations', label: 'Lời mời' },
-  { value: '/admin/audit', label: 'Nhật ký' },
+  { value: '/admin/audit', label: 'Nhật ký kiểm tra' },
   { value: '/admin/settings', label: 'Cài đặt' },
 ] as const;
 

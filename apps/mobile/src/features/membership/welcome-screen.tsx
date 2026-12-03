@@ -50,7 +50,11 @@ export function WelcomeScreen() {
 
         const presentation = classifyApiError(failure);
 
-        setError(`${presentation.title}. ${presentation.message}`);
+        setError(
+          presentation.kind === 'network'
+            ? 'Kết nối bị gián đoạn. Lựa chọn đồng ý vẫn giữ nguyên trên màn hình; hãy bấm Bắt đầu lần nữa.'
+            : presentation.message,
+        );
       },
     });
   }
@@ -81,6 +85,19 @@ export function WelcomeScreen() {
           — trong giai đoạn thử nghiệm, mọi tính năng đều mở.
         </Text>
 
+        <View style={styles.block} testID="welcome-terms">
+          <Text variant="titleSmall">Điều khoản dùng thử</Text>
+          <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+            Rikkaus đang thử nghiệm; tính năng và giao diện có thể thay đổi. Dữ liệu tài chính bạn
+            nhập chỉ dùng để tính toán cho chính bạn. Bạn đăng nhập bằng Google; Rikkaus không lưu
+            mật khẩu của bạn.
+          </Text>
+        </View>
+
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="labelLarge">
+          Tuỳ chọn
+        </Text>
+
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: consent }}
@@ -107,15 +124,14 @@ export function WelcomeScreen() {
         </Pressable>
 
         {error ? (
-          <Text
-            accessibilityLiveRegion="assertive"
-            accessibilityRole="alert"
-            style={{ color: theme.colors.error }}
-            testID="welcome-error"
-            variant="bodyMedium"
-          >
-            {error}
-          </Text>
+          <View accessibilityRole="alert" style={styles.block} testID="welcome-error">
+            <Text style={{ color: theme.colors.error }} variant="titleSmall">
+              Chưa lưu được lựa chọn của bạn
+            </Text>
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              {error}
+            </Text>
+          </View>
         ) : null}
 
         <ActionButton
@@ -126,6 +142,15 @@ export function WelcomeScreen() {
           variant="primary"
         >
           Bắt đầu
+        </ActionButton>
+        {/** Signed in with the wrong Google account: leave without accepting. */}
+        <ActionButton
+          disabled={accept.isPending}
+          onPress={() => void store.signOut()}
+          testID="welcome-sign-out"
+          variant="text"
+        >
+          Đăng xuất
         </ActionButton>
       </View>
     </ScrollView>
@@ -146,6 +171,9 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     padding: spacing.lg,
     width: '100%',
+  },
+  block: {
+    gap: spacing.xs,
   },
   consent: {
     alignItems: 'flex-start',

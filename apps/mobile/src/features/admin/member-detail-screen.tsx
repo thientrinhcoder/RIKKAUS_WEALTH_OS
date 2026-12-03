@@ -1,28 +1,39 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import { classifyApiError, type AdminMember, type MemberPlan, type MemberRole } from '@/api';
+import {
+  classifyApiError,
+  httpStatusOf,
+  MEMBERSHIP_PROBLEM,
+  problemTypeOf,
+  type AdminMember,
+  type MemberPlan,
+  type MemberRole,
+} from '@/api';
 import { ActionButton } from '@/components/action';
-import { CardShell } from '@/components/data';
-import { LoadingState, StatusIndicator, useSnackbar } from '@/components/feedback';
-import { SelectField } from '@/components/form';
+import { CardShell, SegmentedControl } from '@/components/data';
+import { LoadingState, StateView, StatusIndicator, useSnackbar } from '@/components/feedback';
 import { useConfirm } from '@/components/overlay';
 import { useSessionStore } from '@/features/identity';
 import { QueryError } from '@/features/membership/query-error';
-import { sansFamilyFor } from '@/ui/fonts';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useMemberQuery, useStartImpersonation, useUpdateMember } from './admin-api';
 import { adminProblemMessage, optionsOf, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL } from './admin-copy';
 import { formatDay, formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
+import { useAdminSession } from './admin-session';
 import { ImpersonationDialog } from './impersonation-dialog';
 
 const NOT_CONSENTED = 'Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.';
+const SELF_CHANGE = 'Bạn không thể thay đổi chính tài khoản của mình.';
+const SUSPENDED_VIEW = 'Tài khoản đang tạm khoá nên không thể bắt đầu phiên xem.';
 
 function describe(error: unknown): string {
+  if (problemTypeOf(error) === MEMBERSHIP_PROBLEM.memberSuspended) return SUSPENDED_VIEW;
+
   const own = adminProblemMessage(error);
 
   if (own) return own;
@@ -32,25 +43,25 @@ function describe(error: unknown): string {
   return `${failure.title}. ${failure.message}`;
 }
 
-/** `/admin/members/[memberId]`: one account, its status, plan and role, and the view-as entry. */
+/** `/admin/members/[memberId]` (design D6): one account and everything an Admin can do to it. */
 export function MemberDetailScreen({ memberId }: { memberId: string }) {
+  const theme = useAppTheme();
   const router = useRouter();
   const member = useMemberQuery(memberId);
+  const toList = () => router.replace('/admin/members' as never);
 
   const back = (
-    <ActionButton
-      accessibilityLabel="Quay lại danh sách thành viên"
-      icon="arrow-left"
-      onPress={() => router.replace('/admin/members' as never)}
-      testID="admin-member-back"
-      variant="text"
-    />
+    <View style={styles.back}>
+      <ActionButton icon="arrow-left" onPress={toList} testID="admin-member-back" variant="text">
+        Thành viên
+      </ActionButton>
+    </View>
   );
 
   if (member.isPending) {
     return (
       <View style={styles.screen}>
-        <AdminPageHeader description="Đang tải hồ sơ" leading={back} title="Thành viên" />
+        {back}
         <LoadingState accessibilityLabel="Đang tải hồ sơ thành viên" reservedHeight={240} />
       </View>
     );
@@ -59,12 +70,31 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   if (member.isError) {
     return (
       <View style={styles.screen}>
-        <AdminPageHeader description="Không tải được hồ sơ" leading={back} title="Thành viên" />
-        <QueryError
-          error={member.error}
-          onRetry={() => void member.refetch()}
-          testID="admin-member-error"
-        />
+        {back}
+        {httpStatusOf(member.error) === 404 ? (
+          <StateView
+            action={
+              <ActionButton onPress={toList} testID="admin-member-notfound-back" variant="primary">
+                Về danh sách thành viên
+              </ActionButton>
+            }
+            detail={
+              <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
+                Liên kết có thể đã cũ. Quay lại danh sách để chọn lại.
+              </Text>
+            }
+            icon="link-variant-off"
+            message="Không thể mở mục này"
+            testID="admin-member-notfound"
+            tone="neutral"
+          />
+        ) : (
+          <QueryError
+            error={member.error}
+            onRetry={() => void member.refetch()}
+            testID="admin-member-error"
+          />
+        )}
       </View>
     );
   }
@@ -72,42 +102,74 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   return <MemberDetail back={back} member={member.data} />;
 }
 
-function MemberDetail({ member, back }: { member: AdminMember; back: React.ReactNode }) {
+function MemberDetail({ member, back }: { member: AdminMember; back: ReactNode }) {
   const theme = useAppTheme();
   const router = useRouter();
   const sessionStore = useSessionStore();
+  const { admin } = useAdminSession();
   const { show } = useSnackbar();
   const update = useUpdateMember(member.id);
   const impersonate = useStartImpersonation(member.id);
   const { confirm, dialog } = useConfirm();
-  const [changeError, setChangeError] = useState<string | null>(null);
+  const [role, setRole] = useState<MemberRole>(member.role as MemberRole);
+  const [plan, setPlan] = useState<MemberPlan>(member.plan as MemberPlan);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewError, setViewError] = useState<string | null>(null);
   const name = nameOf(member);
-  const canView = member.supportAccessConsent && member.status === 'ACTIVE';
-
-  function change(patch: Parameters<typeof update.mutate>[0], done: string) {
-    setChangeError(null);
-    update.mutate(patch, {
-      onSuccess: () => show({ message: done }),
-      onError: (error) => setChangeError(describe(error)),
-    });
-  }
+  const self = admin?.id === member.id;
+  const suspended = member.status === 'SUSPENDED';
+  const muted = { color: theme.colors.onSurfaceVariant };
+  const viewLock = !member.supportAccessConsent
+    ? NOT_CONSENTED
+    : self
+      ? SELF_CHANGE
+      : suspended
+        ? SUSPENDED_VIEW
+        : null;
+  const dirty = role !== member.role || plan !== member.plan;
 
   async function toggleStatus() {
-    if (member.status === 'ACTIVE') {
+    setStatusError(null);
+
+    if (!suspended) {
       const confirmed = await confirm({
         title: `Tạm khoá ${name}?`,
         consequence:
-          'Thành viên bị đăng xuất khỏi mọi thiết bị và không thể đăng nhập cho đến khi được mở lại. Dữ liệu vẫn được giữ nguyên.',
+          'Thành viên sẽ bị đăng xuất khỏi mọi thiết bị và phiên hỗ trợ đang diễn ra (nếu có) sẽ kết thúc. Dữ liệu được giữ nguyên.',
         confirmLabel: 'Tạm khoá',
         cancelLabel: 'Huỷ',
       });
 
-      if (confirmed) change({ status: 'SUSPENDED' }, 'Đã tạm khoá tài khoản.');
-    } else {
-      change({ status: 'ACTIVE' }, 'Đã mở lại tài khoản.');
+      if (!confirmed) return;
     }
+
+    update.mutate(
+      { status: suspended ? 'ACTIVE' : 'SUSPENDED' },
+      {
+        onSuccess: () => show({ message: `Đã lưu thay đổi cho ${name}.` }),
+        onError: (error) => setStatusError(describe(error)),
+      },
+    );
+  }
+
+  function saveRoleAndPlan() {
+    setRoleError(null);
+    update.mutate(
+      {
+        ...(role !== member.role ? { role } : {}),
+        ...(plan !== member.plan ? { plan } : {}),
+      },
+      {
+        onSuccess: () => show({ message: `Đã lưu thay đổi cho ${name}.` }),
+        onError: (error) => {
+          setRole(member.role as MemberRole);
+          setPlan(member.plan as MemberPlan);
+          setRoleError(describe(error));
+        },
+      },
+    );
   }
 
   function startViewing(reason: string) {
@@ -122,25 +184,31 @@ function MemberDetail({ member, back }: { member: AdminMember; back: React.React
     });
   }
 
-  const facts: [string, string][] = [
-    ['Email', member.email],
-    ['Tham gia', formatDay(member.joinedAt) ?? '—'],
-    ['Đăng nhập gần nhất', formatMoment(member.lastSignedInAt) ?? 'Chưa đăng nhập'],
-    ['Đồng ý hỗ trợ truy cập', member.supportAccessConsent ? 'Có' : 'Không'],
-  ];
+  const errorText = (text: string | null, testID: string) =>
+    text ? (
+      <Text
+        accessibilityRole="alert"
+        style={{ color: theme.colors.error }}
+        testID={testID}
+        variant="bodyMedium"
+      >
+        {text}
+      </Text>
+    ) : null;
 
   return (
     <View style={styles.screen} testID="admin-member-detail">
-      <AdminPageHeader description={member.email} leading={back} title={name} />
+      {back}
+      <AdminPageHeader description={member.email} title={`${name}${self ? ' (bạn)' : ''}`} />
 
       <View style={styles.chips}>
+        <StatusIndicator label={ROLE_LABEL[member.role as MemberRole]} tone="info" />
         <StatusIndicator
           label={STATUS_LABEL[member.status]}
           testID="admin-member-status"
-          tone={member.status === 'ACTIVE' ? 'success' : 'warning'}
+          tone={suspended ? 'warning' : 'success'}
         />
-        <StatusIndicator label={ROLE_LABEL[member.role]} testID="admin-member-role" tone="info" />
-        <StatusIndicator label={PLAN_LABEL[member.plan]} testID="admin-member-plan" tone="info" />
+        <StatusIndicator label={PLAN_LABEL[member.plan as MemberPlan]} tone="info" />
       </View>
 
       <View style={styles.columns}>
@@ -149,41 +217,33 @@ function MemberDetail({ member, back }: { member: AdminMember; back: React.React
             <Text accessibilityRole="header" variant="titleMedium">
               Thông tin
             </Text>
-            {facts.map(([label, value]) => (
-              <View key={label} style={styles.fact}>
-                <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-                  {label}
-                </Text>
-                <Text
-                  style={[styles.factValue, { fontFamily: sansFamilyFor('500') }]}
-                  testID={`admin-member-fact-${label}`}
-                  variant="bodyMedium"
-                >
-                  {value}
-                </Text>
-              </View>
-            ))}
+            <Fact label="Tham gia" value={formatDay(member.joinedAt) ?? '—'} />
+            <Fact
+              label="Đăng nhập gần nhất"
+              value={formatMoment(member.lastSignedInAt) ?? 'Chưa đăng nhập'}
+            />
+            <View style={styles.fact}>
+              <Text style={muted} variant="bodyMedium">
+                Hỗ trợ truy cập
+              </Text>
+              <StatusIndicator
+                label={member.supportAccessConsent ? 'Có' : 'Không'}
+                testID="admin-member-consent"
+                tone={member.supportAccessConsent ? 'success' : 'stale'}
+              />
+            </View>
           </CardShell>
 
           <CardShell testID="admin-member-support">
             <Text accessibilityRole="header" variant="titleMedium">
-              Hỗ trợ truy cập
+              Hỗ trợ truy cập chỉ xem
             </Text>
-            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-              Xem ứng dụng với tư cách thành viên, chỉ xem, tối đa 30 phút.
+            <Text style={muted} variant="bodyMedium">
+              Phiên chỉ xem, tối đa 30 phút, mọi yêu cầu được ghi vào nhật ký kiểm tra.
             </Text>
-            {member.supportAccessConsent ? null : (
-              <Text
-                style={{ color: theme.colors.onSurfaceVariant }}
-                testID="admin-member-not-consented"
-                variant="bodyMedium"
-              >
-                {NOT_CONSENTED}
-              </Text>
-            )}
             <View style={styles.row}>
               <ActionButton
-                disabled={!canView}
+                disabled={viewLock !== null}
                 icon="eye-outline"
                 onPress={() => {
                   setViewError(null);
@@ -195,62 +255,81 @@ function MemberDetail({ member, back }: { member: AdminMember; back: React.React
                 Xem với tư cách
               </ActionButton>
             </View>
+            {viewLock ? (
+              <Text style={muted} testID="admin-member-view-lock" variant="bodyMedium">
+                {viewLock}
+              </Text>
+            ) : null}
           </CardShell>
         </View>
 
         <View style={styles.column}>
-          <CardShell testID="admin-member-changes">
+          <CardShell testID="admin-member-status-card">
             <Text accessibilityRole="header" variant="titleMedium">
-              Thay đổi
+              Trạng thái tài khoản
             </Text>
-            <SelectField
-              disabled={update.isPending}
-              label="Gói"
-              onChangeValue={(value) =>
-                value !== member.plan &&
-                change(
-                  { plan: value as MemberPlan },
-                  `Đã đổi gói thành ${PLAN_LABEL[value as MemberPlan]}.`,
-                )
-              }
-              options={optionsOf(PLAN_LABEL)}
-              testID="admin-member-plan-select"
-              value={member.plan}
-            />
-            <SelectField
-              disabled={update.isPending}
-              label="Vai trò"
-              onChangeValue={(value) =>
-                value !== member.role &&
-                change(
-                  { role: value as MemberRole },
-                  `Đã đổi vai trò thành ${ROLE_LABEL[value as MemberRole]}.`,
-                )
-              }
-              options={optionsOf(ROLE_LABEL)}
-              testID="admin-member-role-select"
-              value={member.role}
-            />
+            <Text style={muted} variant="bodyMedium">
+              {suspended
+                ? 'Thành viên không thể đăng nhập. Dữ liệu được giữ nguyên.'
+                : 'Tạm khoá sẽ đăng xuất thành viên khỏi mọi thiết bị.'}
+            </Text>
             <View style={styles.row}>
               <ActionButton
-                disabled={update.isPending}
+                disabled={self || update.isPending}
+                icon={suspended ? undefined : 'lock-outline'}
                 onPress={() => void toggleStatus()}
                 testID="admin-member-toggle-status"
-                variant={member.status === 'ACTIVE' ? 'destructive' : 'secondary'}
+                variant={suspended ? 'secondary' : 'destructive'}
               >
-                {member.status === 'ACTIVE' ? 'Tạm khoá tài khoản' : 'Mở lại tài khoản'}
+                {suspended ? 'Mở khoá tài khoản' : 'Tạm khoá tài khoản'}
               </ActionButton>
             </View>
-            {changeError ? (
-              <Text
-                accessibilityRole="alert"
-                style={{ color: theme.colors.error }}
-                testID="admin-member-change-error"
-                variant="bodyMedium"
-              >
-                {changeError}
+            {self && !statusError ? (
+              <Text style={muted} variant="bodyMedium">
+                {SELF_CHANGE}
               </Text>
             ) : null}
+            {errorText(statusError, 'admin-member-status-error')}
+          </CardShell>
+
+          <CardShell testID="admin-member-role-plan">
+            <Text accessibilityRole="header" variant="titleMedium">
+              Vai trò và gói
+            </Text>
+            <Text style={muted} variant="labelLarge">
+              Vai trò
+            </Text>
+            <SegmentedControl
+              accessibilityLabel="Vai trò"
+              items={optionsOf(ROLE_LABEL)
+                .reverse()
+                .map((item) => ({ ...item, disabled: self }))}
+              onChange={(value) => setRole(value as MemberRole)}
+              testID="admin-member-role-select"
+              value={role}
+            />
+            <Text style={muted} variant="labelLarge">
+              Gói
+            </Text>
+            <SegmentedControl
+              accessibilityLabel="Gói"
+              items={optionsOf(PLAN_LABEL).map((item) => ({ ...item, disabled: self }))}
+              onChange={(value) => setPlan(value as MemberPlan)}
+              testID="admin-member-plan-select"
+              value={plan}
+            />
+            {errorText(roleError, 'admin-member-role-error')}
+            <View style={styles.row}>
+              <ActionButton
+                disabled={self || !dirty || update.isPending}
+                loading={update.isPending && dirty}
+                onPress={saveRoleAndPlan}
+                testID="admin-member-save"
+                variant="primary"
+              >
+                Lưu thay đổi
+              </ActionButton>
+            </View>
           </CardShell>
         </View>
       </View>
@@ -268,9 +347,27 @@ function MemberDetail({ member, back }: { member: AdminMember; back: React.React
   );
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  const theme = useAppTheme();
+
+  return (
+    <View style={styles.fact}>
+      <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+        {label}
+      </Text>
+      <Text style={styles.factValue} variant="bodyMedium">
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     gap: spacing.lg,
+  },
+  back: {
+    alignItems: 'flex-start',
   },
   chips: {
     flexDirection: 'row',
@@ -288,6 +385,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   fact: {
+    alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,

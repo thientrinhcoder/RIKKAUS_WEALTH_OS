@@ -1,27 +1,50 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
 
-import type { MemberPlan, MemberRole, MemberStatus } from '@/api';
-import { CardShell, RecordRow } from '@/components/data';
-import { EmptyState, LoadingState } from '@/components/feedback';
+import type { AdminMember, MemberPlan, MemberRole, MemberStatus } from '@/api';
+import { ActionButton } from '@/components/action';
+import { EmptyState, LoadingState, StatusIndicator } from '@/components/feedback';
 import { SearchField, SelectField } from '@/components/form';
 import { QueryError } from '@/features/membership/query-error';
 import { spacing } from '@/ui/tokens';
-import { useMembersQuery, type MemberFilters } from './admin-api';
+import { useAppTheme } from '@/ui/theme';
+import { useInvitationsQuery, useMembersQuery, type MemberFilters } from './admin-api';
 import { optionsOf, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL } from './admin-copy';
-import { formatDay, nameOf } from './admin-format';
+import { formatDay, formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
+import { AdminTable } from './admin-table';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_FILTERS: MemberFilters = { q: '', status: '', plan: '', role: '' };
 
-/** `/admin/members`: search and filter every account, then open one. */
+const COLUMNS = [
+  { label: 'Thành viên', flex: 2.4 },
+  { label: 'Vai trò', flex: 1.2 },
+  { label: 'Trạng thái', flex: 1.3 },
+  { label: 'Gói', flex: 1 },
+  { label: 'Hỗ trợ truy cập', flex: 1.1 },
+  { label: 'Tham gia', flex: 1 },
+  { label: 'Đăng nhập gần nhất', flex: 1.6 },
+];
+
+const FILTER_LABELS = {
+  status: ['Trạng thái', STATUS_LABEL],
+  plan: ['Gói', PLAN_LABEL],
+  role: ['Vai trò', ROLE_LABEL],
+} as const;
+
+type FilterKey = keyof typeof FILTER_LABELS;
+
+/** `/admin/members` (design D5): search and filter every account, then open one. */
 export function MembersScreen() {
+  const theme = useAppTheme();
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<MemberFilters>(EMPTY_FILTERS);
   const members = useMembersQuery(filters);
+  const pending = useInvitationsQuery('PENDING');
 
   useEffect(() => {
     const timer = setTimeout(
@@ -32,58 +55,89 @@ export function MembersScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  function filter(change: Partial<MemberFilters>) {
-    setFilters((current) => ({ ...current, ...change }));
-  }
+  const applied = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((key) => filters[key] !== '');
+  const count = members.data?.length ?? 0;
+  const query = filters.q.trim();
+
+  const summary =
+    members.data === undefined
+      ? 'Đang tải'
+      : `${count} thành viên${pending.data ? ` · ${pending.data.length} lời mời đang chờ` : ''}`;
 
   return (
     <View style={styles.screen} testID="admin-members">
-      <AdminPageHeader
-        description="Tài khoản được mời, trạng thái, gói và vai trò."
-        title="Thành viên"
-      />
+      <View style={styles.headerRow}>
+        <View style={styles.headerCopy}>
+          <AdminPageHeader description={summary} title="Thành viên" />
+        </View>
+        <ActionButton
+          icon="email-outline"
+          onPress={() => router.push('/admin/invitations' as never)}
+          testID="admin-members-invite"
+          variant="secondary"
+        >
+          Mời thành viên
+        </ActionButton>
+      </View>
 
       <View style={styles.filters}>
         <View style={styles.search}>
           <SearchField
             clearAccessibilityLabel="Xoá từ khoá tìm kiếm"
-            label="Tìm theo tên hoặc email"
+            label="Tìm thành viên"
             onChangeValue={setSearch}
             testID="admin-members-search"
             value={search}
           />
         </View>
-        <View style={styles.select}>
-          <SelectField
-            emptyLabel="Tất cả"
-            label="Trạng thái"
-            onChangeValue={(value) => filter({ status: value as MemberStatus })}
-            options={[{ value: '', label: 'Tất cả' }, ...optionsOf(STATUS_LABEL)]}
-            testID="admin-members-status"
-            value={filters.status}
-          />
-        </View>
-        <View style={styles.select}>
-          <SelectField
-            emptyLabel="Tất cả"
-            label="Gói"
-            onChangeValue={(value) => filter({ plan: value as MemberPlan })}
-            options={[{ value: '', label: 'Tất cả' }, ...optionsOf(PLAN_LABEL)]}
-            testID="admin-members-plan"
-            value={filters.plan}
-          />
-        </View>
-        <View style={styles.select}>
-          <SelectField
-            emptyLabel="Tất cả"
-            label="Vai trò"
-            onChangeValue={(value) => filter({ role: value as MemberRole })}
-            options={[{ value: '', label: 'Tất cả' }, ...optionsOf(ROLE_LABEL)]}
-            testID="admin-members-role"
-            value={filters.role}
-          />
-        </View>
+        {(Object.keys(FILTER_LABELS) as FilterKey[]).map((key) => (
+          <View key={key} style={styles.select}>
+            <SelectField
+              emptyLabel="Tất cả"
+              label={FILTER_LABELS[key][0]}
+              onChangeValue={(value) => setFilters((current) => ({ ...current, [key]: value }))}
+              options={[
+                { value: '', label: 'Tất cả' },
+                ...optionsOf(FILTER_LABELS[key][1] as Record<string, string>),
+              ]}
+              testID={`admin-members-${key}`}
+              value={filters[key]}
+            />
+          </View>
+        ))}
       </View>
+
+      {query && members.data ? (
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+          {`${count} thành viên khớp “${query}”`}
+        </Text>
+      ) : null}
+
+      {applied.length > 0 && members.data ? (
+        <View style={styles.chips} testID="admin-members-applied">
+          <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+            {`${applied.length} bộ lọc · ${count} thành viên`}
+          </Text>
+          {applied.map((key) => (
+            <ActionButton
+              icon="close"
+              key={key}
+              onPress={() => setFilters((current) => ({ ...current, [key]: '' }))}
+              testID={`admin-members-chip-${key}`}
+              variant="secondary"
+            >
+              {`${FILTER_LABELS[key][0]}: ${(FILTER_LABELS[key][1] as Record<string, string>)[filters[key]]}`}
+            </ActionButton>
+          ))}
+          <ActionButton
+            onPress={() => setFilters((current) => ({ ...EMPTY_FILTERS, q: current.q }))}
+            testID="admin-members-clear-filters"
+            variant="text"
+          >
+            Xoá tất cả bộ lọc
+          </ActionButton>
+        </View>
+      ) : null}
 
       {members.isPending ? (
         <LoadingState accessibilityLabel="Đang tải danh sách thành viên" reservedHeight={240} />
@@ -93,44 +147,84 @@ export function MembersScreen() {
           onRetry={() => void members.refetch()}
           testID="admin-members-error"
         />
-      ) : members.data.length === 0 ? (
-        <EmptyState
-          actionLabel="Xoá bộ lọc"
-          detail="Thử từ khoá khác hoặc bỏ bớt bộ lọc."
-          message="Không có thành viên phù hợp"
-          onAction={() => {
-            setSearch('');
-            setFilters(EMPTY_FILTERS);
-          }}
-          testID="admin-members-empty"
-        />
+      ) : count === 0 ? (
+        query ? (
+          <EmptyState
+            actionLabel="Xoá từ khoá"
+            detail="Không có tên hay email nào chứa từ khoá này. Lời mời đang chờ nằm ở mục Lời mời."
+            message={`Không có thành viên khớp “${query}”`}
+            onAction={() => setSearch('')}
+            testID="admin-members-empty"
+          />
+        ) : (
+          <EmptyState
+            actionLabel="Xoá tất cả bộ lọc"
+            detail="Không có thành viên nào khớp với bộ lọc đang chọn."
+            message="Không có thành viên phù hợp"
+            onAction={() => setFilters(EMPTY_FILTERS)}
+            testID="admin-members-empty"
+          />
+        )
       ) : (
-        <CardShell testID="admin-members-list">
-          {members.data.map((member) => (
-            <RecordRow
-              category={member.email}
-              date={`Tham gia ${formatDay(member.joinedAt) ?? '—'}`}
-              key={member.id}
-              onPress={() => router.push(`/admin/members/${member.id}` as never)}
-              primaryValue={PLAN_LABEL[member.plan]}
-              secondaryValue={ROLE_LABEL[member.role]}
-              status={{
-                tone: member.status === 'ACTIVE' ? 'success' : 'warning',
-                label: STATUS_LABEL[member.status],
-              }}
-              testID={`admin-member-${member.email}`}
-              title={nameOf(member)}
-            />
-          ))}
-        </CardShell>
+        <AdminTable
+          columns={COLUMNS}
+          footer={
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+              {`${count} thành viên`}
+            </Text>
+          }
+          rows={members.data.map((member) => ({
+            key: member.id,
+            accessibilityLabel: `Mở hồ sơ ${nameOf(member)}`,
+            onPress: () => router.push(`/admin/members/${member.id}` as never),
+            testID: `admin-member-${member.email}`,
+            cells: memberCells(member, theme.colors.onSurfaceVariant),
+          }))}
+          testID="admin-members-list"
+        />
       )}
     </View>
   );
 }
 
+function memberCells(member: AdminMember, muted: string) {
+  return [
+    <View key="who">
+      <Text variant="titleSmall">{nameOf(member)}</Text>
+      <Text style={{ color: muted }} variant="bodySmall">
+        {member.email}
+      </Text>
+    </View>,
+    <StatusIndicator key="role" label={ROLE_LABEL[member.role as MemberRole]} tone="info" />,
+    <StatusIndicator
+      key="status"
+      label={STATUS_LABEL[member.status as MemberStatus]}
+      tone={member.status === 'ACTIVE' ? 'success' : 'warning'}
+    />,
+    <StatusIndicator key="plan" label={PLAN_LABEL[member.plan as MemberPlan]} tone="info" />,
+    <StatusIndicator
+      key="consent"
+      label={member.supportAccessConsent ? 'Có' : 'Không'}
+      tone={member.supportAccessConsent ? 'success' : 'stale'}
+    />,
+    formatDay(member.joinedAt) ?? '—',
+    formatMoment(member.lastSignedInAt) ?? 'Chưa đăng nhập',
+  ];
+}
+
 const styles = StyleSheet.create({
   screen: {
     gap: spacing.lg,
+  },
+  headerRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  headerCopy: {
+    flexBasis: 240,
+    flexGrow: 1,
   },
   filters: {
     flexDirection: 'row',
@@ -144,5 +238,11 @@ const styles = StyleSheet.create({
   select: {
     flexBasis: 160,
     flexGrow: 1,
+  },
+  chips: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
 });

@@ -71,7 +71,8 @@ const PersonSchema = z.object({ id: z.string(), displayName: z.string().nullable
 export const AuditEventSchema = z.object({
   id: z.string(),
   occurredAt: z.string(),
-  type: z.enum(AUDIT_EVENT_TYPES),
+  /** A type a newer server adds must not break the log: it shows with its code. */
+  type: z.string(),
   actor: PersonSchema.nullable(),
   subject: PersonSchema.nullable(),
   impersonationSessionId: z.string().nullable(),

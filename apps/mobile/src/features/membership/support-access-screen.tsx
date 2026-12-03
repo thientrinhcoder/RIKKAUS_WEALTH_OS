@@ -5,14 +5,14 @@ import { Switch, Text } from 'react-native-paper';
 
 import { classifyApiError } from '@/api';
 import { CardShell, RecordRow } from '@/components/data';
-import { LoadingState, StateView } from '@/components/feedback';
+import { LoadingState, StateView, useSnackbar } from '@/components/feedback';
 import { useConfirm } from '@/components/overlay';
 import {
   SettingsScreenFrame,
   SettingsSectionTitle,
 } from '@/features/settings/settings-screen-frame';
 import { formatTimestamp, parseInstant } from '@/time';
-import { radius, spacing, statusTints } from '@/ui/tokens';
+import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import {
   useSetSupportConsent,
@@ -46,6 +46,7 @@ export function SupportAccessScreen() {
   const history = useSupportHistoryQuery();
   const setConsent = useSetSupportConsent();
   const { confirm, dialog } = useConfirm();
+  const { show } = useSnackbar();
   const [consentError, setConsentError] = useState<string | null>(null);
 
   async function toggle(next: boolean) {
@@ -64,6 +65,9 @@ export function SupportAccessScreen() {
     }
 
     setConsent.mutate(next, {
+      onSuccess: (saved) => {
+        if (!saved.consentGranted) show({ message: 'Đã rút lại đồng ý hỗ trợ truy cập.' });
+      },
       onError: (error) => {
         const failure = classifyApiError(error);
 
@@ -98,16 +102,23 @@ export function SupportAccessScreen() {
           ) : (
             <View style={styles.consent}>
               <View style={styles.consentCopy}>
-                <Text variant="titleSmall">Cho phép xem dữ liệu khi cần hỗ trợ</Text>
+                <Text variant="titleSmall">Cho phép hỗ trợ truy cập chỉ xem</Text>
                 <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
                   {granted
-                    ? 'Đang bật. Mỗi lần truy cập đều được ghi lại bên dưới.'
-                    : 'Đang tắt. Đội ngũ Rikkaus không thể xem dữ liệu của bạn.'}
-                  {recordedAt ? ` Cập nhật ${recordedAt}.` : ''}
+                    ? 'Đội ngũ Rikkaus có thể xem dữ liệu của bạn khi cần hỗ trợ, tối đa 30 phút mỗi lần, không thể thay đổi gì.'
+                    : 'Đội ngũ Rikkaus không thể xem dữ liệu của bạn.'}
                 </Text>
+                {recordedAt ? (
+                  <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+                    {granted ? `Đồng ý ghi nhận ${recordedAt}` : `Rút đồng ý lúc ${recordedAt}`}
+                  </Text>
+                ) : null}
               </View>
+              <Text testID="support-access-consent-state" variant="labelLarge">
+                {granted ? 'Bật' : 'Tắt'}
+              </Text>
               <Switch
-                accessibilityLabel="Cho phép xem dữ liệu khi cần hỗ trợ"
+                accessibilityLabel="Cho phép hỗ trợ truy cập chỉ xem"
                 disabled={setConsent.isPending}
                 onValueChange={(next) => void toggle(next)}
                 testID="support-access-consent"
@@ -115,23 +126,6 @@ export function SupportAccessScreen() {
               />
             </View>
           )}
-          {active ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={[
-                styles.active,
-                {
-                  backgroundColor: statusTints.warning.fill,
-                  borderColor: statusTints.warning.border,
-                },
-              ]}
-              testID="support-access-active"
-            >
-              <Text style={{ color: statusTints.warning.text }} variant="bodyMedium">
-                {`Đang có phiên hỗ trợ: ${active.adminDisplayName ?? 'Đội ngũ Rikkaus'} đang xem dữ liệu của bạn từ ${timeOf(active.startedAt) ?? '—'}, kết thúc muộn nhất ${timeOf(active.expiresAt) ?? '—'}. Rút lại đồng ý sẽ kết thúc phiên này ngay.`}
-              </Text>
-            </View>
-          ) : null}
           {consentError ? (
             <Text
               accessibilityRole="alert"
@@ -146,7 +140,7 @@ export function SupportAccessScreen() {
       </View>
 
       <View style={styles.section}>
-        <SettingsSectionTitle>Lịch sử</SettingsSectionTitle>
+        <SettingsSectionTitle>Các lần truy cập</SettingsSectionTitle>
         {history.isPending ? (
           <LoadingState accessibilityLabel="Đang tải lịch sử truy cập" reservedHeight={160} />
         ) : history.isError ? (
@@ -155,7 +149,7 @@ export function SupportAccessScreen() {
             onRetry={() => void history.refetch()}
             testID="support-history-error"
           />
-        ) : history.data.length === 0 ? (
+        ) : history.data.length === 0 && !active ? (
           <StateView
             detail={
               <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
@@ -169,6 +163,16 @@ export function SupportAccessScreen() {
           />
         ) : (
           <CardShell>
+            {active && !history.data.some((entry) => entry.sessionId === active.sessionId) ? (
+              <RecordRow
+                category="chỉ xem"
+                date={timeOf(active.startedAt) ?? undefined}
+                primaryValue="Đang diễn ra"
+                status={{ tone: 'warning', label: 'Đang diễn ra' }}
+                testID="support-access-active"
+                title={active.adminDisplayName ?? 'Đội ngũ Rikkaus'}
+              />
+            ) : null}
             {history.data.map((entry) => {
               const started = timeOf(entry.startedAt);
               const ended = timeOf(entry.endedAt);
@@ -176,7 +180,7 @@ export function SupportAccessScreen() {
               return (
                 <RecordRow
                   category={entry.reason}
-                  date={ended ? `${started} – ${ended}` : (started ?? undefined)}
+                  date={`${ended ? `${started} – ${ended}` : started} · ${entry.requestCount} yêu cầu · chỉ xem`}
                   key={entry.sessionId}
                   primaryValue={`${entry.requestCount} yêu cầu`}
                   status={
@@ -205,11 +209,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
-  },
-  active: {
-    borderRadius: radius.input,
-    borderWidth: 1,
-    padding: spacing.sm,
   },
   consentCopy: {
     flex: 1,

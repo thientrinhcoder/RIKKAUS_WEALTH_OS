@@ -40,6 +40,11 @@ export const AUDIT_TYPE_LABEL: Record<AuditEventType, string> = {
   IMPERSONATION_ENDED: 'Kết thúc xem thay',
 };
 
+/** The Vietnamese label, or the code itself for a type this build does not know yet. */
+export function auditTypeLabel(type: string): string {
+  return (AUDIT_TYPE_LABEL as Record<string, string>)[type] ?? type;
+}
+
 export function optionsOf<K extends string>(labels: Record<K, string>) {
   return (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
 }

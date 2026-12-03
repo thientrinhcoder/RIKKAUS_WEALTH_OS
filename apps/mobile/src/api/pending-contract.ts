@@ -70,7 +70,7 @@ export interface PendingSchemas {
   AuditEvent: {
     id: string;
     occurredAt: string;
-    type: AuditEventType;
+    type: string;
     actor: PendingSchemas['AuditPerson'] | null;
     subject: PendingSchemas['AuditPerson'] | null;
     impersonationSessionId: string | null;

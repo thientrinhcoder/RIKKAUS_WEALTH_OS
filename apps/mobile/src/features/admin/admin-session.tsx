@@ -10,6 +10,7 @@ import {
 
 import {
   createApiClient,
+  httpStatusOf,
   readApiBaseUrlFromEnv,
   type ApiClient,
   type UnauthorizedDecision,
@@ -53,6 +54,13 @@ export interface AdminSessionStore {
   acknowledgeExpired(): void;
 }
 
+const ADMIN_COLLECTIONS = new Set([
+  '/api/v1/admin/members',
+  '/api/v1/admin/invitations',
+  '/api/v1/admin/settings',
+  '/api/v1/admin/audit-events',
+]);
+
 export function createAdminSessionStore({
   baseUrl,
   fetchImpl,
@@ -88,16 +96,36 @@ export function createAdminSessionStore({
 
         return 'fail';
       },
+      /**
+       * The server answers 404 on every admin path once the account is no longer an active Admin.
+       * A 404 on a collection (not a single record) can only mean that, so the session ends.
+       */
+      onFailure: (error) => {
+        if (
+          token &&
+          httpStatusOf(error) === 404 &&
+          error.request &&
+          ADMIN_COLLECTIONS.has(error.request.path)
+        ) {
+          clear(false);
+        }
+      },
     },
   });
 
-  function accept(session: { accessToken: string; expiresAt: string; admin: AdminIdentity }) {
+  function accept(session: {
+    accessToken: string;
+    expiresInSeconds: number;
+    admin: AdminIdentity;
+  }) {
     if (timer) clearTimeout(timer);
     token = session.accessToken;
 
-    const expiresAt = Date.parse(session.expiresAt);
+    /** Timed from the lifetime, not `expiresAt`, so a skewed device clock cannot end it early. */
+    const lifetimeMs = Math.max(0, session.expiresInSeconds * 1000);
+    const expiresAt = Date.now() + lifetimeMs;
 
-    timer = setTimeout(() => clear(true), Math.max(0, expiresAt - Date.now()));
+    timer = setTimeout(() => clear(true), lifetimeMs);
     setSnapshot({ admin: session.admin, expiresAt, expiredNotice: false });
   }
 

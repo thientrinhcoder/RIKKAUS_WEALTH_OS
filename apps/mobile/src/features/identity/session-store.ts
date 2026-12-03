@@ -52,7 +52,8 @@ export interface ImpersonationState {
 export interface ImpersonationGrant {
   sessionId: string;
   accessToken: string;
-  expiresAt: string;
+  /** Lifetime from now; timed on this device's clock, so a skewed clock cannot shorten it. */
+  expiresInSeconds: number;
   member: ImpersonationState['member'];
 }
 
@@ -147,6 +148,8 @@ export function createSessionStore({
   /** The member session (or its absence) underneath an impersonation. */
   let beforeImpersonation: Pick<SessionSnapshot, 'status' | 'user'> | null = null;
   const readOnlyListeners = new Set<() => void>();
+  /** Every impersonation token this tab was given, so a late 401 for one is never retried. */
+  const issuedImpersonationTokens = new Set<string>();
   let renewal: Promise<RenewalOutcome> | null = null;
   let restoring: Promise<void> | null = null;
 
@@ -161,6 +164,14 @@ export function createSessionStore({
   async function accept(session: SessionResponse) {
     accessToken = session.accessToken;
     await transport.saveRefreshToken(session.refreshToken);
+
+    /** A renewal that lands mid-impersonation refreshes the session underneath, not the view. */
+    if (impersonationToken) {
+      beforeImpersonation = { status: 'signed-in', user: session.user };
+
+      return;
+    }
+
     setSnapshot({ status: 'signed-in', user: session.user, endReason: null, restoreError: null });
   }
 
@@ -225,6 +236,9 @@ export function createSessionStore({
       return 'fail';
     }
 
+    /** Sent during a view-as session that has since ended: never resend it as the Admin. */
+    if (rejected && issuedImpersonationTokens.has(rejected)) return 'fail';
+
     if (snapshot.status !== 'signed-in') return 'fail';
 
     /** Another request already renewed after this one was sent: retry with the new token. */
@@ -281,13 +295,12 @@ export function createSessionStore({
     clearImpersonationTimer();
     beforeImpersonation ??= { status: snapshot.status, user: snapshot.user };
     impersonationToken = grant.accessToken;
+    issuedImpersonationTokens.add(grant.accessToken);
 
-    const expiresAt = Date.parse(grant.expiresAt);
+    const lifetimeMs = Math.max(0, grant.expiresInSeconds * 1000);
+    const expiresAt = Date.now() + lifetimeMs;
 
-    impersonationTimer = setTimeout(
-      () => endImpersonation('ended'),
-      Math.max(0, expiresAt - Date.now()),
-    );
+    impersonationTimer = setTimeout(() => endImpersonation('ended'), lifetimeMs);
     setSnapshot({
       status: 'signed-in',
       user: { ...grant.member, invitationAccepted: true },
@@ -299,7 +312,17 @@ export function createSessionStore({
   function endImpersonation(cause: 'exited' | 'ended') {
     const current = snapshot.impersonation;
 
-    if (!current) return;
+    if (!current) {
+      /**
+       * Already ended by a 401 or the timer while Thoát was in flight: the Admin chose to leave,
+       * so the "ended" screen must not linger for their next visit to the app.
+       */
+      if (cause === 'exited' && snapshot.impersonationEnded) {
+        setSnapshot({ impersonationEnded: null });
+      }
+
+      return;
+    }
 
     clearImpersonationTimer();
     impersonationToken = null;

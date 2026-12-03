@@ -117,7 +117,7 @@ const PANELS: Record<Exclude<Phase, 'entry' | 'processing' | 'offline'>, PanelCo
     body: 'Để bảo vệ dữ liệu tài chính, nội dung trước đó đã được ẩn. Tiếp tục với Google để đăng nhập lại.',
   },
   'not-invited': {
-    tone: 'warning',
+    tone: 'info',
     icon: 'email-lock-outline',
     title: 'Email này chưa được mời tham gia Rikkaus',
     body: 'Rikkaus đang trong giai đoạn thử nghiệm và chỉ mở cho người được mời. Hãy đăng nhập bằng đúng email đã nhận lời mời, hoặc liên hệ người đã mời bạn.',
