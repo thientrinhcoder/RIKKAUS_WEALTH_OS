@@ -753,16 +753,17 @@ function D9(v){
 
 function D10(v){
   if(v==="not-consented") return D6("bao");
-  const reason = {short:"USD", filled:"Kiểm tra số dư USD hiển thị sai", starting:"Kiểm tra số dư USD hiển thị sai", conflict:"Kiểm tra số dư USD hiển thị sai"}[v] || "";
+  const reason = {short:"USD", filled:"Kiểm tra số dư USD hiển thị sai", starting:"Kiểm tra số dư USD hiển thị sai", conflict:"Kiểm tra số dư USD hiển thị sai", suspended:"Kiểm tra số dư USD hiển thị sai"}[v] || "";
   const invalid = v==="short";
   const extra = `<div class="field"><label for="rz">Lý do truy cập <span class="req">(bắt buộc)</span></label>
     <textarea id="rz" class="textarea" maxlength="500" ${invalid?'aria-invalid="true" aria-describedby="rz-err"':'aria-describedby="rz-help"'}>${reason}</textarea>
     ${invalid?`<p class="err" id="rz-err">${ic('alert','sm')}Nhập lý do từ 5 đến 500 ký tự.</p>`:`<p class="help" id="rz-help">Thành viên sẽ thấy lý do này trong lịch sử truy cập.</p>`}
     <p class="label12 tnum" style="text-align:right">${reason.length}/500</p></div>
-    ${v==="conflict"?`<p class="err" role="alert">${ic('alert','sm')}Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.</p>`:""}`;
+    ${v==="conflict"?`<p class="err" role="alert">${ic('alert','sm')}Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.</p>`:""}
+    ${v==="suspended"?`<p class="err" role="alert">${ic('alert','sm')}Tài khoản đang tạm khoá nên không thể bắt đầu phiên xem.</p>`:""}`;
   const busy = v==="starting";
   const overlay = dialog("Xem với tư cách Nguyễn Minh Anh", "Phiên chỉ xem, tối đa 30 phút, và mọi thao tác được ghi lại. Thành viên sẽ thấy lần truy cập này trong lịch sử.",
-    `<button class="btn secondary" ${busy?'disabled':''}>Huỷ</button><button class="btn primary" ${busy?'aria-busy="true" aria-disabled="true"':''} ${v==="conflict"?'disabled':''} data-go="D11">${busy?'<span class="spin" aria-hidden="true"></span>':ic('eye','sm')}Bắt đầu xem</button>`, extra);
+    `<button class="btn secondary" ${busy?'disabled':''}>Huỷ</button><button class="btn primary" ${busy?'aria-busy="true" aria-disabled="true"':''} ${v==="conflict"||v==="suspended"?'disabled':''} data-go="D11">${busy?'<span class="spin" aria-hidden="true"></span>':ic('eye','sm')}Bắt đầu xem</button>`, extra);
   return D6("minh-anh").replace(/$/, overlay);
 }
 
@@ -770,7 +771,7 @@ function D10(v){
 function dashboard(v){
   if(v==="loading") return `<h1 class="page-title" style="margin-bottom:16px">Tổng quan</h1>${loading("Tổng quan",3)}`;
   return `<h1 class="page-title" style="margin-bottom:16px">Tổng quan</h1>
-    <section class="hero"><p class="label12">Giá trị tài sản ròng</p><p class="val">12.002.000.000 ₫</p><p class="muted small tnum">cập nhật 12/09/2026</p></section>
+    <section class="hero"><p class="label12">Tổng tài sản</p><p class="val">12.002.000.000 ₫</p><p class="muted small tnum">cập nhật 12/09/2026</p></section>
     <section class="card" style="margin-top:16px"><h3>Tài khoản ngoại tệ</h3>
       <div class="row-line"><span>Tiền gửi USD</span><span class="tnum" style="text-align:right"><b>20.000 USD</b><br><span class="muted">≈ 502.000.000 ₫</span></span></div>
       <p class="label12 tnum" style="margin-top:8px">Tỷ giá 1 USD = 25.100 VND, cập nhật 12/09/2026</p>
@@ -829,7 +830,7 @@ const SCREENS = [
   {id:"D7", t:"Lời mời", route:"/admin/invitations", w:AW, admin:true, v:[["default","Mặc định"],["sending","Đang gửi"],["sent","Đã gửi"],["exists","Trùng lời mời"],["member","Đã là thành viên"],["invalid","Email sai"],["revoke","Xác nhận thu hồi"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D7},
   {id:"D8", t:"Nhật ký kiểm tra", route:"/admin/audit", w:AW, admin:true, v:[["default","Mặc định"],["filtered","Lọc theo thành viên"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D8},
   {id:"D9", t:"Cài đặt beta_all_access", route:"/admin/settings", w:AW, admin:true, v:[["default","Bật"],["confirm","Xác nhận tắt"],["off","Đã tắt"],["loading","Đang tải"],["error","Lỗi"]], r:D9},
-  {id:"D10", t:"Hộp thoại lý do xem với tư cách", route:"/admin/members/[memberId]", w:AW, admin:true, v:[["default","Trống"],["short","Lý do quá ngắn"],["filled","Đã nhập"],["starting","Đang bắt đầu"],["conflict","409 chưa đồng ý"],["not-consented","Nút bị khoá"]], r:D10},
+  {id:"D10", t:"Hộp thoại lý do xem với tư cách", route:"/admin/members/[memberId]", w:AW, admin:true, v:[["default","Trống"],["short","Lý do quá ngắn"],["filled","Đã nhập"],["starting","Đang bắt đầu"],["conflict","409 chưa đồng ý"],["suspended","409 tạm khoá"],["not-consented","Nút bị khoá"]], r:D10},
   {id:"D11", t:"Banner phiên xem trên Tổng quan", route:"/ (phiên hỗ trợ)", w:MW, v:[["default","Mặc định"],["loading","Đang tải"]], r:D11},
   {id:"D12", t:"Ghi bị chặn; phiên xem kết thúc", route:"/assets/… · kết thúc", w:MW, v:[["toast","Toast ghi bị chặn"],["ended","Phiên đã kết thúc"]], r:D12},
   {id:"D13", t:"Lịch sử truy cập hỗ trợ", route:"/settings/support-access", w:MW, v:[["default","Mặc định"],["active","Phiên đang diễn ra"],["confirm","Xác nhận rút"],["withdrawn","Đã rút"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D13},
