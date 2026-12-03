@@ -117,7 +117,9 @@ export function SupportAccessScreen() {
                 </Text>
                 {recordedAt ? (
                   <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
-                    {granted ? `Đồng ý ghi nhận ${recordedAt}` : `Rút đồng ý lúc ${recordedAt}`}
+                    {granted
+                      ? `Đồng ý ghi nhận ${recordedAt}`
+                      : `Chưa đồng ý · cập nhật ${recordedAt}`}
                   </Text>
                 ) : null}
               </View>
