@@ -26,7 +26,7 @@ const END_CAUSE_LABEL: Record<NonNullable<SupportAccessEntry['endCause']>, strin
   EXITED: 'Đã thoát',
   EXPIRED: 'Hết thời gian',
   CONSENT_WITHDRAWN: 'Đã rút đồng ý',
-  REVOKED: 'Đã kết thúc',
+  REVOKED: 'Bị kết thúc',
 };
 
 function timeOf(value: string | null): string | null {
@@ -97,6 +97,7 @@ export function SupportAccessScreen() {
             <QueryError
               error={access.error}
               onRetry={() => void access.refetch()}
+              subject="quyền hỗ trợ truy cập"
               testID="support-access-error"
             />
           ) : (
@@ -147,6 +148,7 @@ export function SupportAccessScreen() {
           <QueryError
             error={history.error}
             onRetry={() => void history.refetch()}
+            subject="các lần truy cập"
             testID="support-history-error"
           />
         ) : history.data.length === 0 && !active ? (

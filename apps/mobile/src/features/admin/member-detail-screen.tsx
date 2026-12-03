@@ -92,6 +92,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           <QueryError
             error={member.error}
             onRetry={() => void member.refetch()}
+            subject="hồ sơ thành viên"
             testID="admin-member-error"
           />
         )}
@@ -227,7 +228,7 @@ function MemberDetail({ member, back }: { member: AdminMember; back: ReactNode }
                 Hỗ trợ truy cập
               </Text>
               <StatusIndicator
-                label={member.supportAccessConsent ? 'Có' : 'Không'}
+                label={member.supportAccessConsent ? 'Đã đồng ý' : 'Chưa đồng ý'}
                 testID="admin-member-consent"
                 tone={member.supportAccessConsent ? 'success' : 'stale'}
               />

@@ -224,6 +224,7 @@ export function InvitationsScreen() {
         <QueryError
           error={invitations.error}
           onRetry={() => void invitations.refetch()}
+          subject="danh sách lời mời"
           testID="admin-invitations-error"
         />
       ) : invitations.data.length === 0 ? (

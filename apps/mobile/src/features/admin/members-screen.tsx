@@ -85,6 +85,7 @@ export function MembersScreen() {
           <SearchField
             clearAccessibilityLabel="Xoá từ khoá tìm kiếm"
             label="Tìm thành viên"
+            placeholder="Tên hoặc email"
             onChangeValue={setSearch}
             testID="admin-members-search"
             value={search}
@@ -145,6 +146,7 @@ export function MembersScreen() {
         <QueryError
           error={members.error}
           onRetry={() => void members.refetch()}
+          subject="danh sách thành viên"
           testID="admin-members-error"
         />
       ) : count === 0 ? (
@@ -204,7 +206,7 @@ function memberCells(member: AdminMember, muted: string) {
     <StatusIndicator key="plan" label={PLAN_LABEL[member.plan as MemberPlan]} tone="info" />,
     <StatusIndicator
       key="consent"
-      label={member.supportAccessConsent ? 'Có' : 'Không'}
+      label={member.supportAccessConsent ? 'Đã đồng ý' : 'Chưa đồng ý'}
       tone={member.supportAccessConsent ? 'success' : 'stale'}
     />,
     formatDay(member.joinedAt) ?? '—',

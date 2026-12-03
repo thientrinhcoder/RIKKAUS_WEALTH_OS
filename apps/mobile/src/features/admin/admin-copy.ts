@@ -35,9 +35,9 @@ export const AUDIT_TYPE_LABEL: Record<AuditEventType, string> = {
   MEMBER_ROLE_CHANGED: 'Đổi vai trò',
   SETTING_CHANGED: 'Đổi cài đặt',
   SUPPORT_CONSENT_CHANGED: 'Đổi đồng ý hỗ trợ',
-  IMPERSONATION_STARTED: 'Bắt đầu xem thay',
-  IMPERSONATION_REQUEST: 'Yêu cầu khi xem thay',
-  IMPERSONATION_ENDED: 'Kết thúc xem thay',
+  IMPERSONATION_STARTED: 'Bắt đầu xem với tư cách',
+  IMPERSONATION_REQUEST: 'Yêu cầu trong phiên xem',
+  IMPERSONATION_ENDED: 'Kết thúc phiên xem',
 };
 
 /** The Vietnamese label, or the code itself for a type this build does not know yet. */

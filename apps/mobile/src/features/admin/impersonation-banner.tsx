@@ -1,15 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Icon, Text } from 'react-native-paper';
+import { Button, Icon, Text } from 'react-native-paper';
 
 import { useApiClient } from '@/api';
-import { ActionButton } from '@/components/action';
 import { useSession, useSessionStore } from '@/features/identity';
 import { sansFamilyFor } from '@/ui/fonts';
-import { spacing, statusTints } from '@/ui/tokens';
+import { colors, radius, rules, spacing, statusTints } from '@/ui/tokens';
 
 const TICK_MS = 15_000;
+/** One polite status message when this many minutes remain; the countdown is never read out. */
+const WARN_MINUTES = 5;
 
 /** Whole minutes left, rounded up so the banner reads `còn 30 phút` at the start. */
 export function minutesLeft(expiresAt: number, now: number): number {
@@ -55,35 +56,42 @@ export function ImpersonationBanner() {
     }
   }
 
+  const minutes = minutesLeft(impersonation.expiresAt, now);
+
   return (
     <View
-      accessibilityRole="summary"
+      aria-label="Phiên hỗ trợ chỉ xem"
+      role="region"
       style={[
         styles.banner,
-        {
-          backgroundColor: statusTints.warning.fill,
-          borderBottomColor: statusTints.warning.border,
-        },
+        { backgroundColor: statusTints.warning.fill, borderBottomColor: colors.warning },
       ]}
       testID="impersonation-banner"
     >
-      <Icon color={statusTints.warning.text} size={20} source="eye-outline" />
-      <Text style={[styles.message, { color: statusTints.warning.text }]} variant="bodyMedium">
+      <Icon color={colors.warning} size={20} source="eye-outline" />
+      <Text style={[styles.message, { color: colors.ink }]} variant="bodyMedium">
         Bạn đang xem với tư cách{' '}
-        <Text style={{ color: statusTints.warning.text, fontFamily: sansFamilyFor('600') }}>
-          {name}
-        </Text>
-        {` · còn ${minutesLeft(impersonation.expiresAt, now)} phút`}
+        <Text style={{ color: colors.ink, fontFamily: sansFamilyFor('600') }}>{name}</Text>
+        {` · còn ${minutes} phút`}
       </Text>
-      <ActionButton
+      {/** Secondary shape in the warning colour (guideline 11.2), so it is drawn here. */}
+      <Button
+        accessibilityLabel="Thoát"
+        buttonColor={colors.surface}
+        contentStyle={styles.exitContent}
         disabled={leaving}
         loading={leaving}
+        mode="outlined"
         onPress={() => void leave()}
+        style={[styles.exit, { borderColor: colors.warning }]}
         testID="impersonation-exit"
-        variant="secondary"
+        textColor={colors.warning}
       >
         Thoát
-      </ActionButton>
+      </Button>
+      <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+        {minutes > 0 && minutes <= WARN_MINUTES ? 'Phiên hỗ trợ còn 5 phút.' : ''}
+      </Text>
     </View>
   );
 }
@@ -91,15 +99,26 @@ export function ImpersonationBanner() {
 const styles = StyleSheet.create({
   banner: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: rules.cardTop,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
   message: {
     flex: 1,
-    minWidth: 180,
+    minWidth: 0,
+  },
+  exit: {
+    borderRadius: radius.input,
+  },
+  exitContent: {
+    minHeight: 44,
+  },
+  srOnly: {
+    height: 1,
+    overflow: 'hidden',
+    position: 'absolute',
+    width: 1,
   },
 });

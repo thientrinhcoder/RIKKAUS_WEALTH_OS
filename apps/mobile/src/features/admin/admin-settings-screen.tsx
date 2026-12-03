@@ -65,6 +65,7 @@ export function AdminSettingsScreen() {
         <QueryError
           error={settings.error}
           onRetry={() => void settings.refetch()}
+          subject="cài đặt"
           testID="admin-settings-error"
         />
       ) : (

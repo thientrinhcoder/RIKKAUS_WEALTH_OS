@@ -162,6 +162,7 @@ export function AuditScreen() {
         <QueryError
           error={events.error}
           onRetry={() => void events.refetch()}
+          subject="nhật ký kiểm tra"
           testID="admin-audit-error"
         />
       ) : events.data.items.length === 0 ? (

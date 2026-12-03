@@ -104,7 +104,7 @@ export function SettingsHubScreen({ onSignOut }: SettingsHubScreenProps) {
             primaryValue={supportSummary}
             secondaryValue="Đồng ý hỗ trợ và các lần truy cập"
             testID="settings-row-support-access"
-            title="Lịch sử truy cập hỗ trợ"
+            title="Truy cập hỗ trợ"
           />
         </CardShell>
       </View>
