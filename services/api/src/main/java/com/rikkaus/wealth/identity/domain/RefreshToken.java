@@ -122,14 +122,16 @@ public class RefreshToken {
         return revokedReason;
     }
 
-    /** Why a token was revoked. An enum so the three values cannot drift into free text. */
+    /** Why a token was revoked. An enum so the values cannot drift into free text. */
     public enum RevocationReason {
         /** Exchanged for a successor in the same chain. The ordinary path. */
         ROTATED("rotated"),
         /** The user signed out. */
         LOGGED_OUT("logged-out"),
         /** An already-rotated token was presented again, so the whole chain was revoked. */
-        REPLAYED("replayed");
+        REPLAYED("replayed"),
+        /** The account was suspended by an Admin. */
+        SUSPENDED("suspended");
 
         private final String wireValue;
 

@@ -16,8 +16,31 @@ public interface AccessTokenVerifier {
 
     VerifiedAccessToken verify(String token) throws InvalidAccessTokenException;
 
-    /** Who a verified access token authenticates, and which rotation chain it belongs to. */
-    record VerifiedAccessToken(UUID userId, UUID sessionId) {}
+    /**
+     * Who a verified access token authenticates, which session it belongs to, and what kind of session.
+     *
+     * @param userId the subject: for an impersonation token, the member being viewed
+     * @param sessionId the refresh chain, the admin session, or the impersonation session
+     * @param audience {@code member} or {@code admin}
+     * @param actorId the Admin acting, from the RFC 8693 {@code act} claim; null unless impersonating
+     * @param impersonationSessionId the impersonation session; null unless impersonating
+     */
+    record VerifiedAccessToken(
+            UUID userId,
+            UUID sessionId,
+            TokenAudience audience,
+            UUID actorId,
+            UUID impersonationSessionId) {
+
+        /** An ordinary member session. */
+        public VerifiedAccessToken(UUID userId, UUID sessionId) {
+            this(userId, sessionId, TokenAudience.MEMBER, null, null);
+        }
+
+        public boolean impersonation() {
+            return impersonationSessionId != null;
+        }
+    }
 
     /**
      * A checked exception on purpose. Verifying a credential is the one place a caller must not be able to

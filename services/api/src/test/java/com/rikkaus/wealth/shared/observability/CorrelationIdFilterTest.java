@@ -159,7 +159,7 @@ class CorrelationIdFilterTest {
         assertThatThrownBy(() -> filter.doFilter(request, response, throwing)).isSameAs(downstream);
 
         verify(problemDetailWriter, org.mockito.Mockito.never())
-                .write(any(), any(), any());
+                .write(any(HttpServletResponse.class), any(), any(String.class));
     }
 
     @Test

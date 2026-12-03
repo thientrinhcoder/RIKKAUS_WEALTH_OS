@@ -50,6 +50,11 @@ public class StubGoogleIdentityProvider
         this.next = identity;
     }
 
+    /** The identity the next sign-in will receive. */
+    public GoogleIdentity current() {
+        return next;
+    }
+
     @Override
     public String exchangeForIdentityToken(
             String authorizationCode, String codeVerifier, String redirectUri) {

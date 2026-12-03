@@ -29,4 +29,10 @@ rikkaus:
       # compare against. No test reaches Google: both the code exchange and the token verifier are
       # replaced by stubs, so the token-uri and jwks-uri below are never called.
       client-id: test-google-oauth-client-id
-      redirect-uris: http://localhost:8081/auth/callback
+      redirect-uris: http://localhost:8081/auth/callback,http://localhost:8081/admin/auth/callback
+  # Fake addresses only, in mixed case so every bootstrap test also proves the match ignores case. The
+  # real Admin's address belongs in runtime configuration and never in a test resource.
+  membership:
+    expiry-sweep:
+      enabled: false
+    bootstrap-admin-emails: Bootstrap.Admin@Example.com, OPS.Lead@example.com

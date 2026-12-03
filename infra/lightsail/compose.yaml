@@ -69,7 +69,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/rikkaus
       POSTGRES_USER: rikkaus
       API_ALLOWED_ORIGINS: https://${SITE_HOST}
-      GOOGLE_OAUTH_REDIRECT_URIS: https://${SITE_HOST}/auth/callback
+      # The member app's callback and the admin portal's; both are registered in the Google OAuth client.
+      GOOGLE_OAUTH_REDIRECT_URIS: https://${SITE_HOST}/auth/callback,https://${SITE_HOST}/admin/auth/callback
       RIKKAUS_ENVIRONMENT: development
       SERVER_PORT: "8080"
       # Caddy sets X-Forwarded-Proto and -For; the API builds absolute URLs and judges the scheme

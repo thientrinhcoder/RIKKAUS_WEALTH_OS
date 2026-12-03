@@ -97,6 +97,11 @@ logging:
       customizer: com.rikkaus.wealth.shared.observability.RedactingJsonMembersCustomizer
 
 rikkaus:
+  membership:
+    # Verified Google addresses promoted to Admin when they sign in. Comma-separated, matched
+    # case-insensitively. Promotion only: removing an address never demotes. Empty promotes nobody, so
+    # an environment without the variable simply has no bootstrap Admin.
+    bootstrap-admin-emails: ${RIKKAUS_BOOTSTRAP_ADMIN_EMAILS:}
   auth:
     jwt:
       # No default. The application must not start without a real signing secret: anyone who can guess

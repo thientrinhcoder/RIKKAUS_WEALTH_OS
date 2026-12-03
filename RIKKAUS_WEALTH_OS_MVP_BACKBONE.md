@@ -52,7 +52,7 @@ After using the MVP, a user should be able to answer:
 | Exchange rate | User enters USD/VND rate and update date |
 | Asset ownership | One asset belongs to one user |
 | Household/Family Office | Out of MVP |
-| Roles and permissions | Out of MVP; each user sees only their own data |
+| Roles and permissions | Two roles, Admin and Member, with invitation-only sign-in, FREE/PAID plans and a hidden admin portal; each member sees only their own data, and an Admin may view a consenting member's data read-only, audited (scope change approved by the Product Owner on 03/12/2026, feature #200) |
 | AI Advisor | Out of MVP |
 | Recommendations | Deterministic, explainable rules only |
 | Sensitive document storage | Out of MVP |
@@ -100,7 +100,7 @@ The MVP is divided into four independently testable increments. Do not build lat
 - User-entered USD/VND exchange rate.
 - Store and display the exchange-rate update date.
 
-No admin UI, household, invitations, shared access, or role editor is required.
+The admin portal, invitations and read-only support access are in scope since 03/12/2026 (feature #200). No household, shared access between members, or general role editor is required.
 
 #### Assets
 

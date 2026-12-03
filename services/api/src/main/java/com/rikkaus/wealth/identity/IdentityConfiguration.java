@@ -1,5 +1,6 @@
 package com.rikkaus.wealth.identity;
 
+import com.rikkaus.wealth.identity.application.BootstrapAdminProperties;
 import com.rikkaus.wealth.identity.google.GoogleOidcProperties;
 import com.rikkaus.wealth.identity.session.SessionProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -19,5 +20,9 @@ import org.springframework.context.annotation.Configuration;
  * binding happens only in a full application context, which is the only place it is needed.
  */
 @Configuration
-@EnableConfigurationProperties({SessionProperties.class, GoogleOidcProperties.class})
+@EnableConfigurationProperties({
+    SessionProperties.class,
+    GoogleOidcProperties.class,
+    BootstrapAdminProperties.class
+})
 class IdentityConfiguration {}

@@ -57,6 +57,8 @@ if [ ! -f /opt/rikkaus/.env ]; then
     echo "# Google sign-in, once the web OAuth client exists:"
     echo "# GOOGLE_OAUTH_CLIENT_ID="
     echo "# GOOGLE_OAUTH_CLIENT_SECRET="
+    echo "# Verified Google addresses promoted to Admin on sign-in. Promotion only; never demotes."
+    echo "RIKKAUS_BOOTSTRAP_ADMIN_EMAILS=${bootstrap_admin_emails}"
   } > /opt/rikkaus/.env
   chown ubuntu:ubuntu /opt/rikkaus/.env
 fi

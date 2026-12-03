@@ -3,9 +3,11 @@ package com.rikkaus.wealth.identity.application;
 import com.rikkaus.wealth.identity.application.IdentityService.AuthenticatedSession;
 import com.rikkaus.wealth.identity.domain.UserAccount;
 import com.rikkaus.wealth.identity.domain.UserAccountRepository;
+import com.rikkaus.wealth.identity.google.GoogleIdentity;
 import com.rikkaus.wealth.shared.validation.TextInput;
 import java.time.Clock;
 import java.util.Locale;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -43,27 +45,25 @@ public class LocalDevSignInService {
         this.clock = clock;
     }
 
-    /** Signs in as the development account for this email, creating it on first use. */
+    /**
+     * Signs in as the development account for this email, under the same membership rules as Google: the
+     * address needs a pending invitation or a place on the bootstrap list the first time, and a suspended
+     * account is refused.
+     */
     @Transactional
     public AuthenticatedSession signIn(String email, String displayName) {
         String normalisedEmail = email.trim().toLowerCase(Locale.ROOT);
         String name = TextInput.optional(displayName, "displayName");
-        UserAccount user =
-                users.findByGoogleSubject(SUBJECT_PREFIX + normalisedEmail)
-                        .map(
-                                existing -> {
-                                    existing.refreshProfileFromGoogle(normalisedEmail, name, clock.instant());
-                                    return users.save(existing);
-                                })
-                        .orElseGet(
-                                () ->
-                                        users.save(
-                                                UserAccount.createFromGoogle(
-                                                        SUBJECT_PREFIX + normalisedEmail,
-                                                        normalisedEmail,
-                                                        name,
-                                                        clock.instant())));
+        AuthenticatedSession session =
+                identityService.completeSignIn(
+                        new GoogleIdentity(
+                                SUBJECT_PREFIX + normalisedEmail, normalisedEmail, true, name, clock.instant()));
         log.warn("Local development sign-in issued a session without Google");
-        return identityService.startSession(user);
+        return session;
+    }
+
+    /** The account a development email signs in as, if it exists. */
+    public Optional<UserAccount> findAccount(String email) {
+        return users.findByGoogleSubject(SUBJECT_PREFIX + email.trim().toLowerCase(Locale.ROOT));
     }
 }
