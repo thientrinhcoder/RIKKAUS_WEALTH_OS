@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Switch, Text } from 'react-native-paper';
 
@@ -48,6 +48,13 @@ export function SupportAccessScreen() {
   const { confirm, dialog } = useConfirm();
   const { show } = useSnackbar();
   const [consentError, setConsentError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   async function toggle(next: boolean) {
     setConsentError(null);
@@ -77,7 +84,13 @@ export function SupportAccessScreen() {
   }
 
   const granted = setConsent.isPending ? setConsent.variables : access.data?.consentGranted;
-  const active = access.data?.activeSession ?? null;
+  /**
+   * The server refuses an expired session at once but marks it EXPIRED only on its next
+   * once-a-minute sweep, so `expiresAt`, not the record, decides whether it is still live.
+   */
+  const reported = access.data?.activeSession ?? null;
+  const active =
+    reported && (parseInstant(reported.expiresAt)?.getTime() ?? 0) > now ? reported : null;
   const recordedAt = timeOf(access.data?.consentRecordedAt ?? null);
 
   return (
@@ -188,7 +201,9 @@ export function SupportAccessScreen() {
                   status={
                     entry.endCause
                       ? { tone: 'info', label: END_CAUSE_LABEL[entry.endCause] }
-                      : { tone: 'warning', label: 'Đang diễn ra' }
+                      : entry.sessionId === active?.sessionId
+                        ? { tone: 'warning', label: 'Đang diễn ra' }
+                        : { tone: 'info', label: END_CAUSE_LABEL.EXPIRED }
                   }
                   testID={`support-history-${entry.sessionId}`}
                   title={entry.adminDisplayName ?? 'Đội ngũ Rikkaus'}

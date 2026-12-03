@@ -8,6 +8,7 @@ import { WORDMARK_FAMILY } from '@/ui/fonts';
 import { onNavy, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useAdminSession, useAdminSessionStore } from './admin-session';
+import { useWideAdminLayout } from './admin-table';
 
 const SECTIONS = [
   { value: '/admin/members', label: 'Thành viên' },
@@ -27,6 +28,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const store = useAdminSessionStore();
   const { admin } = useAdminSession();
   const [leaving, setLeaving] = useState(false);
+  /** On a phone the bar keeps the wordmark, the area label and Đăng xuất on one line. */
+  const wide = useWideAdminLayout();
   const active =
     SECTIONS.find((section) => pathname.startsWith(section.value))?.value ?? SECTIONS[0].value;
 
@@ -44,17 +47,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <View style={[styles.frame, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.bar, { backgroundColor: theme.colors.brandNavy }]} testID="admin-bar">
         <Text style={[styles.wordmark, { color: theme.colors.onPrimary }]}>Rikkaus</Text>
-        <Text style={{ color: theme.colors.onPrimary, opacity: 0.8 }} variant="labelLarge">
+        <Text
+          numberOfLines={1}
+          style={{ color: theme.colors.onPrimary, opacity: 0.8 }}
+          variant="labelLarge"
+        >
           Quản trị
         </Text>
         <View style={styles.spacer} />
-        <Text
-          numberOfLines={1}
-          style={[styles.who, { color: theme.colors.onPrimary }]}
-          variant="bodyMedium"
-        >
-          {admin?.displayName ?? admin?.email}
-        </Text>
+        {wide ? (
+          <Text
+            numberOfLines={1}
+            style={[styles.who, { color: theme.colors.onPrimary }]}
+            variant="bodyMedium"
+          >
+            {admin?.displayName ?? admin?.email}
+          </Text>
+        ) : null}
         <TouchableRipple
           accessibilityRole="button"
           disabled={leaving}
