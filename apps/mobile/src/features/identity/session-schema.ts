@@ -9,6 +9,13 @@ export const SessionUserSchema = z.object({
   id: z.string(),
   email: z.string(),
   displayName: z.string().nullable(),
+  /**
+   * False until the member accepts the invitation screen (`/welcome`). An API that predates
+   * invitations omits it; those accounts predate invitations too, so it reads as accepted.
+   */
+  invitationAccepted: z.boolean().optional().default(true),
+  /** Present, and true, only for an Admin. Never rendered: it only decides who may see the gate. */
+  adminPortal: z.boolean().optional(),
 });
 
 export type SessionUser = z.infer<typeof SessionUserSchema>;

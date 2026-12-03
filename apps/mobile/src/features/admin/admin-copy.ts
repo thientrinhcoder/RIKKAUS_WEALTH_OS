@@ -1,0 +1,63 @@
+import { MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
+import type { AuditEventType, InvitationStatus, MemberPlan, MemberRole, MemberStatus } from '@/api';
+
+/** Labels from the feature contract, section 8. */
+export const ROLE_LABEL: Record<MemberRole, string> = {
+  ADMIN: 'Quản trị viên',
+  MEMBER: 'Thành viên',
+};
+
+export const STATUS_LABEL: Record<MemberStatus, string> = {
+  ACTIVE: 'Đang hoạt động',
+  SUSPENDED: 'Tạm khoá',
+};
+
+export const PLAN_LABEL: Record<MemberPlan, string> = {
+  FREE: 'Miễn phí',
+  PAID: 'Trả phí',
+};
+
+export const INVITATION_STATUS_LABEL: Record<InvitationStatus, string> = {
+  PENDING: 'Đang chờ',
+  ACCEPTED: 'Đã nhận',
+  REVOKED: 'Đã thu hồi',
+};
+
+export const AUDIT_TYPE_LABEL: Record<AuditEventType, string> = {
+  BOOTSTRAP_PROMOTION: 'Cấp quyền quản trị ban đầu',
+  ADMIN_SIGN_IN: 'Đăng nhập quản trị',
+  ADMIN_SIGN_IN_REFUSED: 'Từ chối đăng nhập quản trị',
+  INVITATION_CREATED: 'Tạo lời mời',
+  INVITATION_REVOKED: 'Thu hồi lời mời',
+  INVITATION_ACCEPTED: 'Nhận lời mời',
+  MEMBER_STATUS_CHANGED: 'Đổi trạng thái',
+  MEMBER_PLAN_CHANGED: 'Đổi gói',
+  MEMBER_ROLE_CHANGED: 'Đổi vai trò',
+  SETTING_CHANGED: 'Đổi cài đặt',
+  SUPPORT_CONSENT_CHANGED: 'Đổi đồng ý hỗ trợ',
+  IMPERSONATION_STARTED: 'Bắt đầu xem thay',
+  IMPERSONATION_REQUEST: 'Yêu cầu khi xem thay',
+  IMPERSONATION_ENDED: 'Kết thúc xem thay',
+};
+
+export function optionsOf<K extends string>(labels: Record<K, string>) {
+  return (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
+}
+
+/** The admin errors with their own copy in section 8; anything else falls back to the classifier. */
+const ADMIN_PROBLEM_COPY: Record<string, string> = {
+  [MEMBERSHIP_PROBLEM.adminSelfChange]: 'Bạn không thể thay đổi chính tài khoản của mình.',
+  [MEMBERSHIP_PROBLEM.lastAdmin]: 'Cần ít nhất một quản trị viên đang hoạt động.',
+  [MEMBERSHIP_PROBLEM.invitationExists]: 'Email này đã có lời mời đang chờ.',
+  [MEMBERSHIP_PROBLEM.memberExists]: 'Email này đã là thành viên.',
+  [MEMBERSHIP_PROBLEM.supportAccessNotConsented]:
+    'Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.',
+};
+
+export function adminProblemMessage(error: unknown): string | null {
+  const type = problemTypeOf(error);
+
+  return type ? (ADMIN_PROBLEM_COPY[type] ?? null) : null;
+}
+
+export const ADMIN_EXPIRED_MESSAGE = 'Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.';

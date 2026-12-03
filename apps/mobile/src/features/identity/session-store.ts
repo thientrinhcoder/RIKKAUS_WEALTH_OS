@@ -2,7 +2,8 @@ import {
   ApiError,
   createApiClient,
   isApiError,
-  resolveApiBaseUrl,
+  MEMBERSHIP_PROBLEM,
+  problemTypeOf,
   type ApiClient,
   type UnauthorizedContext,
   type UnauthorizedDecision,
@@ -34,6 +35,25 @@ export interface SessionSnapshot {
   endReason: SessionEndReason | null;
   /** Why the restore could not complete, for the `unreachable` screen. */
   restoreError: ApiError | null;
+  /** An Admin is viewing the member app as `user`, read-only, until `expiresAt`. */
+  impersonation: ImpersonationState | null;
+  /** The view-as session just ended on its own (expiry, 401); the gate says so once. */
+  impersonationEnded: { memberId: string } | null;
+}
+
+export interface ImpersonationState {
+  sessionId: string;
+  member: { id: string; email: string; displayName: string | null };
+  /** Epoch milliseconds. */
+  expiresAt: number;
+}
+
+/** What `POST /api/v1/admin/members/{memberId}/impersonation` returns, as the store needs it. */
+export interface ImpersonationGrant {
+  sessionId: string;
+  accessToken: string;
+  expiresAt: string;
+  member: ImpersonationState['member'];
 }
 
 export interface GoogleSignInInput {
@@ -65,6 +85,19 @@ export interface SessionStore {
   signOut(): Promise<void>;
   /** Leaves the expired/revoked screen for the sign-in screen. */
   acknowledgeEnded(): void;
+  /** The invitation was accepted: the server's answer replaces the signed-in user. */
+  updateUser(user: SessionUser): void;
+  /**
+   * Swaps the member app onto an impersonation token. The token lives in memory only, is never
+   * renewed, and the member session underneath is kept to come back to.
+   */
+  startImpersonation(grant: ImpersonationGrant): void;
+  /** `exited` is the Admin's own Thoát; `ended` is expiry or the server refusing the token. */
+  endImpersonation(cause: 'exited' | 'ended'): void;
+  /** Leaves the "Phiên xem đã kết thúc" screen. */
+  acknowledgeImpersonationEnded(): void;
+  /** Called with every write the server refused because the session is view-only. */
+  onReadOnlyRefusal(listener: () => void): () => void;
 }
 
 interface SessionStoreOptions {
@@ -103,9 +136,17 @@ export function createSessionStore({
     user: null,
     endReason: null,
     restoreError: null,
+    impersonation: null,
+    impersonationEnded: null,
   };
   /** Memory only. Never written to any storage, on any platform. */
   let accessToken: string | null = null;
+  /** Memory only, like the member token, and never renewed. */
+  let impersonationToken: string | null = null;
+  let impersonationTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The member session (or its absence) underneath an impersonation. */
+  let beforeImpersonation: Pick<SessionSnapshot, 'status' | 'user'> | null = null;
+  const readOnlyListeners = new Set<() => void>();
   let renewal: Promise<RenewalOutcome> | null = null;
   let restoring: Promise<void> | null = null;
 
@@ -177,6 +218,13 @@ export function createSessionStore({
     _error: ApiError,
     { accessToken: rejected }: UnauthorizedContext,
   ): Promise<UnauthorizedDecision> {
+    /** An impersonation token is never renewed: a 401 means the view-as session is over. */
+    if (impersonationToken) {
+      if (rejected === impersonationToken) endImpersonation('ended');
+
+      return 'fail';
+    }
+
     if (snapshot.status !== 'signed-in') return 'fail';
 
     /** Another request already renewed after this one was sent: retry with the new token. */
@@ -199,11 +247,72 @@ export function createSessionStore({
     throw outcome.error;
   }
 
+  function handleFailure(error: ApiError) {
+    const type = problemTypeOf(error);
+
+    if (type === MEMBERSHIP_PROBLEM.impersonationReadOnly) {
+      readOnlyListeners.forEach((listener) => listener());
+    } else if (
+      type === MEMBERSHIP_PROBLEM.invitationNotAccepted &&
+      !impersonationToken &&
+      snapshot.user?.invitationAccepted
+    ) {
+      /** The server is the authority: the gate now leads to the acceptance screen. */
+      setSnapshot({ user: { ...snapshot.user, invitationAccepted: false } });
+    }
+  }
+
   const apiClient = createApiClient({
     baseUrl,
     fetchImpl,
-    auth: { getAccessToken: () => accessToken, onUnauthorized: handleUnauthorized },
+    auth: {
+      getAccessToken: () => impersonationToken ?? accessToken,
+      onUnauthorized: handleUnauthorized,
+      onFailure: handleFailure,
+    },
   });
+
+  function clearImpersonationTimer() {
+    if (impersonationTimer) clearTimeout(impersonationTimer);
+    impersonationTimer = null;
+  }
+
+  function startImpersonation(grant: ImpersonationGrant) {
+    clearImpersonationTimer();
+    beforeImpersonation ??= { status: snapshot.status, user: snapshot.user };
+    impersonationToken = grant.accessToken;
+
+    const expiresAt = Date.parse(grant.expiresAt);
+
+    impersonationTimer = setTimeout(
+      () => endImpersonation('ended'),
+      Math.max(0, expiresAt - Date.now()),
+    );
+    setSnapshot({
+      status: 'signed-in',
+      user: { ...grant.member, invitationAccepted: true },
+      impersonation: { sessionId: grant.sessionId, member: grant.member, expiresAt },
+      impersonationEnded: null,
+    });
+  }
+
+  function endImpersonation(cause: 'exited' | 'ended') {
+    const current = snapshot.impersonation;
+
+    if (!current) return;
+
+    clearImpersonationTimer();
+    impersonationToken = null;
+
+    const restored = beforeImpersonation ?? { status: 'signed-out' as const, user: null };
+
+    beforeImpersonation = null;
+    setSnapshot({
+      ...restored,
+      impersonation: null,
+      impersonationEnded: cause === 'ended' ? { memberId: current.member.id } : null,
+    });
+  }
 
   async function restore() {
     if (restoring) return restoring;
@@ -252,47 +361,18 @@ export function createSessionStore({
   }
 
   /**
-   * `POST /api/v1/auth/dev-sign-in` exists only under the API's `local` profile and is outside
-   * the published contract, so the typed client cannot name it. Failures are still raised as
-   * `ApiError` so the screen classifies them like any other request.
+   * `POST /api/v1/auth/dev-sign-in` exists only under the API's `local` profile. It answers with
+   * the same problems as Google sign-in (`invitation-required`, `account-suspended`).
    */
   async function devSignIn(input: DevSignInInput) {
-    const description = { method: 'POST', path: '/api/v1/auth/dev-sign-in' };
-    const url = `${resolveApiBaseUrl(baseUrl())}${description.path}`;
-    let response: Response;
+    const { data } = await authClient.request('post', '/api/v1/auth/dev-sign-in', {
+      auth: false,
+      body: input,
+      schema: SessionResponseSchema,
+      ...transport.requestInit,
+    });
 
-    try {
-      response = await (fetchImpl ?? globalThis.fetch)(url, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          ...transport.requestInit.headers,
-        },
-        ...(transport.requestInit.credentials
-          ? { credentials: transport.requestInit.credentials }
-          : {}),
-        body: JSON.stringify(input),
-      });
-    } catch (error) {
-      throw new ApiError({ kind: 'network' }, null, description, { cause: error });
-    }
-
-    if (!response.ok) {
-      throw new ApiError({ kind: 'http', status: response.status }, null, description);
-    }
-
-    const parsed = SessionResponseSchema.safeParse(await response.json().catch(() => null));
-
-    if (!parsed.success) {
-      throw new ApiError(
-        { kind: 'schema-mismatch', status: response.status, issuePaths: ['(root)'] },
-        null,
-        description,
-      );
-    }
-
-    await accept(parsed.data);
+    await accept(data);
   }
 
   async function signOut() {
@@ -326,6 +406,19 @@ export function createSessionStore({
 
   return {
     getSnapshot: () => snapshot,
+    updateUser(user) {
+      if (snapshot.status === 'signed-in' && !impersonationToken) setSnapshot({ user });
+    },
+    startImpersonation,
+    endImpersonation,
+    acknowledgeImpersonationEnded() {
+      if (snapshot.impersonationEnded) setSnapshot({ impersonationEnded: null });
+    },
+    onReadOnlyRefusal(listener) {
+      readOnlyListeners.add(listener);
+
+      return () => readOnlyListeners.delete(listener);
+    },
     subscribe(listener) {
       listeners.add(listener);
 

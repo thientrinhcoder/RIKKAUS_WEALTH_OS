@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
+import { AdminSessionProvider } from '@/features/admin/admin-session';
 import { SessionProvider } from '@/features/identity';
 import { AppProviders } from '@/providers/app-providers';
 import { fontAssets } from '@/ui/fonts';
@@ -35,8 +36,11 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <SessionProvider>
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="auto" />
+        {/** Memory-only admin session; it outlives navigation between the portal and the app. */}
+        <AdminSessionProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="auto" />
+        </AdminSessionProvider>
       </SessionProvider>
     </AppProviders>
   );

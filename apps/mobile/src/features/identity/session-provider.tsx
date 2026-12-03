@@ -10,24 +10,31 @@ import {
 import { Platform } from 'react-native';
 
 import { ApiClientProvider, readApiBaseUrlFromEnv } from '@/api';
+import { useSnackbar } from '@/components/feedback';
 import { createSessionStore, type SessionSnapshot, type SessionStore } from './session-store';
 import { sessionTransport } from './session-transport';
 
 const SessionContext = createContext<SessionStore | null>(null);
 
 /**
- * The Google window lands on `/auth/callback`, a second copy of the app that only hands the
- * result back to the window that opened it. Restoring there would spend the refresh cookie a
- * second time for nothing, so that page skips the restore.
+ * The Google window lands on `/auth/callback` (or the admin gate's `/admin/auth/callback`), a
+ * second copy of the app that only hands the result back to the window that opened it. Restoring
+ * there would spend the refresh cookie a second time for nothing, so those pages skip the restore.
  */
 function isOAuthCallbackPage(): boolean {
-  return Platform.OS === 'web' && typeof window !== 'undefined'
-    ? window.location.pathname.startsWith('/auth/callback')
-    : false;
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+
+  const path = window.location.pathname;
+
+  return path.startsWith('/auth/callback') || path.startsWith('/admin/auth/callback');
 }
+
+/** Toast copy for a write refused because the support session is view-only. */
+export const READ_ONLY_REFUSAL_MESSAGE = 'Phiên hỗ trợ chỉ cho phép xem. Thay đổi chưa được lưu.';
 
 export function SessionProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient();
+  const snackbar = useSnackbar();
   const [store] = useState(() =>
     createSessionStore({ baseUrl: readApiBaseUrlFromEnv, transport: sessionTransport }),
   );
@@ -42,14 +49,26 @@ export function SessionProvider({ children }: PropsWithChildren) {
    */
   useEffect(() => {
     let wasSignedIn = store.getSnapshot().status === 'signed-in';
+    let viewing = store.getSnapshot().impersonation?.sessionId ?? null;
 
     return store.subscribe(() => {
-      const signedIn = store.getSnapshot().status === 'signed-in';
+      const next = store.getSnapshot();
+      const signedIn = next.status === 'signed-in';
+      const nextViewing = next.impersonation?.sessionId ?? null;
 
-      if (wasSignedIn && !signedIn) queryClient.clear();
+      /** Starting or leaving a view-as session swaps whose data is on screen. */
+      if ((wasSignedIn && !signedIn) || viewing !== nextViewing) queryClient.clear();
       wasSignedIn = signedIn;
+      viewing = nextViewing;
     });
   }, [store, queryClient]);
+
+  const { show } = snackbar;
+
+  useEffect(
+    () => store.onReadOnlyRefusal(() => show({ message: READ_ONLY_REFUSAL_MESSAGE })),
+    [store, show],
+  );
 
   return (
     <SessionContext.Provider value={store}>

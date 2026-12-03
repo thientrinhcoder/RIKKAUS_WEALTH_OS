@@ -1,0 +1,160 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Checkbox, Text } from 'react-native-paper';
+
+import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
+import { ActionButton } from '@/components/action';
+import { ScreenHeading } from '@/components/shell/screen-heading';
+import { useSessionStore } from '@/features/identity';
+import { sansFamilyFor } from '@/ui/fonts';
+import { radius, rules, spacing } from '@/ui/tokens';
+import { useAppTheme } from '@/ui/theme';
+import { useAcceptInvitation } from './membership-api';
+
+export const SUPPORT_CONSENT_LABEL =
+  'Tôi đồng ý cho đội ngũ Rikkaus truy cập dữ liệu tài chính của tôi ở chế độ chỉ xem khi cần hỗ trợ. Mỗi lần truy cập đều được ghi lại và tôi có thể rút lại đồng ý bất cứ lúc nào trong Cài đặt.';
+
+/**
+ * Nhận lời mời (`/welcome`): shown once, before any member data, to an invited account whose
+ * `invitationAccepted` is false. The support-access consent is a separate, unticked checkbox and
+ * `Bắt đầu` works with or without it (PDPL: consent is never a condition of using the service).
+ */
+export function WelcomeScreen() {
+  const theme = useAppTheme();
+  const router = useRouter();
+  const store = useSessionStore();
+  const accept = useAcceptInvitation();
+  const [consent, setConsent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function start() {
+    setError(null);
+    accept.mutate(consent, {
+      onSuccess: (user) => {
+        store.updateUser(user);
+        router.replace('/');
+      },
+      onError: (failure) => {
+        const user = store.getSnapshot().user;
+
+        /** Already accepted (another tab): the server agrees, so continue. */
+        if (problemTypeOf(failure) === MEMBERSHIP_PROBLEM.invitationAlreadyAccepted && user) {
+          store.updateUser({ ...user, invitationAccepted: true });
+          router.replace('/');
+
+          return;
+        }
+
+        const presentation = classifyApiError(failure);
+
+        setError(`${presentation.title}. ${presentation.message}`);
+      },
+    });
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.scroll}
+      style={{ backgroundColor: theme.colors.background }}
+      testID="welcome-screen"
+    >
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.outlineVariant,
+            borderTopColor: theme.colors.brandNavy,
+            borderTopWidth: rules.cardTop,
+          },
+        ]}
+      >
+        <ScreenHeading>Chào mừng bạn đến với Rikkaus</ScreenHeading>
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
+          Bạn đã được mời dùng thử với gói{' '}
+          <Text style={{ color: theme.colors.onSurface, fontFamily: sansFamilyFor('600') }}>
+            Miễn phí
+          </Text>{' '}
+          — trong giai đoạn thử nghiệm, mọi tính năng đều mở.
+        </Text>
+
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: consent }}
+          onPress={() => setConsent((value) => !value)}
+          style={[
+            styles.consent,
+            {
+              backgroundColor: theme.colors.surfaceVariant,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
+          testID="welcome-consent"
+        >
+          {/** The whole row is the control; the box itself only draws the state. */}
+          <View pointerEvents="none">
+            <Checkbox.Android
+              color={theme.colors.primary}
+              status={consent ? 'checked' : 'unchecked'}
+            />
+          </View>
+          <Text style={styles.consentText} variant="bodyMedium">
+            {SUPPORT_CONSENT_LABEL}
+          </Text>
+        </Pressable>
+
+        {error ? (
+          <Text
+            accessibilityLiveRegion="assertive"
+            accessibilityRole="alert"
+            style={{ color: theme.colors.error }}
+            testID="welcome-error"
+            variant="bodyMedium"
+          >
+            {error}
+          </Text>
+        ) : null}
+
+        <ActionButton
+          loading={accept.isPending}
+          disabled={accept.isPending}
+          onPress={start}
+          testID="welcome-start"
+          variant="primary"
+        >
+          Bắt đầu
+        </ActionButton>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: spacing.md,
+  },
+  card: {
+    alignSelf: 'center',
+    borderRadius: radius.card,
+    borderWidth: 1,
+    gap: spacing.md,
+    maxWidth: 480,
+    padding: spacing.lg,
+    width: '100%',
+  },
+  consent: {
+    alignItems: 'flex-start',
+    borderRadius: radius.input,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.sm,
+  },
+  consentText: {
+    flex: 1,
+    paddingTop: spacing.xs,
+  },
+});

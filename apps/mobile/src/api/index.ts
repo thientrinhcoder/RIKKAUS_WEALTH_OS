@@ -33,8 +33,25 @@ export {
 } from './fixtures';
 export { fetchMeta, MetaResponseSchema, type MetaResponse } from './meta';
 export {
+  httpStatusOf,
   isKnownProblemType,
   KNOWN_PROBLEM_TYPES,
+  MEMBERSHIP_PROBLEM,
+  problemTypeOf,
   ProblemDetailSchema,
   type ProblemDetail,
 } from './problem';
+export type {
+  AdminMember,
+  AdminSettings,
+  AuditEvent,
+  AuditEventType,
+  ImpersonationEndCause,
+  Invitation,
+  InvitationStatus,
+  MemberPlan,
+  MemberRole,
+  MemberStatus,
+  PageOf,
+  PendingSchemas,
+} from './pending-contract';

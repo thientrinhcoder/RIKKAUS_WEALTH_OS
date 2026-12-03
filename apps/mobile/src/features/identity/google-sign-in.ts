@@ -38,8 +38,18 @@ export function readGoogleClientId(): string | undefined {
  * On web this is `<origin>/auth/callback` (locally `http://localhost:8081/auth/callback`), which
  * must also be in the API's `GOOGLE_OAUTH_REDIRECT_URIS` allowlist.
  */
-export function googleRedirectUri(): string {
-  return makeRedirectUri({ scheme: 'rikkaus-wealth-os', path: 'auth/callback' });
+export function googleRedirectUri(path = 'auth/callback'): string {
+  return makeRedirectUri({ scheme: 'rikkaus-wealth-os', path });
+}
+
+export interface GoogleSignInOptions {
+  /** Where Google returns. The admin gate uses `admin/auth/callback`. */
+  callbackPath?: string;
+  /**
+   * `select_account` for members. The admin gate sends `login`, so Google re-authenticates and
+   * the API can require a fresh `auth_time`.
+   */
+  prompt?: 'select_account' | 'login';
 }
 
 export type GoogleOutcome =
@@ -58,16 +68,19 @@ export interface GoogleSignIn {
   prompt(): Promise<GoogleOutcome>;
 }
 
-export function useGoogleSignIn(): GoogleSignIn {
+export function useGoogleSignIn({
+  callbackPath = 'auth/callback',
+  prompt: promptMode = 'select_account',
+}: GoogleSignInOptions = {}): GoogleSignIn {
   const clientId = readGoogleClientId();
-  const redirectUri = googleRedirectUri();
+  const redirectUri = googleRedirectUri(callbackPath);
   const config: AuthRequestConfig = {
     clientId: clientId ?? '',
     redirectUri,
     scopes: GOOGLE_SCOPES,
     responseType: ResponseType.Code,
     usePKCE: true,
-    extraParams: { prompt: 'select_account' },
+    extraParams: { prompt: promptMode },
   };
   const [request, , promptAsync] = useAuthRequest(config, GOOGLE_DISCOVERY);
 
@@ -82,7 +95,7 @@ export function useGoogleSignIn(): GoogleSignIn {
 
     if (!request.url) return null;
 
-    const returned = await openGooglePopup(request.url);
+    const returned = await openGooglePopup(request.url, `/${callbackPath}`);
 
     if (returned === 'blocked') return null;
     if (returned === null) return { type: 'dismiss' };
