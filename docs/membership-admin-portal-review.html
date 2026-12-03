@@ -582,7 +582,7 @@ function D3(v){
   const busy = v==="submitting";
   return authLayout(`<div class="welcome-wrap">
     <h2 class="display-t">Chào mừng bạn đến với Rikkaus</h2>
-    <p>Bạn đã được mời dùng thử với gói <b>Miễn phí</b> — trong giai đoạn thử nghiệm, mọi tính năng đều mở.</p>
+    <p>Bạn đã được mời dùng thử với gói <b>${v==="paid"?"Trả phí":"Miễn phí"}</b> — trong giai đoạn thử nghiệm, mọi tính năng đều mở.</p>
     <div class="terms"><b class="small">Điều khoản dùng thử</b><ul>
       <li>Rikkaus đang thử nghiệm; tính năng và giao diện có thể thay đổi.</li>
       <li>Dữ liệu tài chính bạn nhập chỉ dùng để tính toán cho chính bạn.</li>
@@ -822,7 +822,7 @@ const MW = [360,768,1440], AW = [768,1440];
 const SCREENS = [
   {id:"D1", t:"Đăng nhập bị từ chối: chưa được mời", route:"/sign-in", w:MW, v:[["default","Mặc định"]], r:D1},
   {id:"D2", t:"Đăng nhập bị từ chối: tài khoản tạm khoá", route:"/sign-in", w:MW, v:[["default","Mặc định"]], r:D2},
-  {id:"D3", t:"Nhận lời mời và đồng ý hỗ trợ", route:"/welcome", w:MW, v:[["default","Chưa tick (mặc định)"],["ticked","Đã tick"],["submitting","Đang lưu"],["error","Lỗi kết nối"]], r:D3},
+  {id:"D3", t:"Nhận lời mời và đồng ý hỗ trợ", route:"/welcome", w:MW, v:[["default","Chưa tick (mặc định)"],["paid","Lời mời gói Trả phí"],["ticked","Đã tick"],["submitting","Đang lưu"],["error","Lỗi kết nối"]], r:D3},
   {id:"D4", t:"Cổng quản trị", route:"/admin/sign-in", w:MW, v:[["default","Mặc định"],["redirecting","Đang chuyển tới Google"]], r:v=>gate(v,false)},
   {id:"D5", t:"Danh sách thành viên", route:"/admin/members", w:AW, admin:true, v:[["default","Mặc định"],["search","Tìm “minh”"],["filtered","Lọc: Tạm khoá"],["nomatch","Không khớp"],["loading","Đang tải"],["error","Lỗi"]], r:D5},
   {id:"D6", t:"Chi tiết thành viên", route:"/admin/members/[memberId]", w:AW, admin:true, v:[["minh-anh","Minh Anh"],["phuc","Phúc: tạm khoá"],["thien","Chính mình"],["self-error","Lỗi tự thay đổi"],["last-admin","Lỗi admin cuối"],["suspend-confirm","Xác nhận tạm khoá"],["saved","Đã lưu"],["loading","Đang tải"],["notfound","Không mở được"]], r:D6},
@@ -838,7 +838,7 @@ const SCREENS = [
 const NOTES = {
   D1:["Panel kết quả dùng tông info: đây là thông tin, không phải lỗi của người dùng.","Nút đưa lại về Google với lựa chọn tài khoản (prompt=select_account)."],
   D2:["Tông warning, giọng điềm tĩnh; nói rõ dữ liệu được giữ nguyên.","Không nêu lý do tạm khoá hay ai đã khoá."],
-  D3:["Ô đồng ý nằm trong khối riêng có nhãn Tuỳ chọn, tách khỏi điều khoản. Không tick sẵn.","Bắt đầu luôn bấm được, dù có tick hay không. Lựa chọn gửi lên dưới dạng supportAccessConsent: true/false."],
+  D3:["Tên gói lấy theo lời mời: Miễn phí, hoặc Trả phí (lời mời của tran.thu.ha@example.com).","Ô đồng ý nằm trong khối riêng có nhãn Tuỳ chọn, tách khỏi điều khoản. Không tick sẵn.","Bắt đầu luôn bấm được, dù có tick hay không. Lựa chọn gửi lên dưới dạng supportAccessConsent: true/false."],
   D4:["Không có thanh app thành viên, không có liên kết về ứng dụng, không nhắc tới vai trò.","Người không phải admin hoàn tất cổng: replace('/') im lặng."],
   D5:["≥1024px: bảng bảy cột. 768–1023px: mỗi hàng thành thẻ có nhãn.","Tìm kiếm lọc ngay khi gõ (debounce ~300ms); bộ lọc inline áp dụng ngay, mỗi chip bỏ được riêng."],
   D6:["Không có thao tác nào trên chính mình: control bị khoá kèm lý do. Biến thể lỗi minh hoạ 409 nếu server vẫn từ chối.","Xem với tư cách khoá khi thành viên chưa đồng ý, bị tạm khoá, hoặc là chính mình.","Hộp thoại tạm khoá không đóng khi chạm nền; Huỷ là nút có focus mặc định."],
