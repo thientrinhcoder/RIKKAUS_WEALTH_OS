@@ -1,10 +1,12 @@
 # Frontend pipeline for apps/mobile (Expo + React Native Web).
 #
-# Quality gates only. This workflow validates every pull request and every push to main, and it
-# deploys nothing: there is no AWS step, no `id-token` permission and no secret in this file. The
-# static web preview (S3 + CloudFront) named by ARCHITECTURE_TECHNOLOGY_DECISIONS.md section 7 is
-# deliberately deferred; when it lands it belongs in a separate job gated with `needs: verify` and an
-# `if` that excludes pull requests, the same shape backend.yml uses for `publish` and `deploy`.
+# Two jobs. `verify` runs for every pull request and every push to main, holds no credential and
+# deploys nothing. `deploy` publishes the web build to the Development VPS (infra/lightsail), where
+# Caddy serves it on the same hostname as the API. It runs only on main, only after `verify`
+# passed, and only once the VPS variables exist, the same shape backend.yml uses.
+#
+# A pull request cannot deploy: the `if` on `deploy` excludes it, and only `deploy` is handed the
+# SSH key. docs/frontend-deployment.md describes the setup.
 #
 # Action references are pinned to full commit SHAs, with the release they correspond to in a
 # trailing comment, so a moved or compromised tag cannot change what runs here.
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - "apps/mobile/**"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"
   push:
@@ -22,6 +26,8 @@ on:
       - main
     paths:
       - "apps/mobile/**"
+      - "infra/lightsail/**"
+      - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"
   workflow_dispatch:
@@ -97,6 +103,12 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: http://127.0.0.1:18080
         run: npm run build:web
 
+      # Development serves the export from Caddy, which knows files, not routes. This runs the real
+      # Caddy image with infra/lightsail/Caddyfile in front of the export and requests every route,
+      # so a new dynamic route cannot ship without its rewrite.
+      - name: Check every exported route resolves through Caddy
+        run: npm run web:routes:check
+
       # Browser version follows the @playwright/test version in the lockfile.
       - name: Install the Playwright browser
         run: npx playwright install --with-deps chromium
@@ -118,3 +130,99 @@ jobs:
             apps/mobile/test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # -------------------------------------------------------------------------------------------
+  # Publish the web build to the Development VPS.
+  # -------------------------------------------------------------------------------------------
+  deploy:
+    name: Deploy the web build to Development
+    needs: verify
+    # Skips itself, rather than failing, until the VPS exists and its variables are set, so the
+    # quality gate is useful before there is anywhere to deploy to.
+    if: >-
+      github.event_name != 'pull_request'
+      && github.ref == 'refs/heads/main'
+      && vars.DEV_HOST != ''
+      && vars.DEV_SSH_KNOWN_HOSTS != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    environment:
+      name: development
+      url: https://${{ vars.DEV_HOST }}
+    # One Frontend deploy at a time, never cancelled halfway, so a deploy cannot stop between the
+    # upload and the switch. The Backend deploy is serialised with this one on the VPS itself, by
+    # deploy-remote.sh's lock; see backend.yml for why the groups are separate.
+    concurrency:
+      group: development-vps-web
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Rebuilt rather than reused from `verify`: Expo inlines EXPO_PUBLIC_* at build time, and the
+      # gate's build deliberately points at an address where nothing listens, so its smoke test can
+      # answer the auth calls itself. Same commit, same lockfile; only these values differ.
+      #
+      # The API base URL is the page's own origin. Caddy serves both, so the SameSite=Strict refresh
+      # cookie works; infra/lightsail/Caddyfile explains why that is required.
+      - name: Export the web build for Development
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://${{ vars.DEV_HOST }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: npm run build:web
+
+      - name: Check every exported route resolves through Caddy
+        run: npm run web:routes:check
+
+      - id: vps
+        uses: ./.github/actions/dev-vps-connect
+        with:
+          host: ${{ vars.DEV_HOST }}
+          known-hosts: ${{ vars.DEV_SSH_KNOWN_HOSTS }}
+          private-key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+
+      # Uploaded beside the running build, then switched to in one atomic step by
+      # deploy-remote.sh, so a visitor never gets a page whose bundle is not there yet. The last
+      # five builds stay on the VPS for open tabs and for rollback.
+      - name: Upload and switch to this build
+        env:
+          SITE_HOST: ${{ vars.DEV_HOST }}
+          STAGING: ${{ steps.vps.outputs.staging }}
+        run: |
+          set -euo pipefail
+          rsync -a --delete --chmod=D755,F644 dist/ "dev-vps:/opt/rikkaus/web/releases/${GITHUB_SHA}/"
+          # shellcheck disable=SC2029 # the values are meant to expand here, on the runner
+          ssh dev-vps "SITE_HOST='${SITE_HOST}' '${STAGING}/deploy-remote.sh' web '${GITHUB_SHA}'"
+
+      # The deployment is not finished until the public URL serves it. Each page is requested by
+      # its clean URL, including a deep link, and must come back as HTML; then the bundle the new
+      # index.html names must be served, which proves the switch landed.
+      - name: Smoke-check the deployed build
+        env:
+          BASE_URL: https://${{ vars.DEV_HOST }}
+        run: |
+          set -euo pipefail
+          for path in / /sign-in /auth/callback /holdings/0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93; do
+            type="$(curl -fsS -o /dev/null -w '%{content_type}' --retry 5 --retry-delay 3 --retry-all-errors "${BASE_URL}${path}")"
+            echo "${path}: ${type}"
+            case "${type}" in text/html*) ;; *) echo "::error::${path} answered ${type}, expected HTML"; exit 1 ;; esac
+          done
+
+          bundle="$(curl -fsS "${BASE_URL}/" | grep -o '/_expo/static/js/web/[^"]*\.js' | head -n 1)"
+          [ -n "${bundle}" ] || { echo "::error::index.html names no bundle"; exit 1; }
+          curl -fsS -o /dev/null "${BASE_URL}${bundle}"
+
+          echo "::notice title=Development web::${BASE_URL} serves ${GITHUB_SHA}"

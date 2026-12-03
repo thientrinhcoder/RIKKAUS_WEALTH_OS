@@ -1,0 +1,81 @@
+# One hostname for the web build and the API. Copied to /opt/rikkaus/caddy/Caddyfile by each deploy.
+#
+# The web client keeps its refresh token in the SameSite=Strict cookie rikkaus_refresh, which a
+# browser never sends cross-site, so the API has to be same-origin with the pages. Caddy serves
+# both: /api/* and /actuator/* go to the API container, everything else is the Expo web export.
+#
+# SITE_HOST is the environment's hostname, beta.rikkaus.capital for Development, and Caddy obtains
+# and renews its Let's Encrypt certificate on its own once the name's A record points at the VPS. The frontend workflow's route check runs this
+# same file with SITE_HOST=:8080, which serves plain HTTP and needs no certificate.
+
+{$SITE_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /actuator/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv/web/current
+
+		# Content-hashed bundles and assets never change under a name; everything else, the HTML
+		# above all, is revalidated so a deploy is visible on the next load.
+		@hashed path /_expo/static/* /assets/*
+		@unhashed not path /_expo/static/* /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @unhashed Cache-Control "no-cache"
+
+		# `expo export` writes one HTML file per route. A dynamic segment keeps its bracketed name,
+		# so /holdings/<id> is holdings/[assetId].html, and each such route needs a line below.
+		# apps/mobile/scripts/check-web-routes.mjs replays every exported route through this file
+		# in CI and fails the build if one does not resolve to its own page.
+		#
+		# The steps run in the order written. A rewrite changes the path to a .html file, which no
+		# later pattern matches, so the first step that applies is the only one.
+		route {
+			@trailingSlash path_regexp ^/.+/$
+			uri @trailingSlash strip_suffix /
+
+			# A file that exists always wins. This is what keeps /holdings/liabilities and
+			# /holdings/<id>/valuations/new on their own pages instead of being read as an id, and
+			# serves a folder's index.html (/settings) without a redirect to /settings/.
+			@exported file {path}.html {path}/index.html {path}
+			rewrite @exported {file_match.relative}
+
+			# Dynamic routes, most specific first.
+			@liabilityEdit path_regexp ^/holdings/liabilities/[^/]+/edit$
+			rewrite @liabilityEdit /holdings/liabilities/[liabilityId]/edit.html
+			@liabilityDetail path_regexp ^/holdings/liabilities/[^/]+$
+			rewrite @liabilityDetail /holdings/liabilities/[liabilityId].html
+			@valuationDetail path_regexp ^/holdings/[^/]+/valuations/[^/]+$
+			rewrite @valuationDetail /holdings/[assetId]/valuations/[valuationId].html
+			@valuationList path_regexp ^/holdings/[^/]+/valuations$
+			rewrite @valuationList /holdings/[assetId]/valuations.html
+			@assetEdit path_regexp ^/holdings/[^/]+/edit$
+			rewrite @assetEdit /holdings/[assetId]/edit.html
+			@assetDetail path_regexp ^/holdings/[^/]+$
+			rewrite @assetDetail /holdings/[assetId].html
+		}
+
+		file_server
+	}
+
+	# A URL that matches no file gets the app's own not-found page rather than a bare 404.
+	handle_errors 404 {
+		root * /srv/web/current
+		rewrite * /+not-found.html
+		file_server
+	}
+}

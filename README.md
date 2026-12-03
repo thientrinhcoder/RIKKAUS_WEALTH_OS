@@ -272,16 +272,19 @@ unauthenticated request to anything outside the documented public routes returns
 It still deliberately contains no domain endpoints or tables, no authentication, no ownership
 enforcement and no domain UI. Those are owned by their dedicated delivery tasks.
 
-The backend now has a pipeline and a deployable AWS preview environment, described in
+The backend now has a pipeline and a deployable Development environment, described in
 [`docs/backend-deployment.md`](docs/backend-deployment.md). Every pull request runs formatting,
-unit, integration and coverage gates; a push to the integration branch publishes an immutable image
-and rolls an ECS Fargate service that answers on a public URL, so a reviewer can check the running
-API without a checkout.
+unit, integration and coverage gates. A push to the integration branch publishes an immutable image
+to GHCR and runs it on a Lightsail VPS that answers on a public URL, so a reviewer can check the
+running API without a checkout.
 
-That preview is served over HTTPS by a CloudFront distribution using its own `*.cloudfront.net`
-certificate, and the load balancer behind it accepts connections from CloudFront alone, so there is
-no way to reach the API in clear text. The address is therefore a generated hostname rather than a
-name of ours; adopting a domain is a follow-up, not a prerequisite.
+The VPS runs Caddy, the API and PostgreSQL with Docker Compose, the Production shape, on a 4 GB
+plan for about 24 USD a month. Caddy serves it at `https://beta.rikkaus.capital` with a Let's
+Encrypt certificate it renews itself.
+
+Caddy also serves the Expo web build on the API's own hostname, so the web session cookie works. A
+push to the integration branch that passes the frontend quality gates publishes it; see
+[`docs/frontend-deployment.md`](docs/frontend-deployment.md).
 
 The earlier warning that an unauthenticated API must not leave local development still applies to
 anything with data behind it. This environment is safe today because there is nothing behind it:

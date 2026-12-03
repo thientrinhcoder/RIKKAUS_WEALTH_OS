@@ -1,0 +1,71 @@
+# Connects a job to the Development VPS and brings its configuration up to date.
+#
+# Shared by the Backend and Frontend deploy jobs. Afterwards `ssh dev-vps` and `rsync ... dev-vps:`
+# work, and this commit's compose.yaml, Caddyfile and deploy-remote.sh wait in a staging directory
+# on the VPS, named by the `staging` output. The caller runs `<staging>/deploy-remote.sh`, which
+# installs them under a lock and deletes the directory. Shipping all three on every deploy, from
+# either workflow, is what keeps the running configuration equal to the configuration in git.
+#
+# The host key is pinned from a repository variable rather than learnt on first contact, so a
+# runner never trusts whatever answered at that address.
+
+name: Connect to the Development VPS
+description: Configure SSH for the Development VPS and sync infra/lightsail onto it.
+
+outputs:
+  staging:
+    description: Directory on the VPS holding this job's configuration and deploy-remote.sh.
+    value: ${{ steps.sync.outputs.staging }}
+
+inputs:
+  host:
+    description: The VPS hostname, vars.DEV_HOST.
+    required: true
+  known-hosts:
+    description: The VPS's host key lines, vars.DEV_SSH_KNOWN_HOSTS (ssh-keyscan output).
+    required: true
+  private-key:
+    description: The deploy key, secrets.DEV_SSH_PRIVATE_KEY.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Configure SSH
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        PRIVATE_KEY: ${{ inputs.private-key }}
+      run: |
+        set -euo pipefail
+        # Secrets cannot appear in a job-level `if`, so a missing key is caught here with a message
+        # that names it, rather than as an opaque "Permission denied (publickey)".
+        if [ -z "${PRIVATE_KEY}" ]; then
+          echo "::error::Set the development environment secret DEV_SSH_PRIVATE_KEY; see docs/backend-deployment.md."
+          exit 1
+        fi
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "${PRIVATE_KEY}" > ~/.ssh/dev-vps
+        chmod 600 ~/.ssh/dev-vps
+        printf '%s\n' "${KNOWN_HOSTS}" > ~/.ssh/known_hosts
+        cat > ~/.ssh/config <<EOF
+        Host dev-vps
+          HostName ${HOST}
+          User ubuntu
+          IdentityFile ~/.ssh/dev-vps
+          IdentitiesOnly yes
+          StrictHostKeyChecking yes
+          ServerAliveInterval 30
+        EOF
+
+    - id: sync
+      name: Stage the environment configuration
+      shell: bash
+      run: |
+        set -euo pipefail
+        staging="/opt/rikkaus/incoming/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}"
+        rsync -a --mkpath --chmod=D750,F640 \
+          infra/lightsail/compose.yaml infra/lightsail/Caddyfile "dev-vps:${staging}/"
+        rsync -a --chmod=F750 infra/lightsail/deploy-remote.sh "dev-vps:${staging}/"
+        echo "staging=${staging}" >> "${GITHUB_OUTPUT}"

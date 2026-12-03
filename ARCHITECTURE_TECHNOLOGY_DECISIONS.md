@@ -160,7 +160,7 @@ Development and test may share one small RDS instance to reduce cost, but must u
 | Environment | Client | API | Database | Deployment trigger |
 |---|---|---|---|---|
 | Local | Expo dev server and browser | Local JVM or Docker | Docker Compose PostgreSQL | Developer action |
-| Development | Static web preview | ECS Fargate | RDS PostgreSQL development DB | Automatic from `develop` |
+| Development | Static web build, served by Caddy | Lightsail VPS, Docker Compose (see amendment below) | PostgreSQL on the same VPS | Automatic from `main` |
 | Testing | Static web preview for QC/PO | ECS Fargate | RDS PostgreSQL test DB | Approved release candidate |
 | Production | Web and/or native build | VPS Docker Compose initially; ECS remains compatible | PostgreSQL with off-host backup | Version tag plus manual approval |
 
@@ -185,6 +185,22 @@ Development and test may share one small RDS instance to reduce cost, but must u
 > the API cannot be reached in clear text. ACM becomes the mechanism again the moment a custom
 > domain is adopted, and the certificate must then be issued in us-east-1, which is the only region
 > CloudFront accepts one from.
+
+> **Amended on 01/12/2026, Development only.** The Product Owner replaced the ECS, ALB, RDS and
+> CloudFront environment with one Lightsail VPS: 4 GB RAM, about 24 USD a month against about
+> 75 USD. It serves the QC and Product Owner reviewers now and a pre-launch beta later, with room
+> for a second small app. The load balancer, the RDS
+> instance and the public IPv4 addresses were most of that cost, and none of them can scale to
+> zero. AWS App Runner, the earlier cheaper candidate, closed to new customers on 30/04/2026.
+>
+> The VPS runs the Production option's shape: Caddy, the API and PostgreSQL
+> in Docker Compose. Caddy terminates HTTPS for `beta.rikkaus.capital` with a Let's Encrypt
+> certificate and serves the web build on the API's hostname. Images go
+> to GHCR rather than ECR, so neither CI nor the VPS holds an AWS credential. Development deploys
+> from `main`.
+>
+> The definitions are in `infra/lightsail/`, and `docs/backend-deployment.md` is the runbook. The
+> list above still describes the managed-AWS option for Testing, if Testing ever needs it.
 
 Development and testing services should scale to zero outside active test windows where the workflow permits. Cost controls must not weaken environment isolation or expose PostgreSQL publicly.
 

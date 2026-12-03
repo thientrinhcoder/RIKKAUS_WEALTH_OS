@@ -1,0 +1,15 @@
+# Copy to development.tfvars (git-ignored) and fill in. Nothing here is secret: the key below is the
+# public half, and the instance generates its own database password and JWT key at first boot.
+
+aws_region        = "ap-southeast-1"
+availability_zone = "ap-southeast-1a"
+environment       = "development"
+
+# The hostname reviewers open. Its A record must point at the static IP before the first deploy.
+site_hostname = "beta.rikkaus.capital"
+
+# medium_3_0: 4 GB RAM, 2 vCPU, 80 GB SSD, about 24 USD a month. large_3_0: 8 GB, about 44 USD.
+bundle_id = "medium_3_0"
+
+# Contents of ~/.ssh/rikkaus-dev-deploy.pub; see docs/backend-deployment.md, "First-time setup".
+deploy_ssh_public_key = "ssh-ed25519 AAAA... rikkaus-dev-deploy"

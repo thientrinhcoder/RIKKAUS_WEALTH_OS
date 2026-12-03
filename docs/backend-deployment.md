@@ -2,14 +2,15 @@
 
 How the API gets from a commit to a URL a reviewer can open, and what to do when it does not.
 
-Scope is the Development environment on AWS. Production is a VPS running the same image and is not
-deployed from here.
+Scope is the Development environment: one Lightsail VPS in Singapore running Caddy, the API and
+PostgreSQL with Docker Compose, for the handful of QC and Product Owner reviewers. It is the
+Production shape from [ARCHITECTURE_TECHNOLOGY_DECISIONS.md](../ARCHITECTURE_TECHNOLOGY_DECISIONS.md)
+on a 4 GB plan, and it costs about 24 USD a month. Production is not deployed from here.
+Testing does not exist yet; a second instance from the same OpenTofu stack with
+`environment = "testing"` is how it would.
 
-Testing is not yet deployable. The stack's ECR repository is shared by design — promotion means the
-same image, so a repository per environment would make that impossible to express — and the GitHub
-OIDC provider is an account-wide singleton, so `tofu apply -var environment=testing` in the same
-account fails on both. Standing Testing up beside Development needs those two resources moved behind
-a data source or a toggle first.
+The web build shares this VPS and hostname; its pipeline is in
+[frontend-deployment.md](frontend-deployment.md).
 
 ## What exists
 
@@ -17,47 +18,56 @@ a data source or a toggle first.
 |---|---|
 | Quality gate, image build, scan, push, deploy | [`.github/workflows/backend.yml`](../.github/workflows/backend.yml) |
 | Container image | [`services/api/Dockerfile`](../services/api/Dockerfile) |
-| AWS infrastructure | [`infra/aws/`](../infra/aws/) |
-| HTTPS front end | [`infra/aws/cdn.tf`](../infra/aws/cdn.tf) |
+| VPS, static IP and firewall (OpenTofu) | [`infra/lightsail/main.tf`](../infra/lightsail/main.tf) |
+| First-boot script: Docker, swap, deploy key, secrets | [`infra/lightsail/bootstrap.sh`](../infra/lightsail/bootstrap.sh) |
+| What runs on the VPS | [`infra/lightsail/compose.yaml`](../infra/lightsail/compose.yaml), [`infra/lightsail/Caddyfile`](../infra/lightsail/Caddyfile) |
+| What a deploy does on the VPS | [`infra/lightsail/deploy-remote.sh`](../infra/lightsail/deploy-remote.sh) |
+| SSH and configuration sync, shared with the Frontend workflow | [`.github/actions/dev-vps-connect/action.yml`](../.github/actions/dev-vps-connect/action.yml) |
 | Formatting, test and coverage gates | [`services/api/pom.xml`](../services/api/pom.xml) |
 | Secret-scanning rules | [`.gitleaks.toml`](../.gitleaks.toml) |
-| Triaged infrastructure findings | [`infra/aws/.trivyignore.yaml`](../infra/aws/.trivyignore.yaml) |
 | Dependency update policy | [`.github/dependabot.yml`](../.github/dependabot.yml) |
 
 ## The pipeline
 
-A push to `main` that touches `services/api/**`, `infra/aws/**` or the workflow itself runs three
-jobs in order. A pull request runs only the first.
+A push to `main` that touches `services/api/**`, `infra/lightsail/**`, the shared action or the
+workflow itself runs three jobs in order. A pull request runs only the first.
 
-1. **verify** — Gitleaks over the branch's full history, then `./mvnw verify` in `services/api`
-   (Spotless formatting check, compile, Surefire unit tests, Failsafe integration tests against a
-   real PostgreSQL started by Testcontainers, a JaCoCo report per tier), then Trivy over the
-   resolved dependencies. Test and coverage reports are uploaded whether the job passes or fails.
-   This job holds no AWS credential.
-2. **publish** — builds the image, scans it with Trivy, and pushes it to ECR tagged with the commit
-   SHA. The scan runs against the locally built image, before the push, so a vulnerable image never
-   reaches the registry. A fixable HIGH or CRITICAL finding fails the job.
-3. **deploy** — reads the OpenTofu-owned ECS task definition, replaces the `api` container's image with the
-   digest just published, registers a new revision, rolls the service, waits for it to stabilise,
-   and then calls `/actuator/health` and `/api/v1/meta` on the public URL. A deployment that does
-   not answer is a red build, not a surprise for whoever opens the page next.
+1. **verify**:
+   - Gitleaks over the branch's full history.
+   - `./mvnw verify` in `services/api`: Spotless formatting check, compile, Surefire unit tests,
+     Failsafe integration tests against a real PostgreSQL started by Testcontainers, and a JaCoCo
+     report per tier.
+   - Trivy over the resolved dependencies, and Trivy over `infra/lightsail` for misconfiguration.
 
-A pull request cannot deploy for two independent reasons: the `publish` and `deploy` jobs carry an
-`if` that excludes `pull_request`, and the IAM trust policy admits only tokens whose subject it
-lists. Deleting the `if` would not be enough to break the rule.
+   Test and coverage reports are uploaded whether the job passes or fails. This job holds no
+   credential.
+2. **publish**: builds the image and scans it with Trivy, then pushes it to GHCR as
+   `ghcr.io/thientrinhcoder/rikkaus-wealth-api:<commit SHA>` with the job's own `GITHUB_TOKEN`.
+   - The scan runs before the push, so a vulnerable image never reaches the registry. A fixable
+     HIGH or CRITICAL finding fails the job.
+   - A commit whose image already exists reuses it rather than rebuilding it.
+3. **deploy**: SSHes to the VPS and copies this commit's `compose.yaml`, `Caddyfile` and
+   `deploy-remote.sh` there. Then it:
+   - has the VPS pull the image **by digest**, using the run's token, which it logs out of
+     straight after;
+   - recreates the API container;
+   - calls `/actuator/health` and `/api/v1/meta` on the public URL.
 
-The subject a run presents depends on the job. `publish` declares no environment and presents
-`repo:<owner>/<name>:ref:refs/heads/<branch>`, so the branch allowlist applies to it directly.
-`deploy` declares the `development` environment, which makes GitHub emit
-`repo:<owner>/<name>:environment:development` instead, carrying no branch at all — both forms are
-therefore in the trust policy. What keeps `deploy` on an allowed branch is `needs: publish`: it
-cannot run unless `publish` succeeded, and `publish` is admitted only on a listed branch.
+   A deployment that does not answer is a red build.
+
+A pull request cannot deploy:
+- `publish` runs only for a push to `main` or a manual run on `main`.
+- `deploy` needs `publish`.
+- Only `deploy` is given the SSH key.
+
+The two deploy jobs may run together, so they take turns on the VPS itself. `deploy-remote.sh`
+holds a lock while it installs the staged configuration and runs Compose. Each workflow keeps its
+own concurrency group, because one group shared across both workflows would let one workflow's
+pending run cancel the other's.
 
 > **Development deploys from `main`.** The architecture's branch policy names `develop`, but that
 > branch was never created and this repository integrates on `main`, so the Product Owner chose
-> `main` as the integration branch. It is the only push trigger and the only branch in the deploy
-> role's trust policy. Adopting `develop` later means adding it in both places, which is
-> `.github/workflows/backend.yml` and the `github_deploy_branches` variable.
+> `main` as the integration branch.
 
 ## What is checked for security, and what is not
 
@@ -67,7 +77,7 @@ cannot run unless `publish` succeeded, and `publish` is admitted only on a liste
 | Provider tokens at push time | GitHub secret scanning with push protection | n/a — blocks the push itself |
 | Dependency vulnerabilities | Trivy filesystem scan in `verify` | yes |
 | Managed versions pinned below a fix | BOM property overrides in `services/api/pom.xml` | n/a — see the comment there |
-| Container and OS vulnerabilities | Trivy image scan in `publish` | no — nothing is built on a PR |
+| Container and OS vulnerabilities | Trivy image scan in `publish`, before the push | no — nothing is built on a PR |
 | Security defects in our own code | CodeQL **default setup**, not this workflow | yes |
 | Infrastructure misconfiguration | Trivy config scan in `verify` | yes |
 | Vulnerable dependencies over time | Dependabot | n/a — opens pull requests |
@@ -77,11 +87,11 @@ Two limits are worth stating rather than assuming.
 **GitHub's secret scanning is narrower than its name suggests.** Push protection blocks recognised
 provider tokens — an AWS key, a GitHub PAT — but `secret_scanning_non_provider_patterns` is
 disabled on this repository, so a high-entropy string with no vendor prefix is not matched. This
-project's most dangerous secret is exactly that shape: `RIKKAUS_JWT_SECRET` is 64 random bytes, and
+project's most dangerous secret is exactly that shape: `RIKKAUS_JWT_SECRET` is 96 random hex characters, and
 whoever holds it can mint a valid access token for any user. That is the gap
 [`.gitleaks.toml`](../.gitleaks.toml) exists to close, and its rules were checked against planted
 canaries in both the shapes that secret travels in — an environment assignment and the JSON
-`name`/`value` pair an ECS task definition uses — as well as against the repository's real history.
+`name`/`value` pair a container definition uses — as well as against the repository's real history.
 
 **Static analysis belongs to GitHub, not to this workflow.** CodeQL default setup is configured on
 this repository and analyses `java-kotlin`, `javascript-typescript` and `python`. An advanced CodeQL
@@ -106,22 +116,25 @@ that gets switched off. A misconfiguration is the opposite: finite, deterministi
 a choice somebody made in a file here. The existing findings are triaged to zero, which is what
 makes the stricter setting affordable.
 
-A new infrastructure finding has two honest resolutions: change the infrastructure, or add an entry
-to [`infra/aws/.trivyignore.yaml`](../infra/aws/.trivyignore.yaml) stating what the check wants, why
-this environment does not do it, and what would change the answer. Every existing entry carries that
-statement and an expiry of **2027-04-01**, so none is permanent and all of them resurface together
-at the next infrastructure review. An entry with no statement should fail review.
+A new infrastructure finding has two honest resolutions: change the infrastructure, or add an
+`infra/lightsail/.trivyignore.yaml` entry stating what the check wants, why this environment does
+not do it, what would change the answer, and an expiry. The Lightsail stack has no findings, so the
+file does not exist yet. An entry with no statement should fail review.
 
 ### If the secret scan fails
 
 Treat the credential as compromised the moment it is pushed, because the repository is public.
-Rotate first, clean history second — a force-push does not un-publish anything that was already
-fetched or indexed.
+Rotate first, clean history second; a force-push does not un-publish anything that was already
+fetched or indexed. The runtime secrets live only in `/opt/rikkaus/.env` on the VPS, so rotating them
+happens there:
 
-- `RIKKAUS_JWT_SECRET`: `tofu taint random_password.jwt_signing_key` then apply, which rotates the
-  Parameter Store value and invalidates every issued token.
-- Database password: `tofu taint random_password.database` then apply.
-- An AWS key: deactivate it in IAM before anything else.
+- `RIKKAUS_JWT_SECRET`: replace the value with `openssl rand -hex 48` and recreate the API container
+  (see *Changing runtime configuration*). Every issued token stops working.
+- Database password: run `ALTER USER rikkaus PASSWORD '<new>'` through
+  `docker compose ... exec postgres psql -U rikkaus`, put the same value in `.env`, then recreate
+  the API container.
+- The deploy key: generate a new pair and add the new public key to `~/.ssh/authorized_keys` on
+  the VPS. Delete the old line, then replace the `DEV_SSH_PRIVATE_KEY` secret.
 
 If a finding is a documented example rather than a credential, add a narrow exemption to
 `.gitleaks.toml`. The existing ones match on the declaring line rather than the value, so a real
@@ -130,109 +143,151 @@ secret in the same file is still caught; keep new ones that tight.
 ## How a request reaches the API
 
 ```
-browser ──HTTPS──> CloudFront ──HTTP──> ALB ──HTTP──> Fargate task ──> RDS
-          (*.cloudfront.net cert)   (CloudFront IPs only)   (ALB SG only)   (task SG only)
+browser ──HTTPS──> Caddy :443 on the VPS ─┬─ /api/*, /actuator/* ──HTTP──> api:8080 ──> postgres:5432
+   (beta.rikkaus.capital)                  └─ everything else ──> /srv/web/current (the web build)
 ```
 
-HTTPS is terminated at CloudFront, on its own `*.cloudfront.net` certificate. That is why there is
-no ACM certificate and no domain anywhere in this stack: an ALB cannot serve HTTPS on its generated
-hostname, because AWS owns `elb.amazonaws.com` and issues no certificate for it, and CloudFront's
-default certificate is the only HTTPS that needs nothing bought or renewed.
-
-The load balancer's own DNS name is **not** a usable address. Its security group admits only
-CloudFront's published edge ranges, so a request from anywhere else times out. `tofu output -raw
-alb_dns_name` exists for diagnosis, nothing more. That closure is what stops a bookmark, a script
-or a reviewer from reaching this API in clear text — which matters from the moment issue #42 lands,
-because a session token on a plain-HTTP hop is readable in transit.
-
-The last two hops are HTTP, inside the VPC. Encrypting them would need a certificate on the load
-balancer, which needs a domain, which is the option not taken. Because TLS ends at the edge, the
-task runs with `SERVER_FORWARD_HEADERS_STRATEGY=framework` so the application honours
-`X-Forwarded-Proto` and builds absolute URLs — an OAuth redirect above all — as `https`. That is
-safe here precisely because nothing but CloudFront can reach the load balancer, so those headers
-cannot be forged by a client.
+- **Caddy** terminates TLS with a Let's Encrypt certificate it obtains and renews itself, for
+  `beta.rikkaus.capital`. That name is the `site_hostname` variable, and its DNS A record points at
+  the static IP. Caddy proves control of the name over port 80, so the record has to resolve before
+  the first deploy.
+- **API and PostgreSQL** publish no port. They are reachable only on the Compose network.
+- **Firewall.** The Lightsail firewall admits 22, 80, 443/tcp and 443/udp and nothing else.
+- **Same origin.** The web build is served from the same origin, so the `SameSite=Strict` refresh
+  cookie works. compose.yaml sets `API_ALLOWED_ORIGINS` to that origin and
+  `GOOGLE_OAUTH_REDIRECT_URIS` to its `/auth/callback`.
 
 ## First-time setup
 
-Prerequisites: an AWS account with permission to create IAM, VPC, RDS, ECS, ELB and ECR resources;
-`tofu` and the `aws` CLI installed; `gh` authenticated against this repository.
+You need an AWS account, `tofu`, `gh` authenticated against this repository, and an SSH client.
+Lightsail can be created either way below; both end in the same OpenTofu state.
 
-### 1. Apply the infrastructure
+### 1. Make the deploy key
 
 ```bash
-cd infra/aws
-cp development.tfvars.example development.tfvars   # edit; the real file is git-ignored
-tofu init
-tofu plan -var-file=development.tfvars
+ssh-keygen -t ed25519 -N '' -C rikkaus-dev-deploy -f ~/.ssh/rikkaus-dev-deploy
 ```
 
-Read the plan before applying it. It creates roughly forty resources, and RDS and the load balancer
-are the two that cost money whether or not anyone uses them.
+The public half goes onto the VPS. The private half becomes a GitHub secret in step 5 and is
+otherwise kept only by you.
+
+### 2a. Create the VPS with OpenTofu
 
 ```bash
+cd infra/lightsail
+cp development.tfvars.example development.tfvars   # paste ~/.ssh/rikkaus-dev-deploy.pub into it
+tofu init
+tofu plan -var-file=development.tfvars
 tofu apply -var-file=development.tfvars
 ```
 
-The first apply takes fifteen to twenty-five minutes. RDS and the CloudFront distribution are both
-slow to create, and OpenTofu waits for the distribution to finish deploying so that when the apply
-returns the URL genuinely works.
+The plan creates four resources: the instance with daily snapshots, the static IP, its
+attachment, and the firewall.
 
-**The first apply ends with a failed deployment on record, and that is expected.** The service
-starts on a placeholder image that answers nothing, so its target never becomes healthy, so the
-deployment circuit breaker marks the deployment `FAILED`; with no earlier revision to return to,
-the service settles at zero running tasks. `describe-services` therefore reads like a broken apply.
-Step 3 starts a fresh deployment with a real image and the service recovers on its own.
+### 2b. Or create it in the Lightsail console, then import it
 
-**If the apply fails with `EntityAlreadyExists` on the OIDC provider**, the account already has a
-GitHub provider from another repository. Adopt it rather than creating a second:
+1. **Create instance**, then set:
+   - Location `Singapore, Zone A`.
+   - Platform **Linux/Unix**, blueprint **OS Only → Ubuntu 24.04 LTS**.
+   - **Launch script**: the contents of `infra/lightsail/bootstrap.sh`, with both
+     `${deploy_ssh_public_key}` placeholders replaced by the line in
+     `~/.ssh/rikkaus-dev-deploy.pub`.
+   - Plan **4 GB RAM, 2 vCPUs, 80 GB SSD** (about 24 USD), name `rikkaus-development`.
+   - **Automatic snapshots** enabled, at 01:00 Vietnam time (18:00 UTC).
+2. **Networking → Create static IP**, name `rikkaus-development-ip`, and attach it to the instance.
+3. On the instance's **Networking** tab, set the IPv4 firewall to exactly SSH (TCP 22), HTTP
+   (TCP 80), HTTPS (TCP 443) and Custom UDP 443.
+4. Import:
+
+   ```bash
+   cd infra/lightsail
+   cp development.tfvars.example development.tfvars   # paste ~/.ssh/rikkaus-dev-deploy.pub into it
+   tofu init
+   tofu import -var-file=development.tfvars aws_lightsail_instance.main rikkaus-development
+   tofu import -var-file=development.tfvars aws_lightsail_static_ip.main rikkaus-development-ip
+   tofu import -var-file=development.tfvars aws_lightsail_static_ip_attachment.main rikkaus-development-ip
+   tofu plan -var-file=development.tfvars
+   tofu apply -var-file=development.tfvars
+   ```
+
+   The provider cannot import the firewall, so the plan shows
+   `aws_lightsail_instance_public_ports.main` as *created*. Applying it rewrites the same four rules.
+   Expect only that and in-place tag updates. A *must be replaced* on the instance means its name,
+   zone, blueprint or plan differs from the variables; fix the variables, never the instance.
+
+### 3. Point the hostname at the VPS
+
+At the DNS provider for `rikkaus.capital`, create the record OpenTofu prints:
 
 ```bash
-tofu import -var-file=development.tfvars \
-  aws_iam_openid_connect_provider.github \
-  "arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):oidc-provider/token.actions.githubusercontent.com"
+cd infra/lightsail && tofu output -raw dns_record
+# beta.rikkaus.capital. 300 IN A 13.250.41.7
 ```
 
-**If it fails on the PostgreSQL version**, the default major is not offered in your region. Ask
-what is, and set `db_engine_version` accordingly:
+That means type **A**, name **beta**, value the static IP, TTL 300 seconds.
+- **No AAAA record:** the static IP is IPv4 only, and an AAAA record pointing elsewhere would send
+  IPv6 browsers, and Let's Encrypt, to the wrong place.
+- **Proxied providers:** if the provider offers a proxy (Cloudflare's orange cloud), leave it **off**
+  (DNS only), so Caddy can complete its certificate challenge and SSH reaches the VPS.
+
+Wait until the name resolves before going on:
 
 ```bash
-aws rds describe-db-engine-versions --engine postgres \
-  --query 'DBEngineVersions[].EngineVersion' --output text
+dig +short beta.rikkaus.capital A    # must print the static IP
 ```
 
-### 2. Hand the outputs to GitHub
+### 4. Wait for the first boot
 
-Every value the workflow needs is an output; none has to be found in the console.
+The launch script installs Docker and generates the secrets, which takes two to three minutes
+after the instance reports *Running*:
 
 ```bash
-cd infra/aws
-gh variable set AWS_REGION      --body "$(tofu output -raw aws_region)"
-gh variable set ECR_REPOSITORY  --body "$(tofu output -raw ecr_repository)"
-gh variable set ECS_CLUSTER     --body "$(tofu output -raw ecs_cluster)"
-gh variable set ECS_SERVICE     --body "$(tofu output -raw ecs_service)"
-gh variable set API_BASE_URL    --body "$(tofu output -raw api_base_url)"
-gh variable set BASE_TASK_DEFINITION_PARAMETER --body "$(tofu output -raw base_task_definition_parameter)"
-gh secret   set AWS_DEPLOY_ROLE_ARN --body "$(tofu output -raw github_deploy_role_arn)"
+HOST="$(cd infra/lightsail && tofu output -raw site_host)"
+ssh -i ~/.ssh/rikkaus-dev-deploy "ubuntu@${HOST}" 'cloud-init status --wait && docker --version && test -f /opt/rikkaus/.env && echo ready'
 ```
 
-Until `AWS_REGION` and `ECR_REPOSITORY` are set, `publish` and `deploy` skip themselves and only
-the quality gate runs. That is deliberate: the pipeline is useful from the first commit and does
-not fail red while the account is still being set up.
+The first connection asks you to trust the host key. Compare it with the fingerprint printed by the
+same command in the console's browser SSH:
 
-### 3. Deploy
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+### 5. Hand the VPS to GitHub
+
+```bash
+cd infra/lightsail
+HOST="$(tofu output -raw site_host)"
+gh variable set DEV_HOST --body "${HOST}"
+gh variable set DEV_SSH_KNOWN_HOSTS --body "$(ssh-keygen -F "${HOST}" -f ~/.ssh/known_hosts | grep -v '^#')"
+gh api -X PUT "repos/thientrinhcoder/RIKKAUS_WEALTH_OS/environments/development" \
+  --input - <<'EOF'
+{ "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+EOF
+gh api -X POST "repos/thientrinhcoder/RIKKAUS_WEALTH_OS/environments/development/deployment-branch-policies" \
+  -f name=main -f type=branch
+gh secret set DEV_SSH_PRIVATE_KEY --env development < ~/.ssh/rikkaus-dev-deploy
+```
+
+- **The known-hosts value** is taken from your own `known_hosts`, which step 4 filled after you
+  checked the fingerprint, so the pipeline pins the key you verified. It is recorded under the
+  hostname, which is why step 3 comes first.
+- **The deploy key is root on the VPS.** `ubuntu` has passwordless sudo and the docker group, so
+  whoever holds the key holds the database and `RIKKAUS_JWT_SECRET`. That is why it is an
+  *environment* secret, readable only by jobs that declare `environment: development` on `main`,
+  rather than a repository secret that any workflow on any branch could print. The two `gh api`
+  calls restrict that environment to `main`.
+
+Until both variables exist, `deploy` skips itself and the rest of the pipeline still runs. If the
+variables exist but the secret does not, the first deploy step fails with a message naming it.
+
+### 6. Deploy and verify
 
 ```bash
 gh workflow run Backend --ref main
 gh run watch
-```
-
-Or merge anything into `main`. Either way the run ends by printing the verified URL.
-
-### 4. Verify
-
-```bash
-curl -s "$(cd infra/aws && tofu output -raw health_check_url)" | jq
-curl -s "$(cd infra/aws && tofu output -raw meta_url)" | jq
+curl -s "https://${HOST}/actuator/health" | jq
+curl -s "https://${HOST}/api/v1/meta" | jq
 ```
 
 Expected:
@@ -240,74 +295,113 @@ Expected:
 ```json
 { "groups": ["liveness", "readiness"], "status": "UP" }
 { "application": "rikkaus-wealth-api", "apiVersion": "v1",
-  "buildVersion": "0.0.1-SNAPSHOT", "serverTime": "2026-09-29T11:46:54.956Z" }
+  "buildVersion": "0.0.1-SNAPSHOT", "serverTime": "2026-12-01T14:18:09.418Z" }
 ```
 
-Both endpoints are anonymous by design, so a QE engineer needs no credential and no VPN — a browser
-is enough, and the URL is HTTPS so the browser will not warn. `buildVersion` and the workflow's run
-summary together identify which commit is live.
-
-The hostname is opaque, something like `https://d2x3k9abcdef.cloudfront.net`. That is fine for a QE
-engineer and wrong for a pilot user; a readable address means adopting a domain, which is the
-follow-up described under Known limitations.
+The first request after a fresh instance can take a few seconds longer while Caddy obtains its
+certificate. Then deploy the web build the same way; see
+[frontend-deployment.md](frontend-deployment.md).
 
 ## Changing runtime configuration
 
-Anything in the task's shape — `api_allowed_origins`, the Google parameters, CPU, memory, the log
-group — is owned by OpenTofu, not by the pipeline. Change the variable and apply:
+The parts of the container's environment that follow from the hostname are set in compose.yaml and
+ship with a deploy:
+- the allowed origin;
+- the Google redirect URI;
+- the JVM flags.
+
+Secrets and Google credentials are in `/opt/rikkaus/.env` on the VPS. To change one, SSH in, edit
+the file, and recreate the API container:
 
 ```bash
-cd infra/aws
-tofu apply -var-file=development.tfvars
+ssh -i ~/.ssh/rikkaus-dev-deploy "ubuntu@${HOST}"
+cd /opt/rikkaus
+nano .env    # e.g. uncomment GOOGLE_OAUTH_CLIENT_ID and set it
+docker compose --env-file .env --env-file site.env --env-file api-image.env up --detach api
 ```
 
-That registers a new base revision and updates the pointer the deploy job reads, so the change
-reaches a running task on the next deployment. It does not roll the service by itself, because the
-base revision still carries the placeholder image; deploy to pick it up:
+Compose notices the changed file and recreates only the API. To make the three `--env-file`
+flags shorter, add `alias dc='docker compose --env-file .env --env-file site.env --env-file api-image.env'`
+to `~/.bashrc` on the VPS.
 
-```bash
-gh workflow run Backend --ref main
-```
-
-The pipeline never copies the previously deployed revision, so a change applied here cannot be
-silently carried over and lost.
+Changing the plan size (`bundle_id`) is a `tofu apply` that **replaces the instance**, and its
+database with it. Move by snapshot instead:
+1. Create a new instance from the latest snapshot with the larger plan.
+2. Move the static IP to it.
+3. Import it in place of the old one.
 
 ## Routine operations
 
 **Read the logs.**
 
 ```bash
-aws logs tail "$(cd infra/aws && tofu output -raw log_group)" --follow
+cd /opt/rikkaus && dc logs --follow api      # or caddy, postgres
 ```
 
-**Stop paying between test windows.** Fargate is billed per running task; the load balancer and RDS
-are billed regardless.
+**Roll back the API image only.** The previous images are still on the VPS, so pin one and
+recreate the container. `docker images --digests` lists them:
 
 ```bash
-aws ecs update-service --cluster <cluster> --service <service> --desired-count 0
+cd /opt/rikkaus
+printf 'API_IMAGE=%s\n' 'ghcr.io/thientrinhcoder/rikkaus-wealth-api@sha256:<previous digest>' > api-image.env
+dc up --detach api
 ```
 
-Set `api_desired_count = 0` in `development.tfvars` if the environment will be idle for a while, so
-the next `tofu apply` does not start it again. The service ignores `desired_count` drift precisely
-so scaling it by hand is not undone by an unrelated apply.
-
-**Roll back.** Every deployed image is still in ECR under its commit SHA, so a rollback is a
-deployment of an older revision:
+**Roll back the web build only.** Point the link at an earlier release; Caddy follows it on the next
+request:
 
 ```bash
-aws ecs update-service --cluster <cluster> --service <service> \
-  --task-definition <family>:<previous-revision> --force-new-deployment
+cd /opt/rikkaus/web && ln -sfn releases/<sha> current.next && mv -Tf current.next current
 ```
 
-The service's deployment circuit breaker also rolls back on its own when new tasks never become
-healthy, so a broken image does not leave the environment down.
+**Roll back everything to an earlier commit.** Run `gh run rerun <run-id>` on that commit's run.
+This also reinstalls that commit's Caddyfile and compose.yaml, which can drop a rewrite that a
+newer web build needs, so prefer the two commands above. GitHub keeps re-runs available for about
+30 days.
+
+**Back up.** Lightsail snapshots the whole disk daily and keeps the last seven. To restore one:
+1. Create an instance from it.
+2. Move the static IP to that instance.
+
+For a copy you can take elsewhere:
+
+```bash
+cd /opt/rikkaus && dc exec -T postgres pg_dump -U rikkaus -Fc rikkaus > rikkaus-$(date +%Y%m%d).dump
+```
+
+**Patch the host.** Ubuntu's unattended upgrades install security updates on their own, Docker
+included. Reboot when `/var/run/reboot-required` exists:
+
+```bash
+sudo reboot
+```
+
+Docker and every container start again on their own.
+
+**Stop paying.** Lightsail bills a stopped instance the same as a running one, so the only way to
+stop paying is to delete it. **Deleting an instance deletes its automatic snapshots too**, so take
+a manual one first:
+
+```bash
+aws lightsail create-instance-snapshot --region ap-southeast-1 \
+  --instance-name rikkaus-development --instance-snapshot-name rikkaus-development-final
+aws lightsail get-instance-snapshot --region ap-southeast-1 \
+  --instance-snapshot-name rikkaus-development-final --query 'instanceSnapshot.state'   # wait for "available"
+tofu destroy -var-file=development.tfvars
+```
+
+A retained snapshot costs about 0.05 USD per GB a month. `destroy` also releases the static IP. An
+instance restored later gets a new address, which means:
+- a new hostname;
+- a new Google redirect URI;
+- a new host key, so steps 3 to 5 of first-time setup have to be repeated.
 
 ## Log format and what is never logged
 
-The task definition sets no Spring profile, so the API writes **one JSON object per line** to stdout
-(Logstash layout, chosen in `services/api/src/main/resources/logback-spring.xml`), and the `awslogs`
-driver already ships stdout to the log group above. No infrastructure changed for this; only the format
-did. The `local` profile keeps the readable one-line pattern.
+The API container sets no Spring profile, so it writes **one JSON object per line** to stdout
+(Logstash layout, chosen in `services/api/src/main/resources/logback-spring.xml`), and Docker keeps
+that output on the VPS, three 10 MB files per container. The `local` profile keeps the readable
+one-line pattern.
 
 Every request produces exactly one `INFO` line, `request completed`, with these members:
 
@@ -318,7 +412,7 @@ Every request produces exactly one `INFO` line, `request completed`, with these 
 | `httpMethod`, `httpStatus`, `durationMs` | `POST`, `201`, `18` | |
 | `httpRoute` | `/api/v1/assets/{assetId}` | The route **template**; `unmatched` when the request never reached a handler (a 401 from the security chain, an unknown path) |
 
-`/actuator/health` probes are logged at `DEBUG`, so the load balancer's checks do not appear. Any line
+`/actuator/health` probes are logged at `DEBUG`, so health checks do not flood the log. Any line
 logged while a request is served also carries `correlationId` and `userId`. An exception appears as a
 `stack_trace` member holding class names and stack frames only.
 
@@ -343,66 +437,87 @@ grepping the whole process output for planted tokens, an email, `4.200.000.000` 
 `Căn hộ Thảo Điền` — is
 [`manual-test-guide-feedback-observability.md`](manual-test-guide-feedback-observability.md).
 
-Query a request by its correlation identifier:
+Find a request by its correlation identifier, on the VPS:
 
 ```bash
-aws logs filter-log-events --log-group-name "$(cd infra/aws && tofu output -raw log_group)" --filter-pattern '{ $.correlationId = "8f14e45f-ea8b-4c2d-9a3e-5b7c1d0f2a96" }'
+cd /opt/rikkaus
+docker compose --env-file .env --env-file site.env --env-file api-image.env logs --no-log-prefix api \
+  | grep '"correlationId":"8f14e45f-ea8b-4c2d-9a3e-5b7c1d0f2a96"' | jq
 ```
 
 Lines the JVM itself writes to stderr before Logback starts, or outside it, are plain text, not JSON.
 
 ## When something is wrong
 
-**Targets never become healthy.** Read the log group. The usual cause is the application failing to
-start rather than the health check being wrong, and the failure is in the first thirty lines.
+**`deploy` is skipped.** `DEV_HOST` or `DEV_SSH_KNOWN_HOSTS` is not set, or the run is not on `main`.
 
-**`ResourceInitializationError: unable to pull secrets or registry auth`.** The task execution role
-cannot read a Parameter Store value — normally because a parameter was renamed, or the environment
-prefix does not match. `aws_iam_role_policy.task_execution_secrets` in
-[`infra/aws/iam.tf`](../infra/aws/iam.tf) scopes the grant to `/rikkaus/<environment>/*`.
+**`Host key verification failed`.** The instance was recreated, so it has a new host key. Repeat
+steps 4 and 5 for `DEV_SSH_KNOWN_HOSTS`.
 
-**`no container named 'api' in …`.** The deploy job finds the container by that name. Renaming it
-in `container_definitions` in [`infra/aws/service.tf`](../infra/aws/service.tf) without renaming it
-in the workflow stops the match. The job fails rather than registering an unchanged revision, which
-is deliberate: a green build that deployed nothing is worse than a red one.
+**`Permission denied (publickey)`.** `DEV_SSH_PRIVATE_KEY` does not match a line in
+`/home/ubuntu/.ssh/authorized_keys`. The launch script adds the key only at first boot.
+
+**The health check times out.** Read `dc logs api`. The usual causes:
+- the application failing to start, with the reason in the first thirty lines;
+- PostgreSQL not yet healthy after a reboot.
+
+**`denied` or `unauthorized` pulling from ghcr.io.** The package is not linked to this repository,
+or the job lacks `packages: read`. The first push from the workflow links it; a package created any
+other way needs **Package settings → Manage Actions access** to grant this repository read access.
+
+**The browser shows a certificate error.** Caddy has not obtained a certificate yet. Read
+`dc logs caddy`: port 80 must be reachable for the ACME challenge, and Let's Encrypt limits how
+many certificates a registered domain can receive per week. Caddy keeps its certificate in the
+`caddy-data` volume, so this only matters for a new instance.
 
 **Flyway fails to validate.** A migration was edited after it had been applied. Checksums are
 compared on every start-up and `clean-disabled` is true, so the fix is a new migration, never an
 edit to an applied one.
 
+## Capacity
+
+The default plan is `medium_3_0`: 4 GB RAM, 2 vCPUs, 80 GB SSD and 4 TB of transfer a month.
+
+- **Memory.** compose.yaml caps Caddy at 128 MiB, the API at 1.5 GiB (1 GiB of heap) and
+  PostgreSQL at 768 MiB, about 2.4 GB together. At 1 GB settings the three were measured at about
+  370 MiB after start-up and 900 requests, so these caps are headroom for the beta, not current use.
+- **What is left.** Roughly 1.5 GB stays free for the operating system, Docker and a second small
+  app, plus the 2 GiB swap file for spikes.
+- **CPU is burstable.** Lightsail's general-purpose plans earn CPU credits while idle and spend
+  them under load. A beta's bursty traffic suits that. Sustained high CPU, such as a batch job
+  running for hours, gets throttled to the plan's baseline. Lightsail's console graphs the
+  remaining burst capacity.
+- **Moving to a larger plan.** `large_3_0` (8 GB, about 44 USD) is the next step up. Move by
+  snapshot as described under *Changing runtime configuration*, then raise the memory limits in
+  compose.yaml.
+
 ## Known limitations
 
 These are accepted for this environment, not oversights.
 
-- **The hostname is opaque and not ours.** HTTPS works, but the address is a generated
-  `*.cloudfront.net` name. Handing that to a pilot user is wrong, and the name changes if the
-  distribution is ever destroyed and recreated. Adopting a domain means an ACM certificate issued
-  **in us-east-1** — CloudFront accepts certificates from no other region — plus `aliases` on the
-  distribution and a DNS record pointing at it. `API_BASE_URL` and every registered Google OAuth
-  redirect URI change with it.
-- **The internal hops are unencrypted.** CloudFront reaches the load balancer, and the load
-  balancer the task, over plain HTTP inside the VPC. Encrypting the first hop needs a certificate
-  on the ALB, which needs a domain. This is the accepted trade for HTTPS without one.
-- **A distribution change takes about ten minutes.** Editing `cdn.tf` and applying is slow, and
-  `tofu apply` waits it out. Deployments of the API do not touch the distribution and are
+- **The hostname lives in two places.** `site_hostname` in OpenTofu (the outputs and this runbook)
+  and the repository variable `DEV_HOST` (everything the deploys build). Moving to another name
+  takes:
+  1. an A record for it pointing at the static IP;
+  2. both values changed;
+  3. a deploy of each workflow, after which Caddy issues the new certificate;
+  4. the new Google redirect URI registered.
+- **One instance, no redundancy.** A deploy recreates the API container, so the API is unavailable
+  for the ten to twenty seconds the JVM takes to start. A failed instance is restored from the
+  previous night's snapshot.
+- **Backups stay in AWS.** Daily snapshots live in the same account and region. That is enough for
+  Development, which holds no real user data. Production's encrypted off-host backup rule is
   unaffected.
-- **Certificate renewal is AWS's problem, not yours** — which is the upside of the default
-  certificate, and disappears the day a custom domain is adopted, because an ACM certificate
-  renews only while its DNS validation record stays in place.
-- **State is local.** `tofu` writes `terraform.tfstate` next to the configuration, and it contains
-  the generated database password and JWT signing key in plain text. It is git-ignored. Before a
-  second person runs an apply, move it to an S3 backend with locking — two divergent local states
-  is how one operator destroys the other's environment.
+- **SSH is open to the internet.** GitHub-hosted runners have no fixed address. The VPS accepts keys
+  only. The deploy key is root-equivalent and has no forwarding rights, and it is an environment
+  secret limited to `main`; see step 5 of first-time setup.
+- **No metrics or alarms.** Logs stay on the VPS, rotated at 30 MB per container. Lightsail's own
+  console shows CPU, network and status checks.
+- **The image registry is GHCR, not ECR.** The architecture names ECR. GHCR needs no AWS
+  credential in CI and no registry token on the VPS, which is why Development uses it.
 - **No coverage floor.** JaCoCo reports both tiers and fails on neither. A threshold nobody agreed
   to gets satisfied by deleting assertions; agreeing one is a separate decision.
-- **No browser smoke test.** The pipeline verifies the API's own endpoints. End-to-end browser
-  checks need the frontend preview from issue #46.
 - **Dependabot security updates are disabled at the repository level.** `.github/dependabot.yml`
   opens scheduled version-bump pull requests, but an out-of-cycle security advisory raises nothing
   until the toggle in Settings → Code security is switched on. That setting is the repository
   owner's to change.
-- **Twelve infrastructure findings are accepted, not fixed.** Each is recorded with its reasoning
-  and an expiry in [`infra/aws/.trivyignore.yaml`](../infra/aws/.trivyignore.yaml). The ones most
-  worth knowing: there is no WAF on the distribution, no CloudFront access logging, and no VPC flow
-  logs — all cost decisions taken against an environment with no user data, and all of which should
-  be re-asked before a pilot user is given the URL.

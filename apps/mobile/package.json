@@ -59,7 +59,8 @@
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
     "api:generate": "node scripts/generate-api-contract.mjs",
-    "api:check": "node scripts/generate-api-contract.mjs --check"
+    "api:check": "node scripts/generate-api-contract.mjs --check",
+    "web:routes:check": "node scripts/check-web-routes.mjs"
   },
   "private": true,
   "overrides": {
