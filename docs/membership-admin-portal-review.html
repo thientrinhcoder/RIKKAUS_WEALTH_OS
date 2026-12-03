@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Issue #201 — Thành viên mời, cổng quản trị &amp; hỗ trợ truy cập</title>
+<meta name="theme-color" content="#0A2240">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#F6F4EF;--surface:#FFFFFF;--surface-subtle:#F1EEE7;--ink:#121A26;--ink-secondary:#5A6472;
+  --border:#DDD8CD;--control-border:#858992;--brand-navy:#0A2240;--primary:#0F2E57;--primary-pressed:#0A2240;
+  --primary-container:#E8EDF4;--heritage-gold:#8A6A3F;--gold-light:#C9A66B;--success:#15803D;--warning:#8A5A00;
+  --error:#A6192E;--info:#1F4E8C;--focus:#1F4E8C;--rule:#121A26;--scrim:rgba(10,34,64,.62);
+  --shadow-raised:0 1px 2px rgba(10,34,64,.06),0 8px 24px rgba(10,34,64,.08);
+  --shadow-modal:0 24px 48px rgba(10,34,64,.28);
+  --sans:"Inter","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4","Source Serif Pro",Georgia,serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--primary)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tnum{font-variant-numeric:tabular-nums}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.85em}
+h1,h2,h3,h4,p{margin:0}
+
+/* ---------- review chrome ---------- */
+.skip{position:fixed;left:8px;top:8px;z-index:100;transform:translateY(-160%);padding:10px 14px;background:var(--brand-navy);color:#fff}
+.skip:focus{transform:none}
+.rv-head{background:var(--surface);border-bottom:1px solid var(--border)}
+.rv-wrap{width:min(1480px,calc(100% - 32px));margin-inline:auto}
+.rv-head .rv-wrap{padding:28px 0 22px}
+.eyebrow{color:var(--primary);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.rv-title{font:400 clamp(28px,4vw,44px)/1.12 var(--serif);color:var(--brand-navy);letter-spacing:-.02em;max-width:980px}
+.rv-lede{max-width:880px;margin-top:12px;color:var(--ink-secondary)}
+.gold-rule{width:72px;height:2px;margin-top:18px;background:var(--heritage-gold)}
+.sim{display:flex;gap:12px;margin-top:18px;padding:12px 16px;border:1px solid #9FB6D3;border-left:3px solid var(--info);background:#EEF3F9;color:#173F70;font-size:14px;max-width:980px}
+.rv-section{padding:40px 0;border-top:1px solid var(--border)}
+.rv-section h2{font:600 20px/28px var(--sans);margin-bottom:6px}
+.rv-section > .rv-wrap > p.sub{color:var(--ink-secondary);max-width:880px;margin-bottom:20px}
+.layer-no{color:var(--heritage-gold);font:500 14px var(--serif);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:4px}
+.rv-table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);font-size:14px}
+.rv-table th,.rv-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.rv-table th{background:var(--surface-subtle);font-weight:600;font-size:13px}
+.rv-table select{min-height:40px;border:1px solid var(--control-border);border-radius:2px;background:#fff;padding:4px 8px}
+.rv-table button.linkish{background:none;border:0;padding:0;color:var(--primary);text-decoration:underline;cursor:pointer;min-height:auto}
+.table-scroll{overflow-x:auto}
+
+.toolbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.97);border-bottom:1px solid var(--rule);box-shadow:var(--shadow-raised)}
+.toolbar .rv-wrap{display:grid;gap:8px;padding:10px 0}
+.tb-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tb-label{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-secondary);min-width:84px}
+.chip{min-height:36px;padding:4px 12px;border:1px solid var(--control-border);border-radius:2px;background:#fff;cursor:pointer;font-size:13px;font-weight:500}
+.chip:hover{border-color:var(--primary);background:var(--primary-container)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip:disabled{opacity:.45;cursor:not-allowed;background:var(--surface-subtle)}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:600;margin-right:4px}
+.stage{padding:24px 0 8px}
+.stage-cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--ink-secondary);font-size:14px;margin-bottom:12px}
+.stage-cap strong{color:var(--ink)}
+.fit{overflow:hidden}
+.scaler{transform-origin:top left}
+.note-list{margin:12px 0 0;padding-left:20px;color:var(--ink-secondary);font-size:14px;max-width:980px}
+
+/* ---------- device frame ---------- */
+.frame{position:relative;container-type:inline-size;container-name:app;background:var(--canvas);border:1px solid var(--control-border);overflow:hidden;min-height:780px;display:flex;flex-direction:column}
+.frame.admin{min-height:860px}
+
+/* solo mode for screenshots */
+body.solo .rv-head,body.solo .toolbar,body.solo .rv-section,body.solo .stage-cap,body.solo .note-list{display:none}
+body.solo .rv-wrap{width:100%}
+body.solo .stage{padding:0}
+body.solo .frame{border:0;min-height:100vh}
+body.solo .scaler{transform:none!important;margin-inline:auto}
+body.solo .fit{height:auto!important}
+
+/* ---------- product primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:2px;border:1px solid var(--primary);font:600 12px/16px var(--sans);letter-spacing:.09em;text-transform:uppercase;cursor:pointer;background:#fff;color:var(--primary);text-decoration:none;white-space:normal;text-align:center}
+.btn.primary{background:var(--primary);color:#fff;min-height:52px}
+.btn.primary:hover{background:var(--primary-pressed)}
+.btn.tonal{background:transparent}
+.btn.tonal:hover,.btn.secondary:hover{background:var(--primary-container)}
+.btn.text{border-color:transparent;background:transparent;padding:0 12px}
+.btn.text:hover{background:var(--primary-container)}
+.btn.danger{color:var(--error);border-color:var(--error);background:#fff}
+.btn.danger:hover{background:#FBEDEF}
+.btn.block{width:100%}
+.btn:disabled,.btn[aria-disabled="true"]{background:var(--surface-subtle);color:#7A818C;border-color:#B9BCC2;cursor:not-allowed}
+.btn.is-loading{cursor:progress}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none;border-right-color:currentColor;opacity:.6}}
+.ico{width:20px;height:20px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:16px;height:16px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--brand-navy);border-radius:2px;padding:24px}
+.card + .card{margin-top:16px}
+.card h3{font:600 18px/24px var(--sans);margin-bottom:4px}
+.card .meta{color:var(--ink-secondary);font-size:14px}
+.sec-title{font:600 20px/28px var(--sans)}
+.page-title{font:600 24px/32px var(--sans)}
+.muted{color:var(--ink-secondary)}
+.small{font-size:14px;line-height:20px}
+.label12{font-size:12px;line-height:16px;font-weight:500;color:var(--ink-secondary)}
+
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 10px;border:1px solid;border-radius:999px;font:600 11px/16px var(--sans);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.success{color:var(--success);background:#E7F4EC;border-color:#A9D5B8}
+.pill.warning{color:var(--warning);background:#FBEFD9;border-color:#E8C98A}
+.pill.error{color:var(--error);background:#FBEDEF;border-color:#E6A9B2}
+.pill.info{color:var(--info);background:#EAF0F8;border-color:#A9BFDD}
+.pill.neutral{color:var(--ink-secondary);background:var(--surface-subtle);border-color:var(--border)}
+.pill.neutral::before{background:transparent;border:1.5px solid currentColor;width:7px;height:7px}
+
+.field{display:grid;gap:6px}
+.field label,.field .flabel{font-weight:600;font-size:14px}
+.field .req{color:var(--ink-secondary);font-weight:400}
+.input,.select,.textarea{min-height:48px;width:100%;padding:10px 12px;border:1px solid var(--control-border);border-radius:2px;background:#fff}
+.textarea{min-height:112px;resize:vertical}
+.input[aria-invalid="true"],.textarea[aria-invalid="true"]{border:2px solid var(--error)}
+.help{font-size:14px;line-height:20px;color:var(--ink-secondary)}
+.err{display:flex;gap:6px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--error);font-weight:500}
+.search{position:relative}
+.search .ico{position:absolute;left:12px;top:14px;color:var(--ink-secondary)}
+.search .input{padding-left:40px;padding-right:44px}
+.search .clear{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+
+.switch{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
+.sw{position:relative;flex:0 0 52px;width:52px;height:32px;border-radius:999px;border:1px solid var(--control-border);background:var(--surface-subtle);cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid var(--control-border);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--primary);border-color:var(--primary)}
+.sw[aria-checked="true"]::after{left:23px;border-color:#fff}
+.sw-state{font:600 12px/16px var(--sans);letter-spacing:.09em;text-transform:uppercase;margin-top:6px;display:block}
+
+.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.box{flex:0 0 24px;width:24px;height:24px;margin-top:2px;border:2px solid var(--control-border);border-radius:2px;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.box[aria-checked="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.alert{display:flex;gap:12px;padding:12px 16px;border:1px solid;border-left-width:3px;font-size:14px;line-height:20px}
+.alert.error{color:var(--error);border-color:#E6A9B2;border-left-color:var(--error);background:#FBEDEF}
+.alert.error .body{color:var(--ink)}
+.alert.info{color:var(--info);border-color:#A9BFDD;border-left-color:var(--info);background:#EEF3F9}
+.alert.info .body{color:var(--ink)}
+.alert.warning{color:var(--warning);border-color:#E8C98A;border-left-color:var(--warning);background:#FBEFD9}
+.alert.warning .body{color:var(--ink)}
+.alert strong{display:block;color:var(--ink)}
+
+.skel{height:14px;border:1px solid var(--border);background:var(--surface-subtle)}
+.skel.lg{height:28px}
+.loading-head{display:flex;align-items:center;gap:8px;color:var(--ink-secondary);font-size:14px;margin-bottom:16px}
+
+.empty{display:grid;justify-items:start;gap:8px;padding:32px 24px;border:1px dashed var(--control-border);background:var(--surface)}
+.empty h4{font:600 18px/24px var(--sans)}
+
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;width:min(calc(100% - 32px),480px);display:flex;align-items:flex-start;gap:12px;padding:14px 8px 14px 16px;background:var(--ink);color:#fff;box-shadow:var(--shadow-modal);font-size:14px;line-height:20px;border-left:3px solid var(--gold-light)}
+.toast.warn{border-left-color:#E8C98A}
+.toast p{flex:1;padding-top:2px}
+.toast .x{width:44px;height:44px;margin:-12px 0 -12px;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center}
+.has-bottomnav .toast{bottom:96px}
+
+.overlay{position:absolute;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px}
+.dialog{width:min(100%,520px);background:#fff;border-top:3px solid var(--brand-navy);border-radius:4px;padding:32px 24px 24px;box-shadow:var(--shadow-modal);display:grid;gap:16px}
+.dialog h3{font:600 18px/24px var(--sans)}
+.dialog .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--border)}
+@container app (max-width:520px){
+  .overlay{place-items:end center;padding:12px}
+  .dialog .actions{flex-direction:column-reverse}
+  .dialog .actions .btn{width:100%}
+}
+
+/* ---------- member shell ---------- */
+.m-app{flex:1;display:grid;grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"banner" "top" "main" "nav"}
+.m-top{grid-area:top;min-height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--brand-navy);color:#fff;border-bottom:2px solid var(--gold-light)}
+.wordmark{font:500 15px/1 var(--serif);letter-spacing:.22em;text-transform:uppercase}
+.m-top .route{font-size:14px;color:#D7DEE8;border-left:1px solid rgba(255,255,255,.25);padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{margin-left:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--brand-navy);font:600 14px var(--sans);border:0;flex:0 0 auto}
+.m-main{grid-area:main;padding:24px 16px 32px;min-width:0}
+.m-main .content{width:100%;max-width:720px;margin-inline:auto}
+.m-nav{grid-area:nav;display:flex;background:#fff;border-top:1px solid var(--border)}
+.m-nav a{flex:1;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;text-align:center;color:var(--ink-secondary);text-decoration:none;font-size:11px;line-height:14px;border-top:2px solid transparent}
+.m-nav a[aria-current="page"]{color:var(--brand-navy);font-weight:600;border-top-color:var(--brand-navy)}
+.m-add{position:absolute;right:16px;bottom:84px;z-index:5}
+.m-add .btn{box-shadow:var(--shadow-raised)}
+@container app (min-width:768px){
+  .m-app{grid-template-columns:96px 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"banner banner" "top top" "nav main"}
+  .m-top{padding:0 24px}
+  .m-nav{flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--border);padding-top:8px}
+  .m-nav a{flex:0 0 auto;min-height:72px;border-top:0;border-left:2px solid transparent}
+  .m-nav a[aria-current="page"]{border-left-color:var(--brand-navy);background:var(--primary-container)}
+  .m-main{padding:32px 24px}
+  .m-add{right:auto;left:112px;bottom:24px}
+  .has-bottomnav .toast{bottom:24px}
+}
+@container app (min-width:1024px){
+  .m-app{grid-template-columns:240px 1fr}
+  .m-nav a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 20px;font-size:14px;line-height:20px}
+  .m-main{padding:40px 32px}
+  .m-add{left:272px}
+}
+
+/* impersonation banner (new shared component) */
+.imp-banner{grid-area:banner;position:relative;z-index:20;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 8px 6px 16px;background:#FBEFD9;color:var(--ink);border-bottom:2px solid var(--warning);font-size:14px;line-height:20px}
+.imp-banner .ico{color:var(--warning)}
+.imp-banner p{flex:1;min-width:0}
+.imp-banner strong{font-weight:600}
+.imp-banner .btn{min-height:44px;padding:0 16px;color:var(--warning);border-color:var(--warning);background:#fff;flex:0 0 auto}
+@container app (min-width:768px){.imp-banner{padding-left:24px;padding-right:24px}}
+
+/* ---------- auth / gate screens ---------- */
+.auth{flex:1;display:grid;grid-template-columns:1fr;align-content:start;background:var(--canvas)}
+.auth-brand{background:var(--brand-navy);color:#fff;padding:24px 16px;border-bottom:2px solid var(--gold-light)}
+.auth-brand .tag{display:none}
+.auth-brand .fine{display:none;color:#C6D0DD;font-size:14px;max-width:40ch}
+.auth-body{padding:32px 16px;display:grid;align-content:start;justify-items:center}
+.auth-card{width:100%;max-width:480px;display:grid;gap:20px}
+.result{display:grid;gap:12px;padding:20px;background:#fff;border:1px solid var(--border);border-left:3px solid}
+.result.info{border-left-color:var(--info)}
+.result.warning{border-left-color:var(--warning)}
+.result .ttl{display:flex;gap:10px;align-items:flex-start;font:600 18px/24px var(--sans)}
+.result.info .ico{color:var(--info)}
+.result.warning .ico{color:var(--warning)}
+.display-t{font:400 28px/36px var(--serif);color:var(--brand-navy)}
+@container app (min-width:1024px){
+  .auth{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-content:stretch}
+  .auth-brand{padding:64px 56px;border-bottom:0;border-right:2px solid var(--gold-light);display:grid;align-content:space-between}
+  .auth-brand .tag{display:block;font:300 36px/44px var(--serif);max-width:18ch;margin-top:48px}
+  .auth-brand .fine{display:block}
+  .auth-body{padding:96px 48px;align-content:center}
+}
+.gate{flex:1;display:grid;place-items:center;padding:32px 16px;background:var(--surface-subtle)}
+.gate-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--border);border-top:3px solid var(--brand-navy);padding:32px 24px;display:grid;gap:16px}
+.gate-mark{font:500 13px/1 var(--serif);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-secondary)}
+.g-badge{width:20px;height:20px;border-radius:50%;background:#fff;color:var(--primary);display:grid;place-items:center;font:700 12px var(--sans)}
+.btn.primary .g-badge{background:#fff}
+
+.welcome-wrap{display:grid;gap:20px;width:100%;max-width:560px}
+.terms{background:var(--surface-subtle);border:1px solid var(--border);padding:16px 20px}
+.terms ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:20px}
+.consent{background:#fff;border:1px solid var(--control-border);padding:20px}
+.consent .optional{font:600 11px/16px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-secondary);margin-bottom:10px;display:block}
+
+/* ---------- admin shell ---------- */
+.a-app{flex:1;display:grid;grid-template-columns:96px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"top top" "nav main"}
+.a-top{grid-area:top;min-height:64px;display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--brand-navy);color:#fff;border-bottom:2px solid var(--gold-light)}
+.a-top .area{font:600 11px/16px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#D7DEE8;border-left:1px solid rgba(255,255,255,.25);padding-left:12px}
+.a-top .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}
+.a-top .who .btn{color:#fff;border-color:transparent;background:transparent;min-height:44px}
+.a-top .who .btn:hover{background:rgba(255,255,255,.1)}
+.a-nav{grid-area:nav;background:#fff;border-right:1px solid var(--border);padding-top:8px}
+.a-nav a{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:72px;justify-content:center;padding:6px 4px;text-align:center;color:var(--ink-secondary);text-decoration:none;font-size:11px;line-height:14px;border-left:2px solid transparent}
+.a-nav a[aria-current="page"]{color:var(--brand-navy);font-weight:600;border-left-color:var(--brand-navy);background:var(--primary-container)}
+.a-main{grid-area:main;padding:32px 24px;min-width:0}
+.a-main .content{max-width:1120px;margin-inline:auto}
+@container app (min-width:1024px){
+  .a-app{grid-template-columns:240px 1fr}
+  .a-nav a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 20px;font-size:14px;line-height:20px}
+  .a-main{padding:40px 40px}
+}
+.crumb{font-size:14px;margin-bottom:8px;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.head-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(140px,1fr));gap:12px;align-items:end;margin-bottom:12px}
+.applied{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;font-size:14px}
+.fchip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 12px;border:1px solid var(--primary);background:var(--primary-container);color:var(--primary);font-size:13px;font-weight:500;border-radius:2px}
+.fchip button{width:32px;height:32px;border:0;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+
+.dt{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-top:2px solid var(--brand-navy);font-size:14px;line-height:20px}
+.dt th{font:600 12px/16px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-secondary);text-align:left;padding:12px;border-bottom:1px solid var(--rule);background:#fff}
+.dt td{padding:14px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.dt tbody tr:hover{background:var(--surface-subtle)}
+.dt .who b,.dt .who a,.dt .who span{display:block}
+.dt .who b{font-weight:600}
+.dt .who a{font-weight:600;text-decoration:none}
+.dt .who a:hover{text-decoration:underline}
+.dt .who span{color:var(--ink-secondary);overflow-wrap:anywhere}
+.dt td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@container app (max-width:1023px){
+  .filters{grid-template-columns:1fr 1fr 1fr}
+  .filters .search-cell{grid-column:1/-1}
+  .dt thead{display:none}
+  .dt,.dt tbody,.dt tr,.dt td{display:block;width:100%}
+  .dt tr{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .dt td{border:0;padding:4px 0;display:grid;grid-template-columns:150px 1fr;gap:8px}
+  .dt td > .pill,.dt td > .btn{justify-self:start}
+  .dt td::before{content:attr(data-l);font-size:12px;font-weight:500;color:var(--ink-secondary)}
+  .dt td.who{grid-template-columns:1fr;padding-bottom:8px}
+  .dt td.who::before{display:none}
+}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px;color:var(--ink-secondary)}
+
+.detail-grid{display:grid;grid-template-columns:1fr;gap:16px}
+@container app (min-width:1024px){.detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.detail-grid .span2{grid-column:1/-1}}
+.detail-grid .card + .card{margin-top:0}
+.kv{display:grid;grid-template-columns:180px 1fr;gap:8px 16px;font-size:14px;line-height:20px;margin-top:12px}
+.kv dt{color:var(--ink-secondary)}
+.kv dd{margin:0}
+.row-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--control-border);border-radius:2px;overflow:hidden}
+.seg button{min-height:44px;padding:0 16px;border:0;background:#fff;cursor:pointer;font-size:14px;font-weight:500}
+.seg button + button{border-left:1px solid var(--control-border)}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.seg button:disabled{color:#7A818C;background:var(--surface-subtle);cursor:not-allowed}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+
+.inv-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:start}
+@container app (max-width:1023px){.inv-form{grid-template-columns:1fr 1fr}.inv-form .submit{grid-column:1/-1}}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin:24px 0 16px}
+.tabs button{min-height:48px;padding:0 16px;border:0;background:none;cursor:pointer;font-size:14px;font-weight:500;color:var(--ink-secondary);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--brand-navy);font-weight:600;border-bottom-color:var(--brand-navy)}
+
+.hist-item{display:grid;gap:6px;padding:16px 0;border-bottom:1px solid var(--border)}
+.hist-item:last-child{border-bottom:0}
+.hist-item .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.hist-item .reason{font-size:16px}
+
+.hero{background:#fff;border:1px solid var(--border);border-top:2px solid var(--brand-navy);padding:24px}
+.hero .val{font:300 32px/40px var(--serif);color:var(--ink);font-variant-numeric:tabular-nums;margin:6px 0}
+@container app (min-width:768px){.hero .val{font-size:40px;line-height:48px}}
+.row-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.row-line:last-child{border-bottom:0}
+.ended{flex:1;display:grid;place-items:center;padding:32px 16px;background:var(--surface-subtle)}
+
+/* component spec board */
+.spec-board{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.spec{background:#fff;border:1px solid var(--border);padding:16px}
+.spec h3{font:600 16px/24px var(--sans);margin-bottom:8px}
+.spec .demo{container-type:inline-size;container-name:app;border:1px dashed var(--control-border);margin:8px 0 12px}
+.spec ul{margin:0;padding-left:18px;font-size:14px;line-height:20px;color:var(--ink-secondary);display:grid;gap:4px}
+.tokens{display:flex;flex-wrap:wrap;gap:8px}
+.tok{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);background:#fff;font-size:13px}
+.tok i{width:20px;height:20px;border:1px solid rgba(0,0,0,.15);display:block}
+</style>
+</head>
+<body>
+<a class="skip" href="#stage">Bỏ qua tới bản xem màn hình</a>
+
+<header class="rv-head">
+  <div class="rv-wrap">
+    <p class="eyebrow">Issue #201 · Feature #200 · MVP 1D · Bản review thiết kế</p>
+    <h1 class="rv-title">Thành viên theo lời mời, cổng quản trị và hỗ trợ truy cập chỉ xem</h1>
+    <p class="rv-lede">Mockup bấm được cho 14 màn hình D1–D14: đăng nhập bị từ chối, nhận lời mời và đồng ý hỗ trợ, cổng quản trị ẩn tại <code>/admin</code>, quản lý thành viên, lời mời, nhật ký và cài đặt, phiên xem với tư cách thành viên có banner cố định, và lịch sử truy cập hỗ trợ phía thành viên. Copy trạng thái lấy nguyên văn từ hợp đồng tính năng §8; dữ liệu theo fixture §9.</p>
+    <div class="gold-rule"></div>
+    <div class="sim" role="note"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg><div><strong>Bản review dùng dữ liệu và hành vi mô phỏng.</strong> Không gọi API, không có đăng nhập thật. Không phải mã frontend production. Không có màn hình 403 ở bất kỳ đâu: người không có quyền vào <code>/admin/**</code> được chuyển về <code>/</code> mà không có thông báo.</div></div>
+  </div>
+</header>
+
+<div class="toolbar" role="region" aria-label="Điều khiển bản review">
+  <div class="rv-wrap">
+    <div class="tb-row" id="tb-screens"><span class="tb-label">Màn hình</span></div>
+    <div class="tb-row" id="tb-variants"><span class="tb-label">Trạng thái</span></div>
+    <div class="tb-row" id="tb-widths"><span class="tb-label">Khung</span></div>
+  </div>
+</div>
+
+<main id="stage" tabindex="-1">
+  <div class="rv-wrap stage">
+    <div class="stage-cap"><span id="cap-left"></span><span id="cap-right"></span></div>
+    <div class="fit" id="fit"><div class="scaler" id="scaler"><div class="frame" id="frame"></div></div></div>
+    <ul class="note-list" id="notes"></ul>
+  </div>
+
+  <section class="rv-section" aria-labelledby="l1">
+    <div class="rv-wrap">
+      <span class="layer-no">Lớp 1</span>
+      <h2 id="l1">Cấu trúc UX và danh mục màn hình</h2>
+      <p class="sub">Cổng quản trị là một nhánh web riêng trong cùng ứng dụng Expo. Không có liên kết nào từ ứng dụng thành viên tới <code>/admin</code>; Quản trị viên vào bằng cách gõ đường dẫn. Trên native, nhóm <code>(admin)</code> không tồn tại và deep link về <code>/</code>. Cột “Quyết định PO” được lưu trên trình duyệt này.</p>
+      <div class="table-scroll"><table class="rv-table" id="inventory">
+        <thead><tr><th>#</th><th>Màn hình</th><th>Route</th><th>Khung review</th><th>Trạng thái có trong mockup</th><th>Tình trạng</th><th>Quyết định PO</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h2 style="margin-top:32px">Điều hướng và ranh giới</h2>
+      <div class="table-scroll"><table class="rv-table">
+        <thead><tr><th>Từ</th><th>Hành động</th><th>Tới</th><th>Đường lui an toàn</th></tr></thead>
+        <tbody>
+          <tr><td><code>/sign-in</code></td><td>Google trả 403 <code>invitation-required</code> / <code>account-suspended</code></td><td>D1 / D2 (cùng trang, panel kết quả)</td><td><code>Dùng tài khoản Google khác</code> mở lại Google với lựa chọn tài khoản</td></tr>
+          <tr><td><code>/sign-in</code></td><td>Đăng nhập lần đầu, <code>invitationAccepted=false</code></td><td>D3 <code>/welcome</code></td><td>Không có lối tắt: mọi endpoint khác trả 403 <code>invitation-not-accepted</code> cho tới khi bấm <code>Bắt đầu</code></td></tr>
+          <tr><td>Hồ sơ &amp; cài đặt</td><td>Hàng mới <b>Truy cập hỗ trợ</b></td><td>D13 <code>/settings/support-access</code></td><td>Nút quay lại về Hồ sơ &amp; cài đặt</td></tr>
+          <tr><td><code>/admin</code> (gõ tay)</td><td>Chưa có phiên admin</td><td>D4 <code>/admin/sign-in</code></td><td>Không có liên kết ra ứng dụng thành viên</td></tr>
+          <tr><td>D4</td><td>Google xác thực lại thành công, user là ADMIN</td><td>D5 <code>/admin/members</code></td><td><code>Đăng xuất</code> trên thanh trên cùng</td></tr>
+          <tr><td>D4</td><td>User không phải ADMIN hoàn tất cổng</td><td><code>replace('/')</code>, không thông báo</td><td>—</td></tr>
+          <tr><td>D5</td><td>Bấm tên thành viên</td><td>D6 <code>/admin/members/[memberId]</code></td><td>Liên kết <code>Thành viên</code> phía trên tiêu đề</td></tr>
+          <tr><td>D6</td><td><code>Xem với tư cách</code></td><td>D10 hộp thoại lý do → D11 ứng dụng thành viên dưới banner</td><td><code>Huỷ</code> / Escape; trong phiên: <code>Thoát</code> về D6</td></tr>
+          <tr><td>D11</td><td>Hết 30 phút, thành viên rút đồng ý hoặc bị tạm khoá</td><td>D12 <b>Phiên xem đã kết thúc</b></td><td><code>Về cổng quản trị</code> → D6 (hoặc D4 nếu phiên admin cũng hết)</td></tr>
+          <tr><td>Bất kỳ màn admin</td><td>401 trên token admin, hoặc tải lại trang</td><td>D14 cổng + toast</td><td>Đăng nhập lại</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="rv-section" aria-labelledby="l2">
+    <div class="rv-wrap">
+      <span class="layer-no">Lớp 2</span>
+      <h2 id="l2">Design system dùng trong bản này</h2>
+      <p class="sub">Chỉ dùng token đã duyệt ở guideline phần 5. Ranh giới control dùng <code>#858992</code> (đã chốt 28/11/2026). Vùng nội dung admin rộng tối đa 1.120px thay vì 720px vì bảng thành viên có bảy cột; xem mục cần PO quyết ở báo cáo.</p>
+      <div class="tokens" id="tokens"></div>
+    </div>
+  </section>
+
+  <section class="rv-section" aria-labelledby="l3">
+    <div class="rv-wrap">
+      <span class="layer-no">Lớp 3</span>
+      <h2 id="l3">Component: tái dùng và một component mới</h2>
+      <p class="sub">Mọi trạng thái dùng primitive MVP 0 (nút, input, search/filter, bảng, status pill, dialog, toast, skeleton, empty). Khoảng trống duy nhất là <b>banner phiên hỗ trợ</b>, đã ghi vào guideline mục 11.2.</p>
+      <div class="spec-board">
+        <div class="spec">
+          <h3>ImpersonationBanner (mới)</h3>
+          <div class="demo" id="demo-banner-360" style="width:360px;max-width:100%"></div>
+          <div class="demo" id="demo-banner-1024"></div>
+          <ul>
+            <li>Nằm trên cùng, phía trên thanh app navy, trên mọi màn của ứng dụng thành viên trong phiên. Không có nút đóng; chỉ <code>Thoát</code>.</li>
+            <li>Nền cảnh báo <code>#FBEFD9</code>, viền dưới 2pt <code>color.warning</code>, biểu tượng mắt + chữ: không dựa vào màu.</li>
+            <li>Đếm ngược theo phút, làm tròn lên. Không đọc lại mỗi phút; thông báo polite một lần khi còn 5 phút.</li>
+            <li>Ở 360px chữ xuống dòng, <code>Thoát</code> giữ nguyên 44pt bên phải.</li>
+            <li>Landmark <code>region</code> tên “Phiên hỗ trợ chỉ xem”, là điểm dừng Tab đầu tiên sau skip link.</li>
+          </ul>
+        </div>
+        <div class="spec">
+          <h3>Status pill cho vai trò, trạng thái, gói, đồng ý</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px" id="demo-pills"></div>
+          <ul>
+            <li>Dùng indicator chung (chấm 8pt + chữ in hoa). Nhãn do domain truyền vào.</li>
+            <li><code>Tạm khoá</code> dùng tông warning, không dùng error: đây là trạng thái, không phải lỗi.</li>
+            <li><code>Thành viên</code>, <code>Miễn phí</code>, <code>Chưa đồng ý</code> dùng tông trung tính với chấm rỗng.</li>
+          </ul>
+        </div>
+        <div class="spec">
+          <h3>Tái dùng từ MVP 0</h3>
+          <ul>
+            <li>Panel kết quả đăng nhập (D1, D2) — cùng anatomy với <code>SignInFlow</code>.</li>
+            <li>Search + filter chung §8.1: inline ở ≥768px, áp dụng ngay, chip có thể bỏ từng cái.</li>
+            <li>Dialog xác nhận / xác nhận huỷ diệt §12: không đóng bằng chạm nền.</li>
+            <li>Toast §11.1: ≥5 giây, có nút đóng, không lấy focus, một cái một lúc.</li>
+            <li>Lỗi không có quyền dùng câu không liệt kê <code>Không thể mở mục này</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rv-section" aria-labelledby="l5">
+    <div class="rv-wrap">
+      <span class="layer-no">Lớp 5</span>
+      <h2 id="l5">Luồng người dùng</h2>
+      <div class="table-scroll"><table class="rv-table" id="flows">
+        <thead><tr><th>Luồng</th><th>Bắt đầu</th><th>Các bước (bấm để mở)</th><th>Kết thúc</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="rv-section" aria-labelledby="l6">
+    <div class="rv-wrap">
+      <span class="layer-no">Lớp 4 &amp; 6</span>
+      <h2 id="l6">Copy: nguyên văn hợp đồng và phần thiết kế bổ sung</h2>
+      <p class="sub">Copy hợp đồng §8 không đổi. Bảng dưới là nhãn giao diện mà §8 không quy định (tên menu, tiêu đề cột, hộp thoại xác nhận phụ). Frontend lấy nhãn này từ đây; nếu PO đổi, thiết kế cập nhật bảng và báo coordinator.</p>
+      <div class="table-scroll"><table class="rv-table" id="copy-extra">
+        <thead><tr><th>Ở đâu</th><th>Copy đề xuất</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ================= data (contract §9) ================= */
+const MEMBERS = [
+  {id:"thien", name:"Trịnh Thiện", email:"admin@example.com", role:"ADMIN", status:"ACTIVE", plan:"PAID", joined:"03/12/2026", last:"03/12/2026 22:40", consent:true, consentAt:"03/12/2026 22:36", initials:"TT"},
+  {id:"minh-anh", name:"Nguyễn Minh Anh", email:"minh.anh@example.com", role:"MEMBER", status:"ACTIVE", plan:"FREE", joined:"15/11/2026", last:"02/12/2026 21:14", consent:true, consentAt:"15/11/2026 09:31", initials:"MA"},
+  {id:"phuc", name:"Lê Hoàng Phúc", email:"hoang.phuc@example.com", role:"MEMBER", status:"SUSPENDED", plan:"PAID", joined:"20/11/2026", last:"28/11/2026 08:05", consent:false, consentAt:"20/11/2026 14:02", initials:"HP"},
+  {id:"bao", name:"Phạm Gia Bảo", email:"gia.bao@example.com", role:"MEMBER", status:"ACTIVE", plan:"PAID", joined:"22/11/2026", last:"03/12/2026 07:30", consent:false, consentAt:"22/11/2026 19:48", initials:"GB"},
+];
+const L = {
+  role:{ADMIN:["Quản trị viên","info"],MEMBER:["Thành viên","neutral"]},
+  status:{ACTIVE:["Đang hoạt động","success"],SUSPENDED:["Tạm khoá","warning"]},
+  plan:{FREE:["Miễn phí","neutral"],PAID:["Trả phí","info"]},
+  inv:{PENDING:["Đang chờ","warning"],ACCEPTED:["Đã nhận","success"],REVOKED:["Đã thu hồi","neutral"]},
+  consent:{true:["Đã đồng ý","success"],false:["Chưa đồng ý","neutral"]},
+};
+const AUDIT_TYPES = {
+  BOOTSTRAP_PROMOTION:"Cấp quyền quản trị ban đầu", ADMIN_SIGN_IN:"Đăng nhập quản trị", ADMIN_SIGN_IN_REFUSED:"Từ chối đăng nhập quản trị",
+  INVITATION_CREATED:"Tạo lời mời", INVITATION_REVOKED:"Thu hồi lời mời", INVITATION_ACCEPTED:"Nhận lời mời",
+  MEMBER_STATUS_CHANGED:"Đổi trạng thái", MEMBER_PLAN_CHANGED:"Đổi gói", MEMBER_ROLE_CHANGED:"Đổi vai trò",
+  SETTING_CHANGED:"Đổi cài đặt", SUPPORT_CONSENT_CHANGED:"Đổi đồng ý hỗ trợ",
+  IMPERSONATION_STARTED:"Bắt đầu xem với tư cách", IMPERSONATION_REQUEST:"Yêu cầu trong phiên xem", IMPERSONATION_ENDED:"Kết thúc phiên xem",
+};
+const AUDIT = [
+  {at:"03/12/2026 22:52:08", type:"IMPERSONATION_ENDED", actor:"Trịnh Thiện", subject:"Nguyễn Minh Anh", detail:"Đã thoát · 14 yêu cầu"},
+  {at:"03/12/2026 22:51:40", type:"IMPERSONATION_REQUEST", actor:"Trịnh Thiện", subject:"Nguyễn Minh Anh", detail:"GET /api/v1/assets/{assetId} · 200"},
+  {at:"03/12/2026 22:44:03", type:"IMPERSONATION_REQUEST", actor:"Trịnh Thiện", subject:"Nguyễn Minh Anh", detail:"PUT /api/v1/assets/{assetId} · 403"},
+  {at:"03/12/2026 22:40:12", type:"IMPERSONATION_REQUEST", actor:"Trịnh Thiện", subject:"Nguyễn Minh Anh", detail:"GET /api/v1/assets · 200"},
+  {at:"03/12/2026 22:40:00", type:"IMPERSONATION_STARTED", actor:"Trịnh Thiện", subject:"Nguyễn Minh Anh", detail:"Hết hạn lúc 23:10"},
+  {at:"03/12/2026 22:38:51", type:"ADMIN_SIGN_IN", actor:"Trịnh Thiện", subject:"—", detail:"Xác thực lại Google"},
+  {at:"01/12/2026 10:05:00", type:"INVITATION_CREATED", actor:"Trịnh Thiện", subject:"tran.thu.ha@example.com", detail:"Gói Trả phí"},
+  {at:"29/11/2026 09:12:30", type:"MEMBER_STATUS_CHANGED", actor:"Trịnh Thiện", subject:"Lê Hoàng Phúc", detail:"Đang hoạt động → Tạm khoá"},
+];
+
+/* ================= icons ================= */
+const P = {
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  alert:'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  home:'<path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="1"/><path d="M3 10h18M16 15h2"/>',
+  flow:'<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  back:'<path d="m15 18-6-6 6-6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+};
+const ic = (n, cls="") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const pill = ([t, tone]) => `<span class="pill ${tone}">${t}</span>`;
+const G = '<span class="g-badge" aria-hidden="true">G</span>';
+
+/* ================= shared fragments ================= */
+const toast = (text, warn) => `<div class="toast ${warn?'warn':''}" role="status" aria-live="polite"><p>${text}</p><button class="x" aria-label="Đóng thông báo">${ic('x')}</button></div>`;
+const dialog = (title, body, actions, extra="") => `<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${title}</h3>${body?`<p class="muted">${body}</p>`:""}${extra}<div class="actions">${actions}</div></div></div>`;
+const loading = (label, rows=4) => `<div aria-busy="true"><div class="loading-head" role="status">${'<span class="spin" aria-hidden="true"></span>'}Đang tải ${label}</div>${Array.from({length:rows},(_,i)=>`<div style="display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--border)"><div class="skel" style="width:${[42,58,36,50,46][i%5]}%"></div><div class="skel" style="width:${[70,64,76,60,68][i%5]}%"></div></div>`).join("")}</div>`;
+const reqError = (what) => `<div class="alert error" role="alert">${ic('alert')}<div class="body"><strong>Không tải được ${what}</strong>Máy chủ chưa phản hồi. Chưa có thay đổi nào bị mất. <button class="btn text" style="min-height:44px;padding:0 8px;margin-left:4px">Thử lại</button></div></div>`;
+
+function banner(minutes=27){
+  return `<div class="imp-banner" role="region" aria-label="Phiên hỗ trợ chỉ xem">${ic('eye')}<p>Bạn đang xem với tư cách <strong>Nguyễn Minh Anh</strong> · còn <span class="tnum">${minutes}</span> phút · </p><button class="btn" data-go="D6/minh-anh">Thoát</button></div>`;
+}
+
+const M_NAV = [["home","Tổng quan"],["wallet","Tài sản & Nợ"],["flow","Dòng tiền"],["target","Mục tiêu"],["bulb","Nhận định"]];
+function memberShell({route, active, body, imp=false, initials="MA", overlay="", addBtn=true}){
+  return `<div class="m-app ${imp?'':''}">
+    ${imp?banner():""}
+    <header class="m-top"><span class="wordmark">Rikkaus</span><span class="route">${route}</span><button class="avatar" aria-label="Mở hồ sơ và cài đặt">${initials}</button></header>
+    <main class="m-main"><div class="content">${body}</div></main>
+    <nav class="m-nav" aria-label="Điều hướng chính">${M_NAV.map(([i,t])=>`<a href="#" ${t===active?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join("")}</nav>
+  </div>${addBtn?`<div class="m-add"><button class="btn primary">${ic('plus','sm')}Thêm</button></div>`:""}${overlay}`;
+}
+
+const A_NAV = [["users","Thành viên","D5"],["mail","Lời mời","D7"],["list","Nhật ký kiểm tra","D8"],["gear","Cài đặt","D9"]];
+function adminShell({active, body, overlay=""}){
+  return `<div class="a-app">
+    <header class="a-top"><span class="wordmark">Rikkaus</span><span class="area">Quản trị</span><div class="who"><span>Trịnh Thiện</span><button class="btn">Đăng xuất</button></div></header>
+    <nav class="a-nav" aria-label="Điều hướng quản trị">${A_NAV.map(([i,t,d])=>`<a href="#" data-go="${d}" ${t===active?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join("")}</nav>
+    <main class="a-main"><div class="content">${body}</div></main>
+  </div>${overlay}`;
+}
+
+/* ================= auth screens ================= */
+function authLayout(inner){
+  return `<div class="auth">
+    <aside class="auth-brand"><div><span class="wordmark">Rikkaus</span><p class="tag">Bức tranh tài sản của bạn, rõ ràng và riêng tư.</p></div><p class="fine">Đăng nhập bằng Google. Rikkaus không lưu mật khẩu của bạn.</p></aside>
+    <div class="auth-body"><div class="auth-card">${inner}</div></div>
+  </div>`;
+}
+const D1 = () => authLayout(`
+  <h2 class="display-t">Đăng nhập</h2>
+  <div class="result info" role="alert">
+    <div class="ttl">${ic('info')}<h3 style="font:inherit">Email này chưa được mời tham gia Rikkaus</h3></div>
+    <p>Rikkaus đang trong giai đoạn thử nghiệm và chỉ mở cho người được mời. Hãy đăng nhập bằng đúng email đã nhận lời mời, hoặc liên hệ người đã mời bạn.</p>
+  </div>
+  <button class="btn primary block">${G}Dùng tài khoản Google khác</button>`);
+const D2 = () => authLayout(`
+  <h2 class="display-t">Đăng nhập</h2>
+  <div class="result warning" role="alert">
+    <div class="ttl">${ic('lock')}<h3 style="font:inherit">Tài khoản đang tạm khoá</h3></div>
+    <p>Bạn chưa thể đăng nhập lúc này. Dữ liệu của bạn vẫn được giữ nguyên. Hãy liên hệ đội ngũ Rikkaus để được mở lại.</p>
+  </div>
+  <button class="btn primary block">${G}Dùng tài khoản Google khác</button>`);
+
+function D3(v){
+  const ticked = v==="ticked" || v==="submitting";
+  const busy = v==="submitting";
+  return authLayout(`<div class="welcome-wrap">
+    <h2 class="display-t">Chào mừng bạn đến với Rikkaus</h2>
+    <p>Bạn đã được mời dùng thử với gói <b>Miễn phí</b> — trong giai đoạn thử nghiệm, mọi tính năng đều mở.</p>
+    <div class="terms"><b class="small">Điều khoản dùng thử</b><ul>
+      <li>Rikkaus đang thử nghiệm; tính năng và giao diện có thể thay đổi.</li>
+      <li>Dữ liệu tài chính bạn nhập chỉ dùng để tính toán cho chính bạn.</li>
+      <li>Bạn đăng nhập bằng Google; Rikkaus không lưu mật khẩu của bạn.</li>
+    </ul></div>
+    <div class="consent">
+      <span class="optional">Tuỳ chọn</span>
+      <label class="check"><button class="box" role="checkbox" aria-checked="${ticked}" data-toggle="D3" ${busy?'disabled':''}>${ticked?ic('check','sm'):""}</button><span>Tôi đồng ý cho đội ngũ Rikkaus truy cập dữ liệu tài chính của tôi ở chế độ chỉ xem khi cần hỗ trợ. Mỗi lần truy cập đều được ghi lại và tôi có thể rút lại đồng ý bất cứ lúc nào trong Cài đặt.</span></label>
+    </div>
+    ${v==="error"?`<div class="alert error" role="alert">${ic('alert')}<div class="body"><strong>Chưa lưu được lựa chọn của bạn</strong>Kết nối bị gián đoạn. Lựa chọn đồng ý vẫn giữ nguyên trên màn hình; hãy bấm Bắt đầu lần nữa.</div></div>`:""}
+    <button class="btn primary block ${busy?'is-loading':''}" ${busy?'aria-busy="true" aria-disabled="true"':''}>${busy?'<span class="spin" aria-hidden="true"></span>':""}Bắt đầu</button>
+  </div>`);
+}
+
+function gate(v, withToast){
+  const busy = v==="redirecting";
+  return `<div class="gate"><div class="gate-card">
+    <span class="gate-mark">Rikkaus</span>
+    <h2 class="page-title">Đăng nhập quản trị</h2>
+    <p class="muted">Vui lòng xác thực lại bằng tài khoản Google.</p>
+    <button class="btn primary block" ${busy?'aria-busy="true" aria-disabled="true"':''}>${busy?'<span class="spin" aria-hidden="true"></span>':G}Tiếp tục với Google</button>
+  </div></div>${withToast?toast("Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại."):""}`;
+}
+
+/* ================= admin screens ================= */
+function memberRows(list){
+  return list.map(m=>`<tr>
+    <td class="who"><a href="#" data-go="D6/${m.id}">${m.name}</a><span>${m.email}</span></td>
+    <td data-l="Vai trò">${pill(L.role[m.role])}</td>
+    <td data-l="Trạng thái">${pill(L.status[m.status])}</td>
+    <td data-l="Gói">${pill(L.plan[m.plan])}</td>
+    <td data-l="Hỗ trợ truy cập">${pill(L.consent[m.consent])}</td>
+    <td data-l="Tham gia" class="num">${m.joined}</td>
+    <td data-l="Đăng nhập gần nhất" class="num">${m.last}</td></tr>`).join("");
+}
+function D5(v){
+  const q = (v==="search"||v==="nomatch") ? (v==="search"?"minh":"thu hà") : "";
+  const statusF = v==="filtered" ? "SUSPENDED" : "";
+  let list = MEMBERS;
+  if(v==="search") list = MEMBERS.filter(m=>/minh/i.test(m.name+m.email));
+  if(v==="nomatch") list = [];
+  if(v==="filtered") list = MEMBERS.filter(m=>m.status==="SUSPENDED");
+  const sel = (label, opts, val) => `<div class="field"><label>${label}</label><select class="select"><option>Tất cả</option>${opts.map(([k,t])=>`<option ${k===val?'selected':''}>${t}</option>`).join("")}</select></div>`;
+  let content;
+  if(v==="loading") content = loading("danh sách thành viên", 4);
+  else if(v==="error") content = reqError("danh sách thành viên");
+  else if(!list.length) content = `<div class="empty"><h4>Không có thành viên khớp “${q}”</h4><p class="muted">Không có tên hay email nào chứa từ khoá này. Lời mời đang chờ nằm ở mục Lời mời.</p><button class="btn secondary">Xoá từ khoá</button></div>`;
+  else content = `<table class="dt"><thead><tr><th>Thành viên</th><th>Vai trò</th><th>Trạng thái</th><th>Gói</th><th>Hỗ trợ truy cập</th><th>Tham gia</th><th>Đăng nhập gần nhất</th></tr></thead><tbody>${memberRows(list)}</tbody></table>
+    <div class="pager"><span class="tnum">${list.length} / ${list.length} thành viên</span><span>Trang 1 / 1</span></div>`;
+  const applied = q ? `<div class="applied" role="status"><span class="tnum">${list.length} thành viên khớp “${q}”</span></div>`
+    : statusF ? `<div class="applied" role="status"><span class="tnum">1 bộ lọc · ${list.length} thành viên</span><span class="fchip">Trạng thái: Tạm khoá<button aria-label="Bỏ bộ lọc Trạng thái: Tạm khoá">${ic('x','sm')}</button></span><button class="btn text" style="min-height:36px">Xoá tất cả bộ lọc</button></div>` : "";
+  return adminShell({active:"Thành viên", body:`
+    <div class="head-row"><div><h1 class="page-title">Thành viên</h1><p class="muted small tnum">4 thành viên · 1 lời mời đang chờ</p></div><button class="btn secondary" data-go="D7">${ic('mail','sm')}Mời thành viên</button></div>
+    <div class="filters">
+      <div class="field search-cell"><label for="q5">Tìm thành viên</label><div class="search">${ic('search')}<input id="q5" class="input" type="search" placeholder="Tên hoặc email" value="${q}">${q?`<button class="clear" aria-label="Xoá từ khoá ${q}">${ic('x','sm')}</button>`:""}</div></div>
+      ${sel("Trạng thái",[["ACTIVE","Đang hoạt động"],["SUSPENDED","Tạm khoá"]],statusF)}
+      ${sel("Gói",[["FREE","Miễn phí"],["PAID","Trả phí"]],"")}
+      ${sel("Vai trò",[["ADMIN","Quản trị viên"],["MEMBER","Thành viên"]],"")}
+    </div>${applied}${content}`});
+}
+
+function D6(v){
+  const id = ["phuc","thien","bao"].includes(v) ? v : (v==="self-error"||v==="last-admin") ? "thien" : "minh-anh";
+  const m = MEMBERS.find(x=>x.id===id);
+  const self = id==="thien";
+  if(v==="loading") return adminShell({active:"Thành viên", body:`<a class="crumb" href="#" data-go="D5">${ic('back','sm')}Thành viên</a>${loading("hồ sơ thành viên",3)}`});
+  if(v==="notfound") return adminShell({active:"Thành viên", body:`<a class="crumb" href="#" data-go="D5">${ic('back','sm')}Thành viên</a><div class="empty"><h4>Không thể mở mục này</h4><p class="muted">Liên kết có thể đã cũ. Quay lại danh sách để chọn lại.</p><button class="btn secondary" data-go="D5">Về danh sách thành viên</button></div>`});
+  const suspended = m.status==="SUSPENDED";
+  const statusErr = v==="self-error" ? `<p class="err" role="alert">${ic('alert','sm')}Bạn không thể thay đổi chính tài khoản của mình.</p>` : "";
+  const roleErr = v==="last-admin" ? `<p class="err" role="alert" style="margin-top:12px">${ic('alert','sm')}Cần ít nhất một quản trị viên đang hoạt động.</p>` : "";
+  const roleVal = v==="last-admin" ? "MEMBER" : m.role;
+  const impDisabled = !m.consent || self || suspended;
+  const impReason = !m.consent ? `<p class="help" id="imp-why">Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.</p>`
+                  : self ? `<p class="help" id="imp-why">Bạn không thể thay đổi chính tài khoản của mình.</p>` : "";
+  const overlay = v==="suspend-confirm" ? dialog(`Tạm khoá ${m.name}?`, "Thành viên sẽ bị đăng xuất khỏi mọi thiết bị và phiên hỗ trợ đang diễn ra (nếu có) sẽ kết thúc. Dữ liệu được giữ nguyên.", `<button class="btn secondary">Huỷ</button><button class="btn danger">${ic('lock','sm')}Tạm khoá</button>`)
+                : v==="saved" ? toast(`Đã lưu thay đổi cho ${m.name}.`) : "";
+  return adminShell({active:"Thành viên", overlay, body:`
+    <a class="crumb" href="#" data-go="D5">${ic('back','sm')}Thành viên</a>
+    <div class="head-row"><div><h1 class="page-title">${m.name}${self?' <span class="muted small" style="font-weight:400">(bạn)</span>':""}</h1><p class="muted small">${m.email}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${pill(L.role[m.role])}${pill(L.status[m.status])}${pill(L.plan[v==="saved"?"PAID":m.plan])}</div></div>
+    <div class="detail-grid">
+      <section class="card"><h3>Thông tin</h3>
+        <dl class="kv"><dt>Tham gia</dt><dd class="tnum">${m.joined}</dd><dt>Đăng nhập gần nhất</dt><dd class="tnum">${m.last}</dd><dt>Hỗ trợ truy cập</dt><dd>${pill(L.consent[m.consent])} <span class="muted small tnum">ghi nhận ${m.consentAt}</span></dd></dl>
+      </section>
+      <section class="card"><h3>Hỗ trợ truy cập chỉ xem</h3>
+        <p class="meta">Phiên chỉ xem, tối đa 30 phút, mọi yêu cầu được ghi vào nhật ký kiểm tra.</p>
+        <div class="row-actions"><button class="btn primary" data-go="D10" ${impDisabled?'disabled aria-describedby="imp-why"':''}>${ic('eye','sm')}Xem với tư cách</button></div>${impReason}
+      </section>
+      <section class="card"><h3>Trạng thái tài khoản</h3>
+        <p class="meta">${suspended?"Thành viên không thể đăng nhập. Dữ liệu được giữ nguyên.":"Tạm khoá sẽ đăng xuất thành viên khỏi mọi thiết bị."}</p>
+        <div class="row-actions">${suspended?`<button class="btn secondary">Mở khoá tài khoản</button>`:`<button class="btn danger" ${self&&v!=="self-error"?'disabled aria-describedby="self-why"':''}>${ic('lock','sm')}Tạm khoá tài khoản</button>`}</div>
+        ${self&&v!=="self-error"?`<p class="help" id="self-why" style="margin-top:8px">Bạn không thể thay đổi chính tài khoản của mình.</p>`:""}${statusErr}
+      </section>
+      <section class="card"><h3>Vai trò và gói</h3>
+        <div class="form-row">
+          <div class="field"><span class="flabel">Vai trò</span><div class="seg" role="group" aria-label="Vai trò">${["MEMBER","ADMIN"].map(r=>`<button aria-pressed="${roleVal===r}" ${self&&v!=="last-admin"?'disabled':''}>${L.role[r][0]}</button>`).join("")}</div></div>
+          <div class="field"><span class="flabel">Gói</span><div class="seg" role="group" aria-label="Gói">${["FREE","PAID"].map(p=>`<button aria-pressed="${(v==="saved"?"PAID":m.plan)===p}">${L.plan[p][0]}</button>`).join("")}</div></div>
+        </div>${roleErr}
+        <div class="row-actions"><button class="btn secondary">Lưu thay đổi</button></div>
+      </section>
+    </div>`});
+}
+
+function D7(v){
+  const errs = {exists:"Email này đã có lời mời đang chờ.", member:"Email này đã là thành viên.", invalid:"Nhập một địa chỉ email hợp lệ, ví dụ ten@example.com."};
+  const val = {exists:"tran.thu.ha@example.com", member:"minh.anh@example.com", invalid:"tran.thu.ha@", sending:"le.quynh.chi@example.com"}[v] || "";
+  const e = errs[v];
+  const list = v==="empty" ? [] : [{email:"tran.thu.ha@example.com", plan:"PAID", at:"01/12/2026 10:05", by:"Trịnh Thiện"}];
+  let content;
+  if(v==="loading") content = loading("lời mời", 2);
+  else if(v==="error") content = reqError("danh sách lời mời");
+  else if(!list.length) content = `<div class="empty"><h4>Chưa có lời mời nào đang chờ</h4><p class="muted">Lời mời đã nhận hoặc đã thu hồi nằm ở hai thẻ bên cạnh.</p></div>`;
+  else content = `<table class="dt"><thead><tr><th>Email</th><th>Gói</th><th>Trạng thái</th><th>Mời lúc</th><th>Người mời</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>
+    ${list.map(i=>`<tr><td class="who"><b>${i.email}</b></td><td data-l="Gói">${pill(L.plan[i.plan])}</td><td data-l="Trạng thái">${pill(L.inv.PENDING)}</td><td data-l="Mời lúc" class="num">${i.at}</td><td data-l="Người mời">${i.by}</td><td data-l=""><button class="btn danger" style="min-height:44px">Thu hồi</button></td></tr>`).join("")}</tbody></table>`;
+  const overlay = v==="revoke" ? dialog("Thu hồi lời mời gửi tran.thu.ha@example.com?", "Email này sẽ không đăng nhập được Rikkaus cho tới khi được mời lại.", `<button class="btn secondary">Huỷ</button><button class="btn danger">Thu hồi</button>`)
+                : v==="sent" ? toast("Đã tạo lời mời cho le.quynh.chi@example.com, gói Miễn phí.") : "";
+  return adminShell({active:"Lời mời", overlay, body:`
+    <div class="head-row"><div><h1 class="page-title">Lời mời</h1><p class="muted small">Chỉ email được mời mới đăng nhập được. Thành viên dùng đúng email này với Google.</p></div></div>
+    <section class="card"><h3>Mời thành viên mới</h3>
+      <form class="inv-form" style="margin-top:16px" onsubmit="return false">
+        <div class="field"><label for="ie">Email <span class="req">(bắt buộc)</span></label><input id="ie" class="input" type="email" inputmode="email" value="${val}" ${e?'aria-invalid="true" aria-describedby="ie-err"':''}>${e?`<p class="err" id="ie-err">${ic('alert','sm')}${e}</p>`:""}</div>
+        <div class="field"><label for="ip">Gói</label><select id="ip" class="select"><option>Miễn phí</option><option>Trả phí</option></select></div>
+        <div class="field submit"><span class="flabel" aria-hidden="true">&nbsp;</span><button class="btn primary" ${v==="sending"?'aria-busy="true" aria-disabled="true"':''}>${v==="sending"?'<span class="spin" aria-hidden="true"></span>':ic('plus','sm')}Gửi lời mời</button></div>
+      </form>
+    </section>
+    <div class="tabs" role="tablist" aria-label="Lọc lời mời"><button role="tab" aria-selected="true">Đang chờ <span class="tnum">(${list.length})</span></button><button role="tab" aria-selected="false">Đã nhận</button><button role="tab" aria-selected="false">Đã thu hồi</button></div>
+    ${content}`});
+}
+
+function D8(v){
+  let rows = AUDIT;
+  const filtered = v==="filtered" || v==="empty";
+  if(v==="filtered") rows = AUDIT.filter(a=>a.type.startsWith("IMPERSONATION"));
+  if(v==="empty") rows = [];
+  let content;
+  if(v==="loading") content = loading("nhật ký kiểm tra", 5);
+  else if(v==="error") content = reqError("nhật ký kiểm tra");
+  else if(!rows.length) content = `<div class="empty"><h4>Không có sự kiện nào trong khoảng này</h4><p class="muted">Không có sự kiện “Đổi vai trò” nào từ 01/12/2026 đến 03/12/2026. Thử mở rộng khoảng ngày hoặc bỏ bộ lọc loại.</p><button class="btn secondary">Xoá tất cả bộ lọc</button></div>`;
+  else content = `<table class="dt"><thead><tr><th>Thời điểm</th><th>Sự kiện</th><th>Người thực hiện</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody>
+    ${rows.map(a=>`<tr><td data-l="Thời điểm" class="num">${a.at}</td><td class="who"><b>${AUDIT_TYPES[a.type]}</b><span class="mono">${a.type}</span></td><td data-l="Người thực hiện">${a.actor}</td><td data-l="Đối tượng">${a.subject}</td><td data-l="Chi tiết" class="${/\/api/.test(a.detail)?'mono':''}">${a.detail}</td></tr>`).join("")}</tbody></table>
+    <div class="pager"><span class="tnum">${rows.length} sự kiện</span><span>Trang 1 / 1</span></div>`;
+  const applied = v==="filtered" ? `<div class="applied" role="status"><span class="tnum">1 bộ lọc · ${rows.length} sự kiện</span><span class="fchip">Thành viên: Nguyễn Minh Anh<button aria-label="Bỏ bộ lọc Thành viên">${ic('x','sm')}</button></span><button class="btn text" style="min-height:36px">Xoá tất cả bộ lọc</button></div>`
+    : v==="empty" ? `<div class="applied" role="status"><span class="tnum">2 bộ lọc · 0 sự kiện</span><span class="fchip">Loại: Đổi vai trò<button aria-label="Bỏ bộ lọc Loại">${ic('x','sm')}</button></span><span class="fchip">01/12/2026 – 03/12/2026<button aria-label="Bỏ bộ lọc khoảng ngày">${ic('x','sm')}</button></span><button class="btn text" style="min-height:36px">Xoá tất cả bộ lọc</button></div>` : "";
+  return adminShell({active:"Nhật ký kiểm tra", body:`
+    <div class="head-row"><div><h1 class="page-title">Nhật ký kiểm tra</h1><p class="muted small">Chỉ thêm, không sửa. Lý do truy cập không ghi ở đây; xem trong hồ sơ phiên của thành viên.</p></div></div>
+    <div class="filters" style="grid-template-columns:repeat(4,minmax(140px,1fr))">
+      <div class="field"><label>Loại sự kiện</label><select class="select"><option>${v==="empty"?"Đổi vai trò":"Tất cả"}</option>${Object.values(AUDIT_TYPES).map(t=>`<option>${t}</option>`).join("")}</select></div>
+      <div class="field"><label>Thành viên</label><select class="select"><option>${v==="filtered"?"Nguyễn Minh Anh":"Tất cả"}</option>${MEMBERS.map(m=>`<option>${m.name}</option>`).join("")}</select></div>
+      <div class="field"><label>Từ ngày</label><input class="input tnum" value="${v==="empty"?"01/12/2026":""}" placeholder="dd/mm/yyyy"></div>
+      <div class="field"><label>Đến ngày</label><input class="input tnum" value="${v==="empty"?"03/12/2026":""}" placeholder="dd/mm/yyyy"></div>
+    </div>${applied}${content}`});
+}
+
+function D9(v){
+  const on = !(v==="off");
+  let body;
+  if(v==="loading") body = loading("cài đặt", 1);
+  else if(v==="error") body = reqError("cài đặt");
+  else body = `<section class="card"><div class="switch">
+      <div><h3 id="sw-l">Mở khoá toàn bộ cho gói Miễn phí</h3><p class="meta">Khi bật, thành viên gói Miễn phí dùng được mọi tính năng trong giai đoạn thử nghiệm. Áp dụng ngay cho mọi thành viên.</p>
+      <p class="label12 tnum" style="margin-top:8px">${on?"Cập nhật 01/12/2026 09:00":"Cập nhật 03/12/2026 23:08 bởi Trịnh Thiện"}</p></div>
+      <div style="text-align:center"><button class="sw" role="switch" aria-checked="${on}" aria-labelledby="sw-l" ${v==="saving"?'aria-busy="true"':''}></button><span class="sw-state">${on?"Bật":"Tắt"}</span></div>
+    </div><p class="label12 mono" style="margin-top:12px">beta_all_access</p></section>`;
+  const overlay = v==="confirm" ? dialog("Tắt mở khoá toàn bộ cho gói Miễn phí?", "Thành viên gói Miễn phí sẽ chỉ dùng được tính năng của gói ngay lập tức.", `<button class="btn secondary">Huỷ</button><button class="btn danger">Tắt</button>`)
+                : v==="off" ? toast("Đã tắt mở khoá toàn bộ cho gói Miễn phí.") : "";
+  return adminShell({active:"Cài đặt", overlay, body:`<div class="head-row"><h1 class="page-title">Cài đặt</h1></div>${body}`});
+}
+
+function D10(v){
+  if(v==="not-consented") return D6("bao");
+  const reason = {short:"USD", filled:"Kiểm tra số dư USD hiển thị sai", starting:"Kiểm tra số dư USD hiển thị sai", conflict:"Kiểm tra số dư USD hiển thị sai"}[v] || "";
+  const invalid = v==="short";
+  const extra = `<div class="field"><label for="rz">Lý do truy cập <span class="req">(bắt buộc)</span></label>
+    <textarea id="rz" class="textarea" maxlength="500" ${invalid?'aria-invalid="true" aria-describedby="rz-err"':'aria-describedby="rz-help"'}>${reason}</textarea>
+    ${invalid?`<p class="err" id="rz-err">${ic('alert','sm')}Nhập lý do từ 5 đến 500 ký tự.</p>`:`<p class="help" id="rz-help">Thành viên sẽ thấy lý do này trong lịch sử truy cập.</p>`}
+    <p class="label12 tnum" style="text-align:right">${reason.length}/500</p></div>
+    ${v==="conflict"?`<p class="err" role="alert">${ic('alert','sm')}Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.</p>`:""}`;
+  const busy = v==="starting";
+  const overlay = dialog("Xem với tư cách Nguyễn Minh Anh", "Phiên chỉ xem, tối đa 30 phút, và mọi thao tác được ghi lại. Thành viên sẽ thấy lần truy cập này trong lịch sử.",
+    `<button class="btn secondary" ${busy?'disabled':''}>Huỷ</button><button class="btn primary" ${busy?'aria-busy="true" aria-disabled="true"':''} ${v==="conflict"?'disabled':''} data-go="D11">${busy?'<span class="spin" aria-hidden="true"></span>':ic('eye','sm')}Bắt đầu xem</button>`, extra);
+  return D6("minh-anh").replace(/$/, overlay);
+}
+
+/* ================= member screens under impersonation ================= */
+function dashboard(v){
+  if(v==="loading") return `<h1 class="page-title" style="margin-bottom:16px">Tổng quan</h1>${loading("Tổng quan",3)}`;
+  return `<h1 class="page-title" style="margin-bottom:16px">Tổng quan</h1>
+    <section class="hero"><p class="label12">Giá trị tài sản ròng</p><p class="val">12.002.000.000 ₫</p><p class="muted small tnum">cập nhật 12/09/2026</p></section>
+    <section class="card" style="margin-top:16px"><h3>Tài khoản ngoại tệ</h3>
+      <div class="row-line"><span>Tiền gửi USD</span><span class="tnum" style="text-align:right"><b>20.000 USD</b><br><span class="muted">≈ 502.000.000 ₫</span></span></div>
+      <p class="label12 tnum" style="margin-top:8px">Tỷ giá 1 USD = 25.100 VND, cập nhật 12/09/2026</p>
+    </section>`;
+}
+const D11 = v => memberShell({route:"Tổng quan", active:"Tổng quan", imp:true, body:dashboard(v)});
+
+function D12(v){
+  if(v==="ended") return `<div class="ended"><div class="gate-card" role="alertdialog" aria-labelledby="end-t">
+    <span class="gate-mark">Rikkaus · Quản trị</span>${ic('clock')}
+    <h2 class="page-title" id="end-t">Phiên xem đã kết thúc</h2>
+    <p class="muted">Quay lại hồ sơ thành viên.</p>
+    <button class="btn primary block" data-go="D6/minh-anh">Về cổng quản trị</button></div></div>`;
+  const body = `<a class="crumb" href="#">${ic('back','sm')}Tiền gửi USD</a>
+    <h1 class="page-title" style="margin-bottom:16px">Cập nhật số dư</h1>
+    <section class="card"><div style="display:grid;gap:16px">
+      <div class="field"><label for="b1">Số dư <span class="req">(bắt buộc)</span></label><div style="display:flex;gap:8px;align-items:center"><input id="b1" class="input tnum" inputmode="numeric" value="21.500"><span class="muted">USD</span></div><p class="help tnum">≈ 539.650.000 ₫ theo 1 USD = 25.100 VND</p></div>
+      <div class="field"><label for="b2">Ngày định giá</label><input id="b2" class="input tnum" value="03/12/2026"></div>
+      <button class="btn primary block">Lưu</button></div></section>`;
+  return memberShell({route:"Tài sản & Nợ", active:"Tài sản & Nợ", imp:true, body, addBtn:false, overlay:toast("Phiên hỗ trợ chỉ cho phép xem. Thay đổi chưa được lưu.", true)});
+}
+
+function D13(v){
+  const on = !(v==="withdrawn");
+  const entries = (v==="empty"||v==="withdrawn-empty") ? [] : [
+    ...(v==="active"?[{admin:"Trịnh Thiện", reason:"Đối chiếu khoản vay mua nhà", time:"03/12/2026 23:02 – đang diễn ra", n:"3 yêu cầu", st:["Đang diễn ra","warning"]}]:[]),
+    {admin:"Trịnh Thiện", reason:"Kiểm tra số dư USD hiển thị sai", time:"03/12/2026 22:40 – 22:52", n:"14 yêu cầu", st:["Đã thoát","neutral"]},
+  ];
+  let list;
+  if(v==="loading") list = loading("lịch sử", 2);
+  else if(v==="error") list = reqError("lịch sử truy cập");
+  else if(!entries.length) list = `<div class="empty" style="border-style:solid"><h4>Chưa có lần truy cập hỗ trợ nào</h4><p class="muted">Khi đội ngũ Rikkaus xem dữ liệu của bạn để hỗ trợ, mỗi lần sẽ hiện ở đây.</p></div>`;
+  else list = entries.map(e=>`<article class="hist-item"><div class="top"><b>${e.admin}</b>${pill(e.st)}</div><p class="reason">${e.reason}</p><p class="muted small tnum">${e.time} · ${e.n} · chỉ xem</p></article>`).join("");
+  const overlay = v==="confirm" ? dialog("Rút lại đồng ý?", "Phiên hỗ trợ đang diễn ra (nếu có) sẽ kết thúc ngay.", `<button class="btn secondary">Giữ nguyên</button><button class="btn danger">Rút lại</button>`)
+                : v==="withdrawn" ? toast("Đã rút lại đồng ý hỗ trợ truy cập.") : "";
+  return memberShell({route:"Hồ sơ & cài đặt", active:"", overlay, body:`
+    <a class="crumb" href="#">${ic('back','sm')}Hồ sơ &amp; cài đặt</a>
+    <h1 class="page-title" style="margin-bottom:16px">Lịch sử truy cập hỗ trợ</h1>
+    <section class="card"><div class="switch">
+      <div><h3 id="c-l">Cho phép hỗ trợ truy cập chỉ xem</h3><p class="meta">${on?"Đội ngũ Rikkaus có thể xem dữ liệu của bạn khi cần hỗ trợ, tối đa 30 phút mỗi lần, không thể thay đổi gì.":"Đội ngũ Rikkaus không thể xem dữ liệu của bạn."}</p>
+      <p class="label12 tnum" style="margin-top:8px">${on?"Đồng ý ghi nhận 15/11/2026 09:31":"Rút đồng ý lúc 03/12/2026 23:05"}</p></div>
+      <div style="text-align:center"><button class="sw" role="switch" aria-checked="${on}" aria-labelledby="c-l"></button><span class="sw-state">${on?"Bật":"Tắt"}</span></div>
+    </div></section>
+    <section class="card"><h3>Các lần truy cập</h3>${list}</section>`});
+}
+
+/* ================= registry ================= */
+const MW = [360,768,1440], AW = [768,1440];
+const SCREENS = [
+  {id:"D1", t:"Đăng nhập bị từ chối: chưa được mời", route:"/sign-in", w:MW, v:[["default","Mặc định"]], r:D1},
+  {id:"D2", t:"Đăng nhập bị từ chối: tài khoản tạm khoá", route:"/sign-in", w:MW, v:[["default","Mặc định"]], r:D2},
+  {id:"D3", t:"Nhận lời mời và đồng ý hỗ trợ", route:"/welcome", w:MW, v:[["default","Chưa tick (mặc định)"],["ticked","Đã tick"],["submitting","Đang lưu"],["error","Lỗi kết nối"]], r:D3},
+  {id:"D4", t:"Cổng quản trị", route:"/admin/sign-in", w:MW, v:[["default","Mặc định"],["redirecting","Đang chuyển tới Google"]], r:v=>gate(v,false)},
+  {id:"D5", t:"Danh sách thành viên", route:"/admin/members", w:AW, admin:true, v:[["default","Mặc định"],["search","Tìm “minh”"],["filtered","Lọc: Tạm khoá"],["nomatch","Không khớp"],["loading","Đang tải"],["error","Lỗi"]], r:D5},
+  {id:"D6", t:"Chi tiết thành viên", route:"/admin/members/[memberId]", w:AW, admin:true, v:[["minh-anh","Minh Anh"],["phuc","Phúc: tạm khoá"],["thien","Chính mình"],["self-error","Lỗi tự thay đổi"],["last-admin","Lỗi admin cuối"],["suspend-confirm","Xác nhận tạm khoá"],["saved","Đã lưu"],["loading","Đang tải"],["notfound","Không mở được"]], r:D6},
+  {id:"D7", t:"Lời mời", route:"/admin/invitations", w:AW, admin:true, v:[["default","Mặc định"],["sending","Đang gửi"],["sent","Đã gửi"],["exists","Trùng lời mời"],["member","Đã là thành viên"],["invalid","Email sai"],["revoke","Xác nhận thu hồi"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D7},
+  {id:"D8", t:"Nhật ký kiểm tra", route:"/admin/audit", w:AW, admin:true, v:[["default","Mặc định"],["filtered","Lọc theo thành viên"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D8},
+  {id:"D9", t:"Cài đặt beta_all_access", route:"/admin/settings", w:AW, admin:true, v:[["default","Bật"],["confirm","Xác nhận tắt"],["off","Đã tắt"],["loading","Đang tải"],["error","Lỗi"]], r:D9},
+  {id:"D10", t:"Hộp thoại lý do xem với tư cách", route:"/admin/members/[memberId]", w:AW, admin:true, v:[["default","Trống"],["short","Lý do quá ngắn"],["filled","Đã nhập"],["starting","Đang bắt đầu"],["conflict","409 chưa đồng ý"],["not-consented","Nút bị khoá"]], r:D10},
+  {id:"D11", t:"Banner phiên xem trên Tổng quan", route:"/ (phiên hỗ trợ)", w:MW, v:[["default","Mặc định"],["loading","Đang tải"]], r:D11},
+  {id:"D12", t:"Ghi bị chặn; phiên xem kết thúc", route:"/assets/… · kết thúc", w:MW, v:[["toast","Toast ghi bị chặn"],["ended","Phiên đã kết thúc"]], r:D12},
+  {id:"D13", t:"Lịch sử truy cập hỗ trợ", route:"/settings/support-access", w:MW, v:[["default","Mặc định"],["active","Phiên đang diễn ra"],["confirm","Xác nhận rút"],["withdrawn","Đã rút"],["empty","Trống"],["loading","Đang tải"],["error","Lỗi"]], r:D13},
+  {id:"D14", t:"Phiên admin hết hạn", route:"/admin/sign-in", w:MW, v:[["default","Toast trên cổng"]], r:()=>gate("default",true)},
+];
+const NOTES = {
+  D1:["Panel kết quả dùng tông info: đây là thông tin, không phải lỗi của người dùng.","Nút đưa lại về Google với lựa chọn tài khoản (prompt=select_account)."],
+  D2:["Tông warning, giọng điềm tĩnh; nói rõ dữ liệu được giữ nguyên.","Không nêu lý do tạm khoá hay ai đã khoá."],
+  D3:["Ô đồng ý nằm trong khối riêng có nhãn Tuỳ chọn, tách khỏi điều khoản. Không tick sẵn.","Bắt đầu luôn bấm được, dù có tick hay không. Lựa chọn gửi lên dưới dạng supportAccessConsent: true/false."],
+  D4:["Không có thanh app thành viên, không có liên kết về ứng dụng, không nhắc tới vai trò.","Người không phải admin hoàn tất cổng: replace('/') im lặng."],
+  D5:["≥1024px: bảng bảy cột. 768–1023px: mỗi hàng thành thẻ có nhãn.","Tìm kiếm lọc ngay khi gõ (debounce ~300ms); bộ lọc inline áp dụng ngay, mỗi chip bỏ được riêng."],
+  D6:["Không có thao tác nào trên chính mình: control bị khoá kèm lý do. Biến thể lỗi minh hoạ 409 nếu server vẫn từ chối.","Xem với tư cách khoá khi thành viên chưa đồng ý, bị tạm khoá, hoặc là chính mình.","Hộp thoại tạm khoá không đóng khi chạm nền; Huỷ là nút có focus mặc định."],
+  D7:["Lỗi trùng hiển thị dưới ô email, giữ nguyên giá trị đã nhập.","Thu hồi cần xác nhận; nút huỷ diệt tách xa nút Huỷ."],
+  D8:["Hiện cả nhãn tiếng Việt và mã type để đối chiếu với log server.","Đường dẫn là path template, không có tham số hay nội dung yêu cầu. Lý do truy cập không hiện ở đây."],
+  D9:["Tắt cần xác nhận; Bật lại không cần (mở rộng quyền, không mất gì).","Trạng thái switch có cả chữ Bật/Tắt, không chỉ màu."],
+  D10:["Trường lý do kiểm tra khi rời ô và khi bấm Bắt đầu xem, không kiểm tra khi đang gõ.","Bắt đầu xem → ứng dụng thành viên dưới banner (D11)."],
+  D11:["Banner không đóng được. Thoát kết thúc phiên ở server rồi về /admin/members/[memberId].","Nút Thêm vẫn hiện như thành viên thấy; mọi lần lưu đều bị chặn (D12)."],
+  D12:["Toast giữ ≥5 giây, có nút đóng; giá trị đã nhập vẫn còn trên form.","Phiên kết thúc khi hết 30 phút, thành viên rút đồng ý hoặc bị tạm khoá: cùng một màn hình."],
+  D13:["Lý do do admin nhập hiện nguyên văn cho thành viên.","Rút đồng ý cần xác nhận; bật lại không cần."],
+  D14:["Toast trên cổng, không lấy focus. Tải lại trang cũng về cổng (token admin chỉ nằm trong bộ nhớ)."],
+};
+const COPY_EXTRA = [
+  ["Menu cổng quản trị","Thành viên · Lời mời · Nhật ký kiểm tra · Cài đặt · nhãn khu vực “Quản trị” · Đăng xuất"],
+  ["Hồ sơ & cài đặt (hàng mới)","Truy cập hỗ trợ → trang “Lịch sử truy cập hỗ trợ”"],
+  ["D3 điều khoản","Điều khoản dùng thử: Rikkaus đang thử nghiệm; tính năng và giao diện có thể thay đổi. / Dữ liệu tài chính bạn nhập chỉ dùng để tính toán cho chính bạn. / Bạn đăng nhập bằng Google; Rikkaus không lưu mật khẩu của bạn. · Nhãn khối đồng ý: Tuỳ chọn"],
+  ["D3 lỗi lưu","Chưa lưu được lựa chọn của bạn / Kết nối bị gián đoạn. Lựa chọn đồng ý vẫn giữ nguyên trên màn hình; hãy bấm Bắt đầu lần nữa."],
+  ["D5 cột và bộ lọc","Tìm thành viên (Tên hoặc email) · Trạng thái · Gói · Vai trò · Tất cả · Hỗ trợ truy cập: Đã đồng ý / Chưa đồng ý · Tham gia · Đăng nhập gần nhất · Mời thành viên"],
+  ["D5 không khớp","Không có thành viên khớp “{q}” / Không có tên hay email nào chứa từ khoá này. Lời mời đang chờ nằm ở mục Lời mời. / Xoá từ khoá"],
+  ["D6 tạm khoá","Tạm khoá {tên}? / Thành viên sẽ bị đăng xuất khỏi mọi thiết bị và phiên hỗ trợ đang diễn ra (nếu có) sẽ kết thúc. Dữ liệu được giữ nguyên. / Tạm khoá · Huỷ · Mở khoá tài khoản"],
+  ["D6 thẻ","Thông tin · Hỗ trợ truy cập chỉ xem · Trạng thái tài khoản · Vai trò và gói · Lưu thay đổi · Đã lưu thay đổi cho {tên}."],
+  ["D7","Mời thành viên mới · Gửi lời mời · Nhập một địa chỉ email hợp lệ, ví dụ ten@example.com. · Thu hồi lời mời gửi {email}? / Email này sẽ không đăng nhập được Rikkaus cho tới khi được mời lại. / Thu hồi · Huỷ · Chưa có lời mời nào đang chờ · Đã tạo lời mời cho {email}, gói {gói}."],
+  ["D8 loại sự kiện","Cấp quyền quản trị ban đầu · Đăng nhập quản trị · Từ chối đăng nhập quản trị · Tạo lời mời · Thu hồi lời mời · Nhận lời mời · Đổi trạng thái · Đổi gói · Đổi vai trò · Đổi cài đặt · Đổi đồng ý hỗ trợ · Bắt đầu xem với tư cách · Yêu cầu trong phiên xem · Kết thúc phiên xem"],
+  ["D8 trống","Không có sự kiện nào trong khoảng này / Thử mở rộng khoảng ngày hoặc bỏ bộ lọc loại."],
+  ["D9","Mở khoá toàn bộ cho gói Miễn phí (tên switch) · Bật / Tắt · Đã tắt mở khoá toàn bộ cho gói Miễn phí."],
+  ["D10 trường lý do","Trợ giúp: Thành viên sẽ thấy lý do này trong lịch sử truy cập. · Lỗi: Nhập lý do từ 5 đến 500 ký tự."],
+  ["D13","Cho phép hỗ trợ truy cập chỉ xem · Đồng ý ghi nhận {ngày giờ} · Rút đồng ý lúc {ngày giờ} · Các lần truy cập · Đang diễn ra · Đã rút lại đồng ý hỗ trợ truy cập."],
+  ["Kết thúc phiên (endCause)","EXITED: Đã thoát (hợp đồng §9) · EXPIRED: Hết thời gian · CONSENT_WITHDRAWN: Đã rút đồng ý · REVOKED: Bị kết thúc"],
+  ["Lỗi tải chung","Không tải được {mục} / Máy chủ chưa phản hồi. Chưa có thay đổi nào bị mất. / Thử lại"],
+];
+const FLOWS = [
+  ["Người lạ đăng nhập","/sign-in",["D1"],"Dùng tài khoản Google khác"],
+  ["Thành viên mới nhận lời mời","/sign-in → /welcome",["D3/default","D3/ticked","D3/submitting"],"Tổng quan"],
+  ["Admin mời thành viên","/admin/sign-in",["D4","D5","D7/default","D7/sending","D7/sent"],"Lời mời đang chờ"],
+  ["Xem với tư cách để hỗ trợ","/admin/members",["D5","D6/minh-anh","D10/filled","D11","D12/toast","D11"],"Thoát → D6"],
+  ["Phiên hết giờ","D11",["D11","D12/ended","D6/minh-anh"],"Hồ sơ thành viên"],
+  ["Thành viên rút đồng ý","/settings/support-access",["D13/default","D13/confirm","D13/withdrawn"],"Phiên đang chạy (nếu có) kết thúc"],
+  ["Tắt beta cho gói Miễn phí","/admin/settings",["D9/default","D9/confirm","D9/off"],"Áp dụng ngay"],
+  ["Tạm khoá thành viên","/admin/members/[id]",["D6/minh-anh","D6/suspend-confirm","D6/phuc"],"Thành viên thấy D2 ở lần đăng nhập sau"],
+];
+
+/* ================= render ================= */
+const state = {s:"D1", v:"default", w:360};
+const $ = id => document.getElementById(id);
+const solo = new URLSearchParams(location.search).has("solo");
+if(solo) document.body.classList.add("solo");
+
+function parseHash(){
+  const [s,v,w] = decodeURIComponent(location.hash.slice(1)).split("/");
+  const sc = SCREENS.find(x=>x.id===s);
+  if(!sc) return;
+  state.s = s;
+  state.v = sc.v.some(x=>x[0]===v) ? v : sc.v[0][0];
+  state.w = sc.w.includes(+w) ? +w : sc.w[0];
+}
+function go(target){
+  const [s,v] = target.split("/");
+  const sc = SCREENS.find(x=>x.id===s);
+  state.s = s; state.v = v && sc.v.some(x=>x[0]===v) ? v : sc.v[0][0];
+  if(!sc.w.includes(state.w)) state.w = sc.w[0];
+  render(true);
+}
+function render(push){
+  const sc = SCREENS.find(x=>x.id===state.s);
+  if(push) history.replaceState(null,"",location.search+"#"+[state.s,state.v,state.w].join("/"));
+  const frame = $("frame");
+  frame.className = "frame" + (sc.admin?" admin":"") + ([ "D11","D12","D13"].includes(sc.id) && state.w<768 ? " has-bottomnav":"");
+  frame.innerHTML = sc.r(state.v);
+  frame.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();go(el.dataset.go)}));
+  frame.querySelectorAll("[data-toggle=D3]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();go("D3/"+(state.v==="ticked"?"default":"ticked"))}));
+  frame.querySelectorAll(".x").forEach(el=>el.addEventListener("click",()=>el.closest(".toast").remove()));
+  if(solo){ frame.style.width = state.w+"px"; $("scaler").style.width = state.w+"px"; document.title = `${sc.id} ${state.v} ${state.w}`; return; }
+  $("cap-left").innerHTML = `<strong>${sc.id} · ${sc.t}</strong> · <code>${sc.route}</code>`;
+  $("cap-right").textContent = `Khung ${state.w}px · trạng thái: ${sc.v.find(x=>x[0]===state.v)[1]}`;
+  $("notes").innerHTML = (NOTES[sc.id]||[]).map(n=>`<li>${n}</li>`).join("");
+  paintToolbar(); fit();
+}
+function fit(){
+  if(solo) return;
+  const avail = $("fit").parentElement.clientWidth;
+  const sc = Math.min(1, avail/state.w);
+  const scaler = $("scaler"), frame = $("frame");
+  frame.style.width = state.w+"px";
+  scaler.style.width = state.w+"px";
+  scaler.style.transform = `scale(${sc})`;
+  $("fit").style.height = (frame.offsetHeight*sc)+"px";
+}
+function paintToolbar(){
+  const sc = SCREENS.find(x=>x.id===state.s);
+  $("tb-screens").innerHTML = `<span class="tb-label">Màn hình</span>` + SCREENS.map(x=>`<button class="chip" aria-pressed="${x.id===state.s}" title="${x.t}" data-s="${x.id}"><span class="n">${x.id}</span>${x.t.split(":")[0].split(";")[0]}</button>`).join("");
+  $("tb-variants").innerHTML = `<span class="tb-label">Trạng thái</span>` + sc.v.map(([k,t])=>`<button class="chip" aria-pressed="${k===state.v}" data-v="${k}">${t}</button>`).join("");
+  $("tb-widths").innerHTML = `<span class="tb-label">Khung</span>` + MW.map(w=>`<button class="chip" aria-pressed="${w===state.w}" data-w="${w}" ${sc.w.includes(w)?"":"disabled title='Cổng quản trị tối thiểu 768px'"}>${w}px</button>`).join("") + (sc.admin?`<span class="small muted" style="margin-left:8px">Cổng quản trị: desktop-first, dùng được từ 768px.</span>`:"");
+  $("tb-screens").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>go(b.dataset.s));
+  $("tb-variants").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{state.v=b.dataset.v;render(true)});
+  $("tb-widths").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{state.w=+b.dataset.w;render(true)});
+}
+
+function buildStatic(){
+  const KEY="rikkaus-review-201";
+  let po={}; try{po=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+  $("inventory").querySelector("tbody").innerHTML = SCREENS.map(s=>`<tr><td><b>${s.id}</b></td><td><button class="linkish" data-go="${s.id}">${s.t}</button></td><td><code>${s.route}</code></td><td class="tnum">${s.w.join(" · ")}</td><td>${s.v.map(v=>v[1]).join(", ")}</td><td>${pill(["Sẵn sàng review","info"])}</td><td><select data-po="${s.id}" aria-label="Quyết định PO cho ${s.id}">${["Chưa duyệt","Duyệt","Cần sửa","Từ chối"].map(o=>`<option ${po[s.id]===o?"selected":""}>${o}</option>`).join("")}</select></td></tr>`).join("");
+  document.querySelectorAll("[data-po]").forEach(sel=>sel.onchange=()=>{po[sel.dataset.po]=sel.value;try{localStorage.setItem(KEY,JSON.stringify(po))}catch{}});
+  $("flows").querySelector("tbody").innerHTML = FLOWS.map(([n,s,steps,end])=>`<tr><td><b>${n}</b></td><td><code>${s}</code></td><td>${steps.map(x=>`<button class="linkish" data-go="${x}">${x}</button>`).join(" → ")}</td><td>${end}</td></tr>`).join("");
+  $("copy-extra").querySelector("tbody").innerHTML = COPY_EXTRA.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join("");
+  document.querySelectorAll(".rv-section [data-go]").forEach(b=>b.onclick=()=>{go(b.dataset.go);$("stage").focus();window.scrollTo({top:0})});
+  const toks=[["canvas","#F6F4EF"],["surface","#FFFFFF"],["surfaceSubtle","#F1EEE7"],["ink","#121A26"],["inkSecondary","#5A6472"],["border","#DDD8CD"],["controlBorder","#858992"],["brandNavy","#0A2240"],["primary","#0F2E57"],["primaryContainer","#E8EDF4"],["goldLight","#C9A66B"],["success","#15803D"],["warning","#8A5A00"],["error","#A6192E"],["info","#1F4E8C"]];
+  $("tokens").innerHTML = toks.map(([n,h])=>`<span class="tok"><i style="background:${h}"></i><code>color.${n}</code> ${h}</span>`).join("") + `<span class="tok">Inter 400/500/600 · Source Serif 4 300/500 (wordmark, tiêu đề ≥24pt)</span><span class="tok">Radius 2pt · dialog 4pt · chạm ≥44pt</span>`;
+  $("demo-banner-360").innerHTML = banner(27);
+  $("demo-banner-1024").innerHTML = banner(4);
+  $("demo-pills").innerHTML = [L.role.ADMIN,L.role.MEMBER,L.status.ACTIVE,L.status.SUSPENDED,L.plan.FREE,L.plan.PAID,L.consent.true,L.consent.false,L.inv.PENDING,L.inv.ACCEPTED,L.inv.REVOKED].map(pill).join("");
+}
+
+parseHash();
+if(!solo) buildStatic();
+render(false);
+window.addEventListener("resize", fit);
+window.addEventListener("hashchange", ()=>{parseHash();render(false)});
+if(document.fonts) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

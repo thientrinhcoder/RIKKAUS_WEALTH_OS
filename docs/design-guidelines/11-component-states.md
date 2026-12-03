@@ -61,3 +61,27 @@ Issue #36 owns this shared visual anatomy. Issue #37 owns its production compone
 implementation. Identity issue #40 owns session, account, ownership, and access behavior. Later
 domain work owns record-specific validation, transport errors, destructive consequences, and undo
 policy.
+
+### 11.2 Support-access (impersonation) banner
+
+Added for MVP 1D (design #201). While an Admin views the member app with a member's consent, the
+app shows one persistent banner. It is the only new shared component the membership feature needs;
+every other state reuses the primitives above. The review board is
+[`membership-admin-portal-review.html`](../membership-admin-portal-review.html) (screen D11).
+
+- **Placement:** the first row of the shell, above the navy top app bar, on every member screen for
+  the whole session, at every breakpoint. It never covers content; the shell reserves its height.
+- **Copy:** `Bạn đang xem với tư cách {tên thành viên} · còn {n} phút · Thoát`, where `Thoát` is a
+  button. Minutes round up. The copy lives in the feature contract; do not reword it here.
+- **Chrome:** warning tint `#FBEFD9`, a 2pt `color.warning` bottom rule, an eye icon in
+  `color.warning`, body text in `color.ink` (supporting role). `Thoát` is a secondary-style button in
+  `color.warning` on white, at least 44pt high. Colour is never the only signal: the icon and the
+  text both say the session is a viewing session.
+- **Behaviour:** not dismissible and has no close control. `Thoát` ends the session on the server
+  and returns to the member's admin record. Expiry, withdrawn consent or suspension replace the app
+  with the session-ended screen, not a toast.
+- **Narrow widths:** at 360pt the text wraps to two lines and `Thoát` stays on the right; the text
+  never truncates the member's name.
+- **Assistive technology:** a `region` landmark named `Phiên hỗ trợ chỉ xem`, the first Tab stop
+  after the skip link. The countdown is not announced each minute; one polite status message is
+  raised when 5 minutes remain.

@@ -70,3 +70,7 @@ applicable items:
   (issue #49, design #48), the top app bar avatar opens **Hồ sơ & cài đặt** instead of the
   sign-out confirmation, and that sign-out moves into that hub (section 6.1). This supersedes the
   2026-11-28 one-tap decision; sign-out is now two taps from any screen instead of one.
+- 2026-12-03: design #201 (MVP 1D) added the support-access banner as section 11.2 of
+  [part 11](11-component-states.md). It is the only new shared component for membership and the
+  admin portal. Product Owner acceptance is pending on the review board
+  [`membership-admin-portal-review.html`](../membership-admin-portal-review.html).
