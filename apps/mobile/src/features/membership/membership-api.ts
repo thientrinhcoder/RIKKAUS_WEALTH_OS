@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { useApiClient } from '@/api';
@@ -7,7 +7,15 @@ import { SessionUserSchema } from '@/features/identity/session-schema';
 export const SupportAccessSchema = z.object({
   consentGranted: z.boolean(),
   consentRecordedAt: z.string().nullable(),
-  activeSession: z.unknown(),
+  /** The support session running right now, if any; withdrawing consent ends it at once. */
+  activeSession: z
+    .object({
+      sessionId: z.string(),
+      adminDisplayName: z.string().nullable(),
+      startedAt: z.string(),
+      expiresAt: z.string(),
+    })
+    .nullable(),
 });
 
 export const SupportAccessEntrySchema = z.object({
@@ -21,16 +29,6 @@ export const SupportAccessEntrySchema = z.object({
 });
 
 export type SupportAccessEntry = z.infer<typeof SupportAccessEntrySchema>;
-
-const HistoryPageSchema = z.object({
-  items: z.array(SupportAccessEntrySchema),
-  page: z.number(),
-  size: z.number(),
-  totalItems: z.number(),
-  totalPages: z.number(),
-});
-
-export const HISTORY_PAGE_SIZE = 20;
 
 export function useAcceptInvitation() {
   const client = useApiClient();
@@ -61,17 +59,16 @@ export function useSupportAccessQuery() {
   });
 }
 
-export function useSupportHistoryQuery(page: number) {
+/** Every support session on this account, newest first; the list is whole and unpaged. */
+export function useSupportHistoryQuery() {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: ['support-access', 'history', page],
-    placeholderData: keepPreviousData,
+    queryKey: ['support-access', 'history'],
     queryFn: async ({ signal }) =>
       (
         await client.request('get', '/api/v1/me/support-access/history', {
-          query: { page, size: HISTORY_PAGE_SIZE },
-          schema: HistoryPageSchema,
+          schema: z.array(SupportAccessEntrySchema),
           signal,
         })
       ).data,

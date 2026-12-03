@@ -6,7 +6,6 @@ import type { MemberPlan, MemberRole, MemberStatus } from '@/api';
 import { CardShell, RecordRow } from '@/components/data';
 import { EmptyState, LoadingState } from '@/components/feedback';
 import { SearchField, SelectField } from '@/components/form';
-import { PageControls } from '@/features/membership/page-controls';
 import { QueryError } from '@/features/membership/query-error';
 import { spacing } from '@/ui/tokens';
 import { useMembersQuery, type MemberFilters } from './admin-api';
@@ -15,7 +14,7 @@ import { formatDay, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 
 const SEARCH_DEBOUNCE_MS = 300;
-const EMPTY_FILTERS: MemberFilters = { q: '', status: '', plan: '', role: '', page: 0 };
+const EMPTY_FILTERS: MemberFilters = { q: '', status: '', plan: '', role: '' };
 
 /** `/admin/members`: search and filter every account, then open one. */
 export function MembersScreen() {
@@ -26,10 +25,7 @@ export function MembersScreen() {
 
   useEffect(() => {
     const timer = setTimeout(
-      () =>
-        setFilters((current) =>
-          current.q === search ? current : { ...current, q: search, page: 0 },
-        ),
+      () => setFilters((current) => (current.q === search ? current : { ...current, q: search })),
       SEARCH_DEBOUNCE_MS,
     );
 
@@ -37,7 +33,7 @@ export function MembersScreen() {
   }, [search]);
 
   function filter(change: Partial<MemberFilters>) {
-    setFilters((current) => ({ ...current, ...change, page: 0 }));
+    setFilters((current) => ({ ...current, ...change }));
   }
 
   return (
@@ -97,7 +93,7 @@ export function MembersScreen() {
           onRetry={() => void members.refetch()}
           testID="admin-members-error"
         />
-      ) : members.data.items.length === 0 ? (
+      ) : members.data.length === 0 ? (
         <EmptyState
           actionLabel="Xoá bộ lọc"
           detail="Thử từ khoá khác hoặc bỏ bớt bộ lọc."
@@ -110,7 +106,7 @@ export function MembersScreen() {
         />
       ) : (
         <CardShell testID="admin-members-list">
-          {members.data.items.map((member) => (
+          {members.data.map((member) => (
             <RecordRow
               category={member.email}
               date={`Tham gia ${formatDay(member.joinedAt) ?? '—'}`}
@@ -126,12 +122,6 @@ export function MembersScreen() {
               title={nameOf(member)}
             />
           ))}
-          <PageControls
-            onChange={(page) => setFilters((current) => ({ ...current, page }))}
-            page={members.data.page}
-            testID="admin-members-pager"
-            totalPages={members.data.totalPages}
-          />
         </CardShell>
       )}
     </View>

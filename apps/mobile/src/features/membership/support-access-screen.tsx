@@ -12,7 +12,7 @@ import {
   SettingsSectionTitle,
 } from '@/features/settings/settings-screen-frame';
 import { formatTimestamp, parseInstant } from '@/time';
-import { spacing } from '@/ui/tokens';
+import { radius, spacing, statusTints } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import {
   useSetSupportConsent,
@@ -20,7 +20,6 @@ import {
   useSupportHistoryQuery,
   type SupportAccessEntry,
 } from './membership-api';
-import { PageControls } from './page-controls';
 import { QueryError } from './query-error';
 
 const END_CAUSE_LABEL: Record<NonNullable<SupportAccessEntry['endCause']>, string> = {
@@ -44,8 +43,7 @@ export function SupportAccessScreen() {
   const router = useRouter();
   const theme = useAppTheme();
   const access = useSupportAccessQuery();
-  const [page, setPage] = useState(0);
-  const history = useSupportHistoryQuery(page);
+  const history = useSupportHistoryQuery();
   const setConsent = useSetSupportConsent();
   const { confirm, dialog } = useConfirm();
   const [consentError, setConsentError] = useState<string | null>(null);
@@ -75,6 +73,7 @@ export function SupportAccessScreen() {
   }
 
   const granted = setConsent.isPending ? setConsent.variables : access.data?.consentGranted;
+  const active = access.data?.activeSession ?? null;
   const recordedAt = timeOf(access.data?.consentRecordedAt ?? null);
 
   return (
@@ -116,6 +115,23 @@ export function SupportAccessScreen() {
               />
             </View>
           )}
+          {active ? (
+            <View
+              accessibilityLiveRegion="polite"
+              style={[
+                styles.active,
+                {
+                  backgroundColor: statusTints.warning.fill,
+                  borderColor: statusTints.warning.border,
+                },
+              ]}
+              testID="support-access-active"
+            >
+              <Text style={{ color: statusTints.warning.text }} variant="bodyMedium">
+                {`Đang có phiên hỗ trợ: ${active.adminDisplayName ?? 'Đội ngũ Rikkaus'} đang xem dữ liệu của bạn từ ${timeOf(active.startedAt) ?? '—'}, kết thúc muộn nhất ${timeOf(active.expiresAt) ?? '—'}. Rút lại đồng ý sẽ kết thúc phiên này ngay.`}
+              </Text>
+            </View>
+          ) : null}
           {consentError ? (
             <Text
               accessibilityRole="alert"
@@ -139,7 +155,7 @@ export function SupportAccessScreen() {
             onRetry={() => void history.refetch()}
             testID="support-history-error"
           />
-        ) : history.data.items.length === 0 ? (
+        ) : history.data.length === 0 ? (
           <StateView
             detail={
               <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
@@ -153,7 +169,7 @@ export function SupportAccessScreen() {
           />
         ) : (
           <CardShell>
-            {history.data.items.map((entry) => {
+            {history.data.map((entry) => {
               const started = timeOf(entry.startedAt);
               const ended = timeOf(entry.endedAt);
 
@@ -173,12 +189,6 @@ export function SupportAccessScreen() {
                 />
               );
             })}
-            <PageControls
-              onChange={setPage}
-              page={history.data.page}
-              testID="support-history-pager"
-              totalPages={history.data.totalPages}
-            />
           </CardShell>
         )}
       </View>
@@ -195,6 +205,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
+  },
+  active: {
+    borderRadius: radius.input,
+    borderWidth: 1,
+    padding: spacing.sm,
   },
   consentCopy: {
     flex: 1,

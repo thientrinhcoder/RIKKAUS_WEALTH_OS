@@ -13,14 +13,13 @@ import {
 import { useAdminSessionStore } from './admin-session';
 
 /** Every admin query key starts with `admin`, so ending the admin session drops them all. */
-export const PAGE_SIZE = 20;
+export const AUDIT_PAGE_SIZE = 50;
 
 export interface MemberFilters {
   q: string;
   status: MemberStatus | '';
   plan: MemberPlan | '';
   role: MemberRole | '';
-  page: number;
 }
 
 function orUndefined<T extends string>(value: T | ''): T | undefined {
@@ -41,17 +40,15 @@ export function useMembersQuery(filters: MemberFilters) {
             status: orUndefined(filters.status),
             plan: orUndefined(filters.plan),
             role: orUndefined(filters.role),
-            page: filters.page,
-            size: PAGE_SIZE,
           },
-          schema: pageSchema(AdminMemberSchema),
+          schema: z.array(AdminMemberSchema),
           signal,
         })
       ).data,
   });
 }
 
-/** Every account for a filter picker. The pilot has a handful of members, so one page holds them. */
+/** Every account, for the audit log's member filter. Lists are whole and unpaged. */
 export function useMemberOptionsQuery() {
   const { client } = useAdminSessionStore();
 
@@ -60,11 +57,10 @@ export function useMemberOptionsQuery() {
     queryFn: async ({ signal }) =>
       (
         await client.request('get', '/api/v1/admin/members', {
-          query: { page: 0, size: 100 },
-          schema: pageSchema(AdminMemberSchema),
+          schema: z.array(AdminMemberSchema),
           signal,
         })
-      ).data.items,
+      ).data,
   });
 }
 
@@ -229,7 +225,7 @@ export function useAuditEventsQuery(filters: AuditFilters) {
             from: filters.from ? startOfDayInstant(filters.from) : undefined,
             to: filters.to ? endOfDayInstant(filters.to) : undefined,
             page: filters.page,
-            size: PAGE_SIZE,
+            size: AUDIT_PAGE_SIZE,
           },
           schema: pageSchema(AuditEventSchema),
           signal,

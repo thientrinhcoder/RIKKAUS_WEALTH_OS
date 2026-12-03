@@ -6,7 +6,7 @@ import { Checkbox, Text } from 'react-native-paper';
 import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ScreenHeading } from '@/components/shell/screen-heading';
-import { useSessionStore } from '@/features/identity';
+import { useSession, useSessionStore } from '@/features/identity';
 import { sansFamilyFor } from '@/ui/fonts';
 import { radius, rules, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
@@ -26,6 +26,8 @@ export function WelcomeScreen() {
   const store = useSessionStore();
   const accept = useAcceptInvitation();
   const [consent, setConsent] = useState(false);
+  /** An API that predates plans omits it; every such account is on the Free plan. */
+  const plan = useSession().user?.plan ?? 'FREE';
   const [error, setError] = useState<string | null>(null);
 
   function start() {
@@ -74,7 +76,7 @@ export function WelcomeScreen() {
         <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyLarge">
           Bạn đã được mời dùng thử với gói{' '}
           <Text style={{ color: theme.colors.onSurface, fontFamily: sansFamilyFor('600') }}>
-            Miễn phí
+            {plan === 'PAID' ? 'Trả phí' : 'Miễn phí'}
           </Text>{' '}
           — trong giai đoạn thử nghiệm, mọi tính năng đều mở.
         </Text>

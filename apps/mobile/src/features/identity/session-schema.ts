@@ -14,6 +14,8 @@ export const SessionUserSchema = z.object({
    * invitations omits it; those accounts predate invitations too, so it reads as accepted.
    */
   invitationAccepted: z.boolean().optional().default(true),
+  /** The plan the member was invited with, named on `/welcome`. */
+  plan: z.enum(['FREE', 'PAID']).optional(),
   /** Present, and true, only for an Admin. Never rendered: it only decides who may see the gate. */
   adminPortal: z.boolean().optional(),
 });

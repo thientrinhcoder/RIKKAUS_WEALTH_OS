@@ -34,6 +34,7 @@ export interface PendingSchemas {
     email: string;
     displayName: string | null;
     invitationAccepted: boolean;
+    plan?: MemberPlan;
     adminPortal?: boolean;
   };
   AdminIdentity: { id: string; email: string; displayName: string | null };
@@ -90,7 +91,12 @@ export interface PendingSchemas {
   SupportAccessResponse: {
     consentGranted: boolean;
     consentRecordedAt: string | null;
-    activeSession: unknown;
+    activeSession: {
+      sessionId: string;
+      adminDisplayName: string | null;
+      startedAt: string;
+      expiresAt: string;
+    } | null;
   };
   SupportAccessEntry: {
     sessionId: string;
@@ -103,7 +109,7 @@ export interface PendingSchemas {
   };
 }
 
-/** The page envelope agreed for the admin and history lists (`page` counts from 0). */
+/** The page envelope of `GET /admin/audit-events`, the one paged list (`page` counts from 0). */
 export interface PageOf<T> {
   items: T[];
   page: number;
@@ -163,7 +169,7 @@ export interface PendingPaths {
     put: Op<{ 200: Json<S['SupportAccessResponse']> }, { granted: boolean }>;
   }>;
   '/api/v1/me/support-access/history': PathItem<{
-    get: Op<{ 200: Json<PageOf<S['SupportAccessEntry']>> }, never, never, PageQuery>;
+    get: Op<{ 200: Json<S['SupportAccessEntry'][]> }>;
   }>;
   '/api/v1/me/impersonation/end': PathItem<{ post: Op<{ 204: NoContent }> }>;
   '/api/v1/auth/admin/google': PathItem<{
@@ -178,10 +184,10 @@ export interface PendingPaths {
   '/api/v1/auth/admin/logout': PathItem<{ post: Op<{ 204: NoContent }> }>;
   '/api/v1/admin/members': PathItem<{
     get: Op<
-      { 200: Json<PageOf<S['AdminMember']>> },
+      { 200: Json<S['AdminMember'][]> },
       never,
       never,
-      PageQuery & { q?: string; status?: MemberStatus; plan?: MemberPlan; role?: MemberRole }
+      { q?: string; status?: MemberStatus; plan?: MemberPlan; role?: MemberRole }
     >;
   }>;
   '/api/v1/admin/members/{memberId}': PathItem<{
