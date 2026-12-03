@@ -62,14 +62,9 @@ public class ImpersonationSession {
     }
 
     /** Ends the session if it has not ended. Returns whether this call ended it. */
-    public boolean end(ImpersonationEndCause cause, Instant now) {
-        if (endedAt != null) {
-            return false;
-        }
-        this.endCause = cause;
-        // An expired session ended when it expired, not when somebody noticed.
-        this.endedAt = cause == ImpersonationEndCause.EXPIRED ? expiresAt : now;
-        return true;
+    /** When a session ended for this cause: an expired session ended when it expired, not when noticed. */
+    public Instant endTimeFor(ImpersonationEndCause cause, Instant now) {
+        return cause == ImpersonationEndCause.EXPIRED ? expiresAt : now;
     }
 
     public boolean hasEnded() {

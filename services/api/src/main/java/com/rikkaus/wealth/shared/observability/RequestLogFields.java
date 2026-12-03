@@ -20,6 +20,8 @@ import org.slf4j.MDC;
 public final class RequestLogFields {
 
     public static final String USER_ID = "userId";
+    /** The Admin behind a support session; {@code userId} is then the member being viewed. */
+    public static final String ACTOR_ID = "actorId";
     public static final String HTTP_METHOD = "httpMethod";
     public static final String HTTP_ROUTE = "httpRoute";
     public static final String HTTP_STATUS = "httpStatus";
@@ -33,9 +35,15 @@ public final class RequestLogFields {
         MDC.put(USER_ID, userId.toString());
     }
 
+    /** Called for a support session, so its log lines name the Admin acting and not only the member. */
+    public static void bindActor(UUID actorId) {
+        MDC.put(ACTOR_ID, actorId.toString());
+    }
+
     /** Called by whoever bound the user, in a {@code finally}, because Tomcat reuses threads. */
     public static void unbindUser() {
         MDC.remove(USER_ID);
+        MDC.remove(ACTOR_ID);
     }
 
     static String boundUser(HttpServletRequest request) {

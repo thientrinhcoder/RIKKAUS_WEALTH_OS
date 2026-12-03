@@ -35,7 +35,7 @@ class ProblemAccessDeniedHandler implements AccessDeniedHandler {
             HttpServletRequest request,
             HttpServletResponse response,
             AccessDeniedException accessDeniedException) {
-        if (SecurityPaths.isAdminApi(request.getRequestURI())) {
+        if (SecurityPaths.isAdminApi(SecurityPaths.pathOf(request))) {
             problemDetailWriter.write(request, response, ProblemType.NOT_FOUND);
             return;
         }

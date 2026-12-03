@@ -36,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ImpersonationService {
 
     static final Duration MAX_SESSION = Duration.ofMinutes(30);
+    private static final int MIN_REASON = 5;
+    private static final int MAX_REASON = 500;
 
     private static final Logger log = LoggerFactory.getLogger(ImpersonationService.class);
 
@@ -63,6 +65,22 @@ public class ImpersonationService {
 
     @Transactional
     public StartedImpersonation start(UUID adminId, UUID memberId, String reason) {
+        int length = reason.codePointCount(0, reason.length());
+        if (length < MIN_REASON || length > MAX_REASON) {
+            // Counted in characters, as the database CHECK counts them; @Size counts UTF-16 units and would
+            // let three emoji through to a constraint violation.
+            throw new ApiException(
+                    ProblemType.VALIDATION_FAILED,
+                    ProblemType.VALIDATION_FAILED.safeDetail(),
+                    Map.of(
+                            "errors",
+                            List.of(
+                                    Map.of(
+                                            "field",
+                                            "reason",
+                                            "message",
+                                            "must be between " + MIN_REASON + " and " + MAX_REASON + " characters"))));
+        }
         if (adminId.equals(memberId)) {
             throw new ApiException(ProblemType.ADMIN_SELF_CHANGE, ProblemType.ADMIN_SELF_CHANGE.safeDetail());
         }
@@ -118,6 +136,12 @@ public class ImpersonationService {
             end(session, ImpersonationEndCause.CONSENT_WITHDRAWN);
             return false;
         }
+        // The Admin's standing is part of the session: a demoted or suspended Admin loses the member's
+        // data on the next request, exactly as they lose the admin API.
+        if (!accounts.isActiveAdmin(session.getAdminUserId())) {
+            end(session, ImpersonationEndCause.REVOKED);
+            return false;
+        }
         return true;
     }
 
@@ -139,6 +163,15 @@ public class ImpersonationService {
     @Transactional
     public void exit(UUID sessionId) {
         sessions.findById(sessionId).ifPresent(session -> end(session, ImpersonationEndCause.EXITED));
+    }
+
+    /** Ends every live session an Admin started, when that Admin is demoted or suspended. */
+    @Transactional
+    public void endLiveSessionsStartedBy(UUID adminId) {
+        Instant now = clock.instant();
+        for (ImpersonationSession session : sessions.findByAdminUserIdAndEndedAtIsNull(adminId)) {
+            end(session, session.hasExpiredAt(now) ? ImpersonationEndCause.EXPIRED : ImpersonationEndCause.REVOKED);
+        }
     }
 
     /** Ends every live session of a member, for a suspension or a withdrawn consent. */
@@ -170,8 +203,7 @@ public class ImpersonationService {
     }
 
     private void end(ImpersonationSession session, ImpersonationEndCause cause) {
-        if (session.end(cause, clock.instant())) {
-            sessions.save(session);
+        if (sessions.markEnded(session.getId(), session.endTimeFor(cause, clock.instant()), cause) == 1) {
             audit.recordForSession(
                     AuditEventType.IMPERSONATION_ENDED,
                     session.getAdminUserId(),

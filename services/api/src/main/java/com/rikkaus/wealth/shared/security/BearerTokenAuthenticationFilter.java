@@ -103,7 +103,7 @@ class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String path = request.getRequestURI();
+        String path = SecurityPaths.pathOf(request);
         boolean adminApi = SecurityPaths.isAdminApi(path);
         List<GrantedAuthority> authorities = List.of();
         if (principal.audience() == TokenAudience.ADMIN) {
@@ -121,7 +121,9 @@ class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
                 unauthorized(response);
                 return;
             }
-        } else if (!adminApi) {
+        } else {
+            // Run under the admin prefix too: whatever an unknown path answers this caller — 401 for a
+            // suspended account, 403 before acceptance — the admin prefix must answer the same.
             MemberAccess access = accessState.memberAccess(principal.userId());
             if (access == MemberAccess.REVOKED) {
                 log.debug("Rejected a member token for a suspended or missing account");
@@ -150,8 +152,13 @@ class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
         // The user's UUID — never the email or display name — goes onto every log line written while
         // this request is served, and back out to the request log line.
         RequestLogFields.bindUser(request, principal.userId());
+        if (principal.impersonation()) {
+            RequestLogFields.bindActor(principal.actorId());
+        }
         try {
-            if (principal.impersonation() && !adminApi && isWrite(request, path)) {
+            // Not skipped under the admin prefix: an unknown path refuses a support session's write with
+            // 403, so the admin prefix must too.
+            if (principal.impersonation() && isWrite(request, path)) {
                 problemDetailWriter.write(
                         response,
                         ProblemType.IMPERSONATION_READ_ONLY,

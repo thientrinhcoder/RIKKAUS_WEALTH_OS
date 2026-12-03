@@ -58,6 +58,32 @@ class AdminHidingIT extends MembershipIntegrationTest {
     }
 
     @Test
+    void aMemberNotYetPastTheWelcomeScreenGetsWhatAnUnknownPathGivesThem() {
+        String email = uniqueEmail("gia.bao");
+        invite(email, "FREE");
+        String token = json(googleSignIn(identity(uniqueSubject(), email, true))).get("accessToken").asString();
+
+        ResponseEntity<String> unknown = get("/api/v1/does-not-exist", token);
+        ResponseEntity<String> admin = get("/api/v1/admin/members", token);
+
+        assertProblem(unknown, 403, "invitation-not-accepted");
+        assertProblem(admin, 403, "invitation-not-accepted");
+        assertThat(withoutRequestSpecificMembers(admin)).isEqualTo(withoutRequestSpecificMembers(unknown));
+    }
+
+    @Test
+    void aPercentEncodedAdminPathIsHiddenLikeAnyOther() {
+        Member member = signInMember("FREE", true);
+
+        ResponseEntity<String> encodedAdmin = getRaw("/api/v1/%61dmin/members", member.accessToken());
+        ResponseEntity<String> encodedUnknown = getRaw("/api/v1/%61bc/members", member.accessToken());
+
+        assertProblem(encodedUnknown, 404, "not-found");
+        assertProblem(encodedAdmin, 404, "not-found");
+        assertThat(json(encodedAdmin).propertyNames()).isEqualTo(json(encodedUnknown).propertyNames());
+    }
+
+    @Test
     void anAdminSessionCarriesTheAdminAudienceAndAnAuthTime() {
         Admin admin = signInAdmin();
 

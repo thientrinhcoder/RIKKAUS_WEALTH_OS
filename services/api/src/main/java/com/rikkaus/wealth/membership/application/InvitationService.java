@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,9 +52,14 @@ public class InvitationService {
     /** Marks the invitation accepted by the account its first sign-in just created. */
     @Transactional
     public void markAccepted(UUID invitationId, UUID userId) {
-        Invitation invitation = invitations.findById(invitationId).orElseThrow();
-        invitation.accept(userId, clock.instant());
-        invitations.save(invitation);
+        int accepted =
+                invitations.acceptIfPending(
+                        invitationId, userId, clock.instant(), InvitationStatus.PENDING, InvitationStatus.ACCEPTED);
+        if (accepted == 0) {
+            // Revoked between the sign-in reading it and now: the revocation stands, and the account this
+            // sign-in was creating is rolled back with the refusal.
+            throw new ApiException(ProblemType.INVITATION_REQUIRED, ProblemType.INVITATION_REQUIRED.safeDetail());
+        }
         audit.record(
                 AuditEventType.INVITATION_ACCEPTED, userId, userId, Map.of("invitationId", invitationId));
     }
@@ -67,7 +73,14 @@ public class InvitationService {
         if (accounts.existsByEmail(normalised)) {
             throw new ApiException(ProblemType.MEMBER_EXISTS, ProblemType.MEMBER_EXISTS.safeDetail());
         }
-        Invitation invitation = invitations.save(Invitation.create(normalised, plan, adminId, clock.instant()));
+        Invitation invitation;
+        try {
+            invitation = invitations.saveAndFlush(Invitation.create(normalised, plan, adminId, clock.instant()));
+        } catch (DataIntegrityViolationException concurrentDuplicate) {
+            // A second create for the same address raced past the check above; the partial unique index
+            // on pending invitations is what refuses it.
+            throw new ApiException(ProblemType.INVITATION_EXISTS, ProblemType.INVITATION_EXISTS.safeDetail());
+        }
         audit.record(
                 AuditEventType.INVITATION_CREATED,
                 adminId,
@@ -100,8 +113,13 @@ public class InvitationService {
                 return;
             }
             case PENDING -> {
-                invitation.revoke();
-                invitations.save(invitation);
+                if (invitations.revokeIfPending(invitationId, InvitationStatus.PENDING, InvitationStatus.REVOKED)
+                        == 0) {
+                    // Accepted by a first sign-in between the read above and this statement.
+                    throw new ApiException(
+                            ProblemType.INVITATION_ALREADY_ACCEPTED,
+                            ProblemType.INVITATION_ALREADY_ACCEPTED.safeDetail());
+                }
                 audit.record(
                         AuditEventType.INVITATION_REVOKED, adminId, null, Map.of("invitationId", invitationId));
             }

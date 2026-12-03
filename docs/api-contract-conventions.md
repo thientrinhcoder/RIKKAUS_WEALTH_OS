@@ -2077,7 +2077,12 @@ Everything under `/api/v1/admin/**` answers **exactly like a path that does not 
 
 - without a token, 401 `unauthorized`, the same body as any protected path;
 - with a member token, an impersonation token, or an admin token of someone no longer an active Admin,
-  404 `not-found` with the same members, `instance` included, as an unknown path.
+  404 `not-found` with the same members, `instance` included, as an unknown path;
+- for a caller an unknown path answers otherwise, the same answer: 403 `invitation-not-accepted` before
+  the welcome screen, 401 for a suspended account, 403 `impersonation-read-only` for a support session's
+  write.
+
+The prefix is matched on the decoded path, so `/api/v1/%61dmin/members` is hidden the same way.
 
 Only the published contract reveals the routes; nothing a non-Admin can call does.
 
@@ -2126,7 +2131,8 @@ value. A request is recorded by its **route template**, such as `/api/v1/assets/
 
 ### Read-only support sessions (impersonation)
 
-- Needs the member's current consent, an `ACTIVE` member and a reason of 5–500 characters.
+- Needs the member's current consent, an `ACTIVE` member and a reason of 5–500 characters (counted as
+  characters, so an emoji is one).
 - The token is a member-audience JWT whose `sub` is the member and whose `act.sub` is the Admin
   (RFC 8693), with `imp` naming the session, valid for at most **30 minutes**. Every slice therefore
   reads the member's data unchanged.
@@ -2135,8 +2141,8 @@ value. A request is recorded by its **route template**, such as `/api/v1/assets/
 - **Every request is audited**, refused ones included, as `IMPERSONATION_REQUEST` with method, route
   template and status.
 - The session ends, and its token stops working on the next request, when the Admin exits (`EXITED`),
-  30 minutes pass (`EXPIRED`), the member withdraws consent (`CONSENT_WITHDRAWN`) or the member is
-  suspended (`REVOKED`). Each end writes one `IMPERSONATION_ENDED` row. An expired session's token is
+  30 minutes pass (`EXPIRED`), the member withdraws consent (`CONSENT_WITHDRAWN`), or the member is
+  suspended or the Admin who started it is demoted or suspended (`REVOKED`). Each end writes one `IMPERSONATION_ENDED` row. An expired session's token is
   refused at once; its record is closed as `EXPIRED` by a sweep that runs every minute.
 - The token is refused on the admin API with the hidden 404.
 

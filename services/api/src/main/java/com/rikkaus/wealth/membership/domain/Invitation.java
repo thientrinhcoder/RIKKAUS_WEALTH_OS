@@ -67,16 +67,6 @@ public class Invitation {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    public void accept(UUID userId, Instant now) {
-        this.status = InvitationStatus.ACCEPTED;
-        this.acceptedUserId = userId;
-        this.acceptedAt = now;
-    }
-
-    public void revoke() {
-        this.status = InvitationStatus.REVOKED;
-    }
-
     public UUID getId() {
         return id;
     }

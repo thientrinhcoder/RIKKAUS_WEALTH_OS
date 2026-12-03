@@ -1,6 +1,8 @@
 package com.rikkaus.wealth.shared.security;
 
 import com.rikkaus.wealth.shared.api.ApiPaths;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * The path prefixes the security chain treats differently, in one place.
@@ -20,7 +22,25 @@ public final class SecurityPaths {
     /** The granted authority of a live admin session whose user is still an active Admin. */
     public static final String ADMIN_SESSION_AUTHORITY = "ADMIN_SESSION";
 
+    private static final UrlPathHelper DECODED_PATHS = decodedPaths();
+
     private SecurityPaths() {}
+
+    /**
+     * The request path as the authorization rules and MVC match it: percent-decoded, without
+     * {@code ;}-parameters, within the application. The raw {@code getRequestURI()} would let
+     * {@code /api/v1/%61dmin/members} be matched as an admin path by the rules but not by these checks.
+     */
+    public static String pathOf(HttpServletRequest request) {
+        return DECODED_PATHS.getPathWithinApplication(request);
+    }
+
+    private static UrlPathHelper decodedPaths() {
+        UrlPathHelper helper = new UrlPathHelper();
+        helper.setUrlDecode(true);
+        helper.setRemoveSemicolonContent(true);
+        return helper;
+    }
 
     public static boolean isAdminApi(String path) {
         return path.equals(ADMIN_API) || path.startsWith(ADMIN_API + "/");

@@ -173,7 +173,46 @@ class ImpersonationIT extends MembershipIntegrationTest {
 
         assertProblem(get("/api/v1/admin/members", token), 404, "not-found");
         assertProblem(get("/api/v1/admin/nope", token), 404, "not-found");
-        assertProblem(post("/api/v1/admin/invitations", token, Map.of("email", "a@example.com", "plan", "FREE")), 404, "not-found");
+        // A write is refused as read-only before routing, exactly as it is on a path that does not exist.
+        ResponseEntity<String> unknownWrite = post("/api/v1/nope", token, Map.of("email", "a@example.com"));
+        ResponseEntity<String> adminWrite =
+                post("/api/v1/admin/invitations", token, Map.of("email", "a@example.com", "plan", "FREE"));
+        assertProblem(unknownWrite, 403, "impersonation-read-only");
+        assertProblem(adminWrite, 403, "impersonation-read-only");
+        assertThat(withoutRequestSpecificMembers(adminWrite)).isEqualTo(withoutRequestSpecificMembers(unknownWrite));
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT count(*) FROM wealth.invitations WHERE email_normalized = 'a@example.com'",
+                                Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void demotingTheAdminEndsTheSupportSessionTheyStarted() {
+        Admin acting = signInAdmin();
+        Admin other = signInAdmin();
+        Member member = signInMember("FREE", true);
+        JsonNode started = json(start(acting, member.id(), Map.of("reason", REASON)));
+        String token = started.get("accessToken").asString();
+        assertThat(get("/api/v1/profile", token).getStatusCode().value()).isEqualTo(200);
+
+        ResponseEntity<String> demoted =
+                exchange(HttpMethod.PATCH, "/api/v1/admin/members/" + acting.id(), other.adminToken(), Map.of("role", "MEMBER"));
+        assertThat(demoted.getStatusCode().value()).as(demoted.getBody()).isEqualTo(200);
+
+        assertProblem(get("/api/v1/profile", token), 401, "unauthorized");
+        assertThat(endCauseOf(started)).isEqualTo("REVOKED");
+        assertThat(auditCount("IMPERSONATION_ENDED", member.id())).isEqualTo(1);
+    }
+
+    @Test
+    void aReasonIsMeasuredInCharactersNotUtf16Units() {
+        Admin admin = signInAdmin();
+        Member member = signInMember("FREE", true);
+
+        // Three emoji are six UTF-16 units but three characters: too short, and refused as such rather
+        // than reaching the database constraint.
+        assertProblem(start(admin, member.id(), Map.of("reason", "😀😀😀")), 400, "validation-failed");
     }
 
     private ResponseEntity<String> start(Admin admin, UUID memberId, Map<String, ?> body) {

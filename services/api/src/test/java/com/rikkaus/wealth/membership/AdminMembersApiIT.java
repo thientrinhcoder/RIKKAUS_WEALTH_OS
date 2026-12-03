@@ -70,6 +70,17 @@ class AdminMembersApiIT extends MembershipIntegrationTest {
                 post("/api/v1/admin/invitations", admin.adminToken(), Map.of("email", existing.email(), "plan", "FREE")),
                 409,
                 "member-exists");
+        // Two creates for one address at the same moment: one wins, the other is the same 409, never a 500.
+        String raced = uniqueEmail("dong.thoi");
+        var first =
+                java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> post("/api/v1/admin/invitations", admin.adminToken(), Map.of("email", raced, "plan", "FREE")));
+        var second =
+                java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> post("/api/v1/admin/invitations", admin.adminToken(), Map.of("email", raced, "plan", "FREE")));
+        assertThat(java.util.List.of(first.join(), second.join()).stream().map(r -> r.getStatusCode().value()))
+                .containsAnyOf(201)
+                .doesNotContain(500);
         assertProblem(
                 post("/api/v1/admin/invitations", admin.adminToken(), Map.of("email", "khong-phai-email", "plan", "FREE")),
                 400,
@@ -108,7 +119,8 @@ class AdminMembersApiIT extends MembershipIntegrationTest {
                                 + "AND type IN ('INVITATION_CREATED', 'INVITATION_REVOKED')",
                         Integer.class,
                         admin.id());
-        assertThat(audits).isEqualTo(2);
+        // Two creates (the first address and the race winner) and one revocation.
+        assertThat(audits).isEqualTo(3);
     }
 
     @Test

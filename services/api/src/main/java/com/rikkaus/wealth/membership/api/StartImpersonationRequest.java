@@ -2,7 +2,6 @@ package com.rikkaus.wealth.membership.api;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
 /**
  * Why the Admin needs to see the member's data. Shown to the member in their history; never logged and
@@ -16,6 +15,7 @@ public record StartImpersonationRequest(
                         minLength = 5,
                         maxLength = 500,
                         requiredMode = Schema.RequiredMode.REQUIRED)
+                // The 5–500 character bound is checked by the service, in characters rather than UTF-16
+                // units, so it agrees with the database constraint.
                 @NotBlank(message = "must not be blank")
-                @Size(min = 5, max = 500, message = "must be between 5 and 500 characters")
                 String reason) {}

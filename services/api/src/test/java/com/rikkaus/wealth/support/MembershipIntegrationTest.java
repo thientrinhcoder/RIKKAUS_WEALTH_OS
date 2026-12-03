@@ -128,6 +128,16 @@ public abstract class MembershipIntegrationTest extends AbstractPostgresIntegrat
         ResponseEntity<String> member = googleSignIn(identity(subject, BOOTSTRAP_EMAIL, true));
         assertThat(member.getStatusCode().value()).as(member.getBody()).isEqualTo(200);
         JsonNode memberBody = json(member);
+        // A bootstrap Admin has no invitation, so their member session passes the welcome screen like
+        // anyone else's before it reaches member routes.
+        if (!memberBody.get("user").get("invitationAccepted").asBoolean()) {
+            ResponseEntity<String> accepted =
+                    post(
+                            "/api/v1/me/invitation-acceptance",
+                            memberBody.get("accessToken").asString(),
+                            java.util.Map.of("supportAccessConsent", false));
+            assertThat(accepted.getStatusCode().value()).as(accepted.getBody()).isEqualTo(200);
+        }
         ResponseEntity<String> admin = adminGoogleSignIn(identity(subject, BOOTSTRAP_EMAIL, true));
         assertThat(admin.getStatusCode().value()).as(admin.getBody()).isEqualTo(200);
         return new Admin(
@@ -145,6 +155,19 @@ public abstract class MembershipIntegrationTest extends AbstractPostgresIntegrat
 
     protected ResponseEntity<String> post(String path, String bearer, Object body) {
         return exchange(HttpMethod.POST, path, bearer, body);
+    }
+
+    /** A GET whose path is sent exactly as written, percent-escapes included, never re-encoded. */
+    protected ResponseEntity<String> getRaw(String path, String bearer) {
+        HttpHeaders headers = new HttpHeaders();
+        if (bearer != null) {
+            headers.setBearerAuth(bearer);
+        }
+        return restTemplate.exchange(
+                java.net.URI.create(restTemplate.getRootUri() + path),
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                String.class);
     }
 
     protected ResponseEntity<String> exchange(

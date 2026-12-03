@@ -83,6 +83,9 @@ public class AdminMemberService {
         if (before.status() == AccountStatus.ACTIVE && after.status() == AccountStatus.SUSPENDED) {
             impersonations.endLiveSessionsOf(memberId, ImpersonationEndCause.REVOKED);
         }
+        if (before.isActiveAdmin() && !after.isActiveAdmin()) {
+            impersonations.endLiveSessionsStartedBy(memberId);
+        }
         return withConsent(after);
     }
 
