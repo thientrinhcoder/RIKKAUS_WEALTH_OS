@@ -39,8 +39,17 @@ RUN ./mvnw -B -q -DskipTests package
 # ---------------------------------------------------------------------------------------------
 FROM eclipse-temurin:25.0.4.1_1-jre-noble AS runtime
 
-# Unprivileged. A root process inside the task is one container escape away from the task role's
-# AWS credentials, and nothing this service does needs privilege.
+# Ubuntu publishes security fixes for the base layer between Temurin releases, and the pipeline's
+# image scan fails on any fixable HIGH or CRITICAL finding. Without this step a fix that Ubuntu has
+# already shipped (apt's CVE-2026-109518, for one) would block every deploy until the next Temurin
+# tag. Only the operating system's packages move; the JVM stays the pinned Temurin build. The
+# package lists are removed so they add nothing to the image.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+# Unprivileged. A root process inside the container is one escape away from the host, and nothing
+# this service does needs privilege.
 RUN groupadd --system --gid 1001 rikkaus \
     && useradd --system --uid 1001 --gid rikkaus --home /app --shell /usr/sbin/nologin rikkaus
 
@@ -48,18 +57,18 @@ WORKDIR /app
 COPY --from=builder --chown=rikkaus:rikkaus /workspace/target/*.jar /app/app.jar
 USER rikkaus
 
-# Documentation only; ECS publishes the port from the task definition's portMappings. The
-# application listens on 8080 unless SERVER_PORT says otherwise, which is what the infrastructure's
-# api_container_port variable sets.
+# Documentation only; the port is published by whoever runs the container. The application listens
+# on 8080 unless SERVER_PORT says otherwise, and Caddy reaches it there on the Compose network
+# (infra/lightsail/compose.yaml).
 EXPOSE 8080
 
-# MaxRAMPercentage rather than a fixed -Xmx, so the heap follows whatever memory the ECS task
-# definition grants and the same image runs unchanged on a VPS with different limits. The JVM's own
-# default leaves a large share of a small Fargate task unused.
+# MaxRAMPercentage rather than a fixed -Xmx, so by default the heap follows the container's memory
+# limit and the same image runs unchanged under different limits. A deployment can override it:
+# infra/lightsail/compose.yaml sets JAVA_OPTS to a fixed heap beside PostgreSQL.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
 
 # Run through a shell so JAVA_OPTS expands, and `exec` so the JVM becomes PID 1 and receives the
-# SIGTERM that ECS sends to drain a task. Without the exec the shell holds PID 1, swallows the
-# signal, and every deployment ends in a forced kill after the stop timeout rather than a clean
-# shutdown.
+# SIGTERM that `docker compose up` sends to the old container on a deploy. Without the exec the shell
+# holds PID 1, swallows the signal, and every deployment ends in a forced kill after the stop timeout
+# rather than a clean shutdown.
 ENTRYPOINT ["/bin/sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
