@@ -68,6 +68,9 @@ class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     private static final List<GrantedAuthority> ADMIN_SESSION =
             List.of(new SimpleGrantedAuthority(SecurityPaths.ADMIN_SESSION_AUTHORITY));
 
+    private static final List<GrantedAuthority> MEMBER_SESSION =
+            List.of(new SimpleGrantedAuthority(SecurityPaths.MEMBER_SESSION_AUTHORITY));
+
     private final AccessTokenVerifier accessTokens;
     private final PrincipalAccessState accessState;
     private final ProblemDetailWriter problemDetailWriter;
@@ -103,25 +106,29 @@ class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Authorities follow from the verified token and the database alone; the request path never grants
+        // anything. The path is read below only to choose which refusal a caller sees, and the
+        // authorization rules re-check every grant against the same decoded path.
         String path = SecurityPaths.pathOf(request);
-        boolean adminApi = SecurityPaths.isAdminApi(path);
-        List<GrantedAuthority> authorities = List.of();
+        List<GrantedAuthority> authorities;
         if (principal.audience() == TokenAudience.ADMIN) {
-            if (!adminApi && !SecurityPaths.isAdminAuth(path)) {
+            authorities = accessState.isActiveAdmin(principal.userId()) ? ADMIN_SESSION : List.of();
+            if (!SecurityPaths.acceptsAdminToken(path)) {
+                // Refused as unauthenticated rather than left to the rules' 403, so an admin token on a
+                // member route looks exactly like no session at all.
                 log.debug("Rejected an admin token outside the admin prefixes");
                 unauthorized(response);
                 return;
             }
-            if (accessState.isActiveAdmin(principal.userId())) {
-                authorities = ADMIN_SESSION;
-            }
         } else if (principal.impersonation()) {
+            authorities = MEMBER_SESSION;
             if (!accessState.isImpersonationLive(principal.impersonationSessionId())) {
                 log.debug("Rejected a token for an impersonation session that has ended");
                 unauthorized(response);
                 return;
             }
         } else {
+            authorities = MEMBER_SESSION;
             // Run under the admin prefix too: whatever an unknown path answers this caller — 401 for a
             // suspended account, 403 before acceptance — the admin prefix must answer the same.
             MemberAccess access = accessState.memberAccess(principal.userId());

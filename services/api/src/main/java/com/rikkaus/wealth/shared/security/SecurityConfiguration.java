@@ -136,8 +136,16 @@ class SecurityConfiguration {
                                         // the single control, rather than two half-controls that disagree.
                                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**")
                                         .permitAll()
+                                        // Admin sign-out takes the admin token, which carries no member
+                                        // authority, and is harmless for any other authenticated caller.
+                                        .requestMatchers(SecurityPaths.ADMIN_AUTH + "/logout")
+                                        .authenticated()
+                                        // Everything else is a member route, and needs a member-audience
+                                        // token. The bearer filter already refuses an admin token here with
+                                        // 401; this rule makes that refusal independent of the filter's
+                                        // own reading of the path.
                                         .anyRequest()
-                                        .authenticated())
+                                        .hasAuthority(SecurityPaths.MEMBER_SESSION_AUTHORITY))
                 .exceptionHandling(
                         handling ->
                                 handling

@@ -22,6 +22,13 @@ public final class SecurityPaths {
     /** The granted authority of a live admin session whose user is still an active Admin. */
     public static final String ADMIN_SESSION_AUTHORITY = "ADMIN_SESSION";
 
+    /**
+     * The granted authority of a member-audience token, a support session's included. Every member route
+     * requires it, so an admin token is kept off them by the authorization rules themselves and not only
+     * by the bearer filter's path check.
+     */
+    public static final String MEMBER_SESSION_AUTHORITY = "MEMBER_SESSION";
+
     private static final UrlPathHelper DECODED_PATHS = decodedPaths();
 
     private SecurityPaths() {}
@@ -48,6 +55,11 @@ public final class SecurityPaths {
 
     public static boolean isAdminAuth(String path) {
         return path.startsWith(ADMIN_AUTH + "/");
+    }
+
+    /** Where an admin-audience token may be presented: the admin API and the admin gate's own routes. */
+    public static boolean acceptsAdminToken(String path) {
+        return isAdminApi(path) || isAdminAuth(path);
     }
 
     /**
