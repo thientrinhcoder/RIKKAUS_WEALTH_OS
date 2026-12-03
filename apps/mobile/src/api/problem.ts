@@ -19,6 +19,18 @@ const KNOWN_PROBLEM_TYPE_SET = {
   'urn:rikkaus:problem:unauthorized': true,
   'urn:rikkaus:problem:forbidden': true,
   'urn:rikkaus:problem:internal-error': true,
+  'urn:rikkaus:problem:invitation-required': true,
+  'urn:rikkaus:problem:account-suspended': true,
+  'urn:rikkaus:problem:invitation-not-accepted': true,
+  'urn:rikkaus:problem:invitation-already-accepted': true,
+  'urn:rikkaus:problem:invitation-exists': true,
+  'urn:rikkaus:problem:member-exists': true,
+  'urn:rikkaus:problem:admin-self-change': true,
+  'urn:rikkaus:problem:last-admin': true,
+  'urn:rikkaus:problem:support-access-not-consented': true,
+  'urn:rikkaus:problem:member-suspended': true,
+  'urn:rikkaus:problem:impersonation-read-only': true,
+  'urn:rikkaus:problem:admin-reauthentication-required': true,
 } as const satisfies Record<KnownProblemType, true>;
 
 export const KNOWN_PROBLEM_TYPES = Object.keys(KNOWN_PROBLEM_TYPE_SET) as KnownProblemType[];

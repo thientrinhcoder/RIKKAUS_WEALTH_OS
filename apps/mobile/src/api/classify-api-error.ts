@@ -87,6 +87,68 @@ const PROBLEM_COPY: Record<KnownProblemType, Copy> = {
     message: 'Rikkaus chưa xử lý được yêu cầu này. Thử lại sau ít phút.',
     retryable: true,
   },
+  'urn:rikkaus:problem:invitation-required': {
+    title: 'Email này chưa được mời tham gia Rikkaus',
+    message:
+      'Rikkaus đang trong giai đoạn thử nghiệm và chỉ mở cho người được mời. Hãy đăng nhập bằng đúng email đã nhận lời mời, hoặc liên hệ người đã mời bạn.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:account-suspended': {
+    title: 'Tài khoản đang tạm khoá',
+    message:
+      'Bạn chưa thể đăng nhập lúc này. Dữ liệu của bạn vẫn được giữ nguyên. Hãy liên hệ đội ngũ Rikkaus để được mở lại.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:invitation-not-accepted': {
+    title: 'Chào mừng bạn đến với Rikkaus',
+    message: 'Hãy hoàn tất bước nhận lời mời để bắt đầu dùng Rikkaus.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:invitation-already-accepted': {
+    title: 'Lời mời đã được nhận',
+    message: 'Bạn đã nhận lời mời này. Tải lại trang để tiếp tục.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:invitation-exists': {
+    title: 'Lời mời đang chờ',
+    message: 'Email này đã có lời mời đang chờ.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:member-exists': {
+    title: 'Đã là thành viên',
+    message: 'Email này đã là thành viên.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:admin-self-change': {
+    title: 'Không thể thay đổi',
+    message: 'Bạn không thể thay đổi chính tài khoản của mình.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:last-admin': {
+    title: 'Không thể thay đổi',
+    message: 'Cần ít nhất một quản trị viên đang hoạt động.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:support-access-not-consented': {
+    title: 'Chưa được đồng ý',
+    message: 'Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:member-suspended': {
+    title: 'Tài khoản đang tạm khoá',
+    message: 'Tài khoản đang tạm khoá nên không thể bắt đầu phiên xem.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:impersonation-read-only': {
+    title: 'Phiên hỗ trợ chỉ cho phép xem',
+    message: 'Thay đổi chưa được lưu. Dữ liệu của thành viên không bị sửa.',
+    retryable: false,
+  },
+  'urn:rikkaus:problem:admin-reauthentication-required': {
+    title: 'Đăng nhập quản trị',
+    message: 'Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.',
+    retryable: false,
+  },
 };
 
 const UNKNOWN_PROBLEM: Copy = {
