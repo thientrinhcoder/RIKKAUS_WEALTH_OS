@@ -12,7 +12,7 @@ import { formatDate, parseIsoDate } from '@/time';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useAuditEventsQuery, useMemberOptionsQuery, type AuditFilters } from './admin-api';
-import { AUDIT_TYPE_LABEL, auditTypeLabel, optionsOf } from './admin-copy';
+import { AUDIT_TYPE_LABEL, auditDetail, auditTypeLabel, optionsOf } from './admin-copy';
 import { formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminTable } from './admin-table';
@@ -20,7 +20,7 @@ import { AdminTable } from './admin-table';
 const EMPTY_FILTERS: AuditFilters = { type: '', memberId: '', from: '', to: '', page: 0 };
 
 const COLUMNS = [
-  { label: 'Thời điểm', flex: 1.5 },
+  { label: 'Thời điểm', flex: 1.9 },
   { label: 'Sự kiện', flex: 1.8 },
   { label: 'Người thực hiện', flex: 1.3 },
   { label: 'Đối tượng', flex: 1.3 },
@@ -81,7 +81,7 @@ export function AuditScreen() {
   return (
     <View style={styles.screen} testID="admin-audit">
       <AdminPageHeader
-        description="Chỉ thêm, không sửa. Lý do truy cập không ghi ở đây; xem trong hồ sơ phiên của thành viên."
+        description="Chỉ thêm, không sửa. Lý do truy cập không ghi ở đây; thành viên xem lý do trong lịch sử truy cập hỗ trợ của mình."
         title="Nhật ký kiểm tra"
       />
 
@@ -203,14 +203,7 @@ export function AuditScreen() {
               event.actor ? nameOf(event.actor) : 'Hệ thống',
               event.subject ? nameOf(event.subject) : '—',
               <Text key="detail" style={styles.code} variant="bodySmall">
-                {[
-                  event.pathTemplate
-                    ? `${event.httpMethod ?? ''} ${event.pathTemplate}`.trim()
-                    : null,
-                  event.outcomeStatus === null ? null : String(event.outcomeStatus),
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || '—'}
+                {auditDetail(event)}
               </Text>,
             ],
           }))}

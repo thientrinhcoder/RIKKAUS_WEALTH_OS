@@ -1,5 +1,13 @@
 import { MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
-import type { AuditEventType, InvitationStatus, MemberPlan, MemberRole, MemberStatus } from '@/api';
+import type {
+  AuditEvent,
+  AuditEventType,
+  InvitationStatus,
+  MemberPlan,
+  MemberRole,
+  MemberStatus,
+} from '@/api';
+import { END_CAUSE_LABEL } from '@/features/membership/membership-api';
 
 /** Labels from the feature contract, section 8. */
 export const ROLE_LABEL: Record<MemberRole, string> = {
@@ -43,6 +51,45 @@ export const AUDIT_TYPE_LABEL: Record<AuditEventType, string> = {
 /** The Vietnamese label, or the code itself for a type this build does not know yet. */
 export function auditTypeLabel(type: string): string {
   return (AUDIT_TYPE_LABEL as Record<string, string>)[type] ?? type;
+}
+
+const CHANGE_LABELS: Partial<Record<string, Record<string, string>>> = {
+  MEMBER_STATUS_CHANGED: STATUS_LABEL,
+  MEMBER_PLAN_CHANGED: PLAN_LABEL,
+  MEMBER_ROLE_CHANGED: ROLE_LABEL,
+  SETTING_CHANGED: { true: 'Bật', false: 'Tắt' },
+};
+
+/**
+ * The Chi tiết cell of the audit log: a request's method, path template and status, or the
+ * change an event recorded (`Đang hoạt động → Tạm khoá`). Unknown details render as `—`.
+ */
+export function auditDetail(event: AuditEvent): string {
+  if (event.pathTemplate) {
+    return [`${event.httpMethod ?? ''} ${event.pathTemplate}`.trim(), event.outcomeStatus]
+      .filter((part) => part !== null)
+      .join(' · ');
+  }
+
+  const detail = event.detail ?? {};
+  const labels = CHANGE_LABELS[event.type];
+
+  if (labels && 'from' in detail && 'to' in detail) {
+    const change = `${labels[String(detail.from)] ?? String(detail.from)} → ${labels[String(detail.to)] ?? String(detail.to)}`;
+
+    return typeof detail.key === 'string' ? `${detail.key}: ${change}` : change;
+  }
+  if (event.type === 'INVITATION_CREATED' && typeof detail.plan === 'string') {
+    return `Gói ${PLAN_LABEL[detail.plan as MemberPlan] ?? detail.plan}`;
+  }
+  if (event.type === 'IMPERSONATION_ENDED' && typeof detail.endCause === 'string') {
+    return END_CAUSE_LABEL[detail.endCause as keyof typeof END_CAUSE_LABEL] ?? detail.endCause;
+  }
+  if (event.type === 'SUPPORT_CONSENT_CHANGED' && typeof detail.granted === 'boolean') {
+    return detail.granted ? 'Đồng ý hỗ trợ truy cập' : 'Rút đồng ý hỗ trợ truy cập';
+  }
+
+  return '—';
 }
 
 export function optionsOf<K extends string>(labels: Record<K, string>) {

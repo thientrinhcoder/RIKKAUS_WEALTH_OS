@@ -54,6 +54,8 @@ export function ImpersonationDialog({
   }
 
   function cancel() {
+    /** Once the start request is out the session will exist; cancelling cannot take it back. */
+    if (busy) return;
     setReason('');
     setFieldError(null);
     onCancel();
@@ -78,10 +80,14 @@ export function ImpersonationDialog({
       </Text>
       <TextareaField
         errorText={fieldError ?? undefined}
-        helperText={`Thành viên sẽ thấy lý do này trong lịch sử truy cập. · ${reason.length}/${REASON_MAX}`}
+        helperText={`Thành viên sẽ thấy lý do này trong lịch sử truy cập. · ${reason.trim().length}/${REASON_MAX}`}
         label="Lý do truy cập"
         onBlur={() => reason && setFieldError(reasonError(reason))}
-        onChangeValue={setReason}
+        onChangeValue={(next) => {
+          setReason(next);
+          /** A cleared field drops the old error; the next blur or submit checks again. */
+          if (next.trim() === '') setFieldError(null);
+        }}
         required
         rows={3}
         testID="impersonation-reason"
@@ -98,7 +104,12 @@ export function ImpersonationDialog({
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <ActionButton onPress={cancel} testID="impersonation-cancel" variant="secondary">
+        <ActionButton
+          disabled={busy}
+          onPress={cancel}
+          testID="impersonation-cancel"
+          variant="secondary"
+        >
           Huỷ
         </ActionButton>
         <ActionButton

@@ -15,19 +15,12 @@ import { formatTimestamp, parseInstant } from '@/time';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import {
+  END_CAUSE_LABEL,
   useSetSupportConsent,
   useSupportAccessQuery,
   useSupportHistoryQuery,
-  type SupportAccessEntry,
 } from './membership-api';
 import { QueryError } from './query-error';
-
-const END_CAUSE_LABEL: Record<NonNullable<SupportAccessEntry['endCause']>, string> = {
-  EXITED: 'Đã thoát',
-  EXPIRED: 'Hết thời gian',
-  CONSENT_WITHDRAWN: 'Đã rút đồng ý',
-  REVOKED: 'Bị kết thúc',
-};
 
 function timeOf(value: string | null): string | null {
   const instant = parseInstant(value);
@@ -195,9 +188,9 @@ export function SupportAccessScreen() {
               return (
                 <RecordRow
                   category={entry.reason}
-                  date={`${ended ? `${started} – ${ended}` : started} · ${entry.requestCount} yêu cầu · chỉ xem`}
+                  date={(ended ? `${started} – ${ended}` : started) ?? undefined}
                   key={entry.sessionId}
-                  primaryValue={`${entry.requestCount} yêu cầu`}
+                  primaryValue={`${entry.requestCount} yêu cầu · chỉ xem`}
                   status={
                     entry.endCause
                       ? { tone: 'info', label: END_CAUSE_LABEL[entry.endCause] }

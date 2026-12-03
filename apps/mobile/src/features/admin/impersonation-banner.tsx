@@ -90,7 +90,9 @@ export function ImpersonationBanner() {
         Thoát
       </Button>
       <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
-        {minutes > 0 && minutes <= WARN_MINUTES ? 'Phiên hỗ trợ còn 5 phút.' : ''}
+        {minutes > 0 && minutes <= WARN_MINUTES
+          ? 'Phiên hỗ trợ sắp kết thúc, còn tối đa 5 phút.'
+          : ''}
       </Text>
     </View>
   );

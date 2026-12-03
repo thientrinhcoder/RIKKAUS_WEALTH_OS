@@ -6,7 +6,7 @@ import { Checkbox, Text } from 'react-native-paper';
 import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ScreenHeading } from '@/components/shell/screen-heading';
-import { useSession, useSessionStore } from '@/features/identity';
+import { useSession, useSessionStore, useSignOutDialog } from '@/features/identity';
 import { sansFamilyFor } from '@/ui/fonts';
 import { radius, rules, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
@@ -25,6 +25,8 @@ export function WelcomeScreen() {
   const router = useRouter();
   const store = useSessionStore();
   const accept = useAcceptInvitation();
+  /** One sign-out at a time, with a retry snackbar when the server cannot be reached. */
+  const signOut = useSignOutDialog();
   const [consent, setConsent] = useState(false);
   /** An API that predates plans omits it; every such account is on the Free plan. */
   const plan = useSession().user?.plan ?? 'FREE';
@@ -146,13 +148,14 @@ export function WelcomeScreen() {
         {/** Signed in with the wrong Google account: leave without accepting. */}
         <ActionButton
           disabled={accept.isPending}
-          onPress={() => void store.signOut()}
+          onPress={signOut.open}
           testID="welcome-sign-out"
           variant="text"
         >
           Đăng xuất
         </ActionButton>
       </View>
+      {signOut.dialog}
     </ScrollView>
   );
 }

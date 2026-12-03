@@ -30,6 +30,14 @@ export const SupportAccessEntrySchema = z.object({
 
 export type SupportAccessEntry = z.infer<typeof SupportAccessEntrySchema>;
 
+/** How a support session ended, worded for both the member's history and the audit log. */
+export const END_CAUSE_LABEL: Record<NonNullable<SupportAccessEntry['endCause']>, string> = {
+  EXITED: 'Đã thoát',
+  EXPIRED: 'Hết thời gian',
+  CONSENT_WITHDRAWN: 'Đã rút đồng ý',
+  REVOKED: 'Bị kết thúc',
+};
+
 export function useAcceptInvitation() {
   const client = useApiClient();
 
