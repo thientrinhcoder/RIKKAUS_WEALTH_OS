@@ -1,6 +1,6 @@
 import { isApiError } from './api-error';
 import type { KnownProblemType } from './contract-types';
-import { isKnownProblemType } from './problem';
+import { isKnownProblemType, MEMBERSHIP_PROBLEM } from './problem';
 
 /**
  * What a screen needs to render a failure. Copy is chosen from the problem `type` URN (or the
@@ -151,6 +151,16 @@ const PROBLEM_COPY: Record<KnownProblemType, Copy> = {
   },
 };
 
+/**
+ * A write refused because an Admin is viewing the member's data read-only. Retrying cannot
+ * succeed, so the copy says what happened instead of asking to try again.
+ */
+const READ_ONLY_SESSION: Copy = {
+  title: 'Phiên hỗ trợ chỉ cho phép xem',
+  message: 'Thay đổi chưa được lưu. Dữ liệu của thành viên không bị sửa.',
+  retryable: false,
+};
+
 const UNKNOWN_PROBLEM: Copy = {
   title: 'Yêu cầu chưa hoàn tất',
   message: 'Máy chủ chưa hoàn tất yêu cầu này. Thử lại sau ít phút.',
@@ -249,9 +259,12 @@ export function classifyApiError(error: unknown): ApiErrorPresentation {
       };
     case 'problem': {
       const { problem, status } = failure;
-      const copy = isKnownProblemType(problem.type)
-        ? PROBLEM_COPY[problem.type]
-        : copyForStatus(status);
+      const copy =
+        problem.type === MEMBERSHIP_PROBLEM.impersonationReadOnly
+          ? READ_ONLY_SESSION
+          : isKnownProblemType(problem.type)
+            ? PROBLEM_COPY[problem.type]
+            : copyForStatus(status);
 
       return {
         ...base,

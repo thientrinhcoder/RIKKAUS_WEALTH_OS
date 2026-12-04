@@ -21,6 +21,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   switch (session.status) {
     case 'signed-in':
+      /** An invited member accepts the invitation before any member screen renders. */
+      if (session.user?.invitationAccepted === false)
+        return <Redirect href={'/welcome' as never} />;
+
       return (
         <>
           <SessionLiveness />

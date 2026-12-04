@@ -5,7 +5,10 @@ import * as WebBrowser from 'expo-web-browser';
  * redirect itself, so these exist only to give the web module's callers one import on every
  * platform.
  */
-export function openGooglePopup(_authUrl: string): Promise<string | null | 'blocked'> {
+export function openGooglePopup(
+  _authUrl: string,
+  _callbackPath?: string,
+): Promise<string | null | 'blocked'> {
   return Promise.resolve('blocked');
 }
 

@@ -55,6 +55,12 @@
 			rewrite @exported {file_match.relative}
 
 			# Dynamic routes, most specific first.
+			@adminMemberDetail path_regexp ^/admin/members/[^/]+$
+			rewrite @adminMemberDetail /admin/members/[memberId].html
+			# Any other /admin path is the portal's catch-all page, never the 404 page: the client
+			# guard then sends a member to / and a visitor to the gate without revealing the portal.
+			@adminCatchAll path_regexp ^/admin/.+$
+			rewrite @adminCatchAll /admin/[...rest].html
 			@liabilityEdit path_regexp ^/holdings/liabilities/[^/]+/edit$
 			rewrite @liabilityEdit /holdings/liabilities/[liabilityId]/edit.html
 			@liabilityDetail path_regexp ^/holdings/liabilities/[^/]+$

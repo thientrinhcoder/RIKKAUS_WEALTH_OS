@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { z } from 'zod';
 
-import { classifyApiError, type ApiClient } from '@/api';
+import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf, type ApiClient } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ErrorState, StateView, type StateTone } from '@/components/feedback';
 import { TextField } from '@/components/form';
@@ -31,6 +31,10 @@ type Phase =
   | 'denied'
   | 'failed'
   | 'offline'
+  /** 403 `invitation-required`: the Google account was never invited. */
+  | 'not-invited'
+  /** 403 `account-suspended`. */
+  | 'suspended'
   | SessionEndReason;
 
 type Attempt = 'google' | 'dev';
@@ -112,6 +116,18 @@ const PANELS: Record<Exclude<Phase, 'entry' | 'processing' | 'offline'>, PanelCo
     title: 'Phiên đăng nhập đã hết hạn',
     body: 'Để bảo vệ dữ liệu tài chính, nội dung trước đó đã được ẩn. Tiếp tục với Google để đăng nhập lại.',
   },
+  'not-invited': {
+    tone: 'info',
+    icon: 'email-lock-outline',
+    title: 'Email này chưa được mời tham gia Rikkaus',
+    body: 'Rikkaus đang trong giai đoạn thử nghiệm và chỉ mở cho người được mời. Hãy đăng nhập bằng đúng email đã nhận lời mời, hoặc liên hệ người đã mời bạn.',
+  },
+  suspended: {
+    tone: 'warning',
+    icon: 'account-lock-outline',
+    title: 'Tài khoản đang tạm khoá',
+    body: 'Bạn chưa thể đăng nhập lúc này. Dữ liệu của bạn vẫn được giữ nguyên. Hãy liên hệ đội ngũ Rikkaus để được mở lại.',
+  },
   revoked: {
     tone: 'error',
     icon: 'shield-alert-outline',
@@ -151,7 +167,16 @@ export function SignInFlow({
 
     await signIn();
 
-    if (id !== attemptId.current || reauthenticating) return;
+    if (id !== attemptId.current) return;
+
+    /** An invited member who has not accepted yet goes to the acceptance screen first. */
+    if (store.getSnapshot().user?.invitationAccepted === false) {
+      router.replace('/welcome' as never);
+
+      return;
+    }
+
+    if (reauthenticating) return;
 
     setPhase((await hasDeclaredExchangeRate(store.apiClient)) ? 'returning' : 'first');
   }
@@ -167,7 +192,11 @@ export function SignInFlow({
     } catch (error) {
       if (id !== attemptId.current) return;
 
-      setPhase(classifyApiError(error).kind === 'network' ? 'offline' : 'failed');
+      const refused = problemTypeOf(error);
+
+      if (refused === MEMBERSHIP_PROBLEM.invitationRequired) setPhase('not-invited');
+      else if (refused === MEMBERSHIP_PROBLEM.accountSuspended) setPhase('suspended');
+      else setPhase(classifyApiError(error).kind === 'network' ? 'offline' : 'failed');
     }
   }
 
@@ -321,6 +350,8 @@ export function SignInFlow({
             {backButton()}
           </>
         ),
+        'not-invited': googleButton('Dùng tài khoản Google khác'),
+        suspended: googleButton('Dùng tài khoản Google khác'),
         revoked: (
           <>
             {googleButton('Đăng nhập lại')}

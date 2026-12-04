@@ -39,7 +39,10 @@ function popupFeatures(): string {
  * window, or with `'blocked'` when the browser refused to open it. Must be called synchronously
  * from the click handler, or the popup blocker stops it.
  */
-export function openGooglePopup(authUrl: string): Promise<string | null | 'blocked'> {
+export function openGooglePopup(
+  authUrl: string,
+  callbackPath = '/auth/callback',
+): Promise<string | null | 'blocked'> {
   if (typeof BroadcastChannel === 'undefined') return Promise.resolve('blocked');
 
   const popup = window.open(authUrl, POPUP_NAME, popupFeatures());
@@ -63,7 +66,7 @@ export function openGooglePopup(authUrl: string): Promise<string | null | 'block
       const data = event.data;
 
       if (data?.kind !== 'callback' || typeof data.url !== 'string') return;
-      if (!data.url.startsWith(`${window.location.origin}/auth/callback`)) return;
+      if (!data.url.startsWith(`${window.location.origin}${callbackPath}`)) return;
 
       channel.postMessage({ kind: 'ack' } satisfies AckMessage);
       settle(data.url);

@@ -4,6 +4,8 @@ import { Text } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
 import { CardShell, RecordRow } from '@/components/data';
+import { useSession } from '@/features/identity';
+import { useSupportAccessQuery } from '@/features/membership/membership-api';
 import { useProfileQuery } from '@/features/profile/profile-api';
 import { formatRateLine } from '@/money';
 import { spacing } from '@/ui/tokens';
@@ -25,6 +27,17 @@ export function SettingsHubScreen({ onSignOut }: SettingsHubScreenProps) {
   const router = useRouter();
   const theme = useAppTheme();
   const profile = useProfileQuery();
+  /** While an Admin views as this member, signing out would end the Admin's own session. */
+  const viewingAs = useSession().impersonation !== null;
+  const supportAccess = useSupportAccessQuery();
+  const supportSummary =
+    supportAccess.data !== undefined
+      ? supportAccess.data.consentGranted
+        ? 'Đang cho phép hỗ trợ truy cập'
+        : 'Không cho phép hỗ trợ truy cập'
+      : supportAccess.isError
+        ? 'Chưa tải được'
+        : 'Đang tải';
   const rate = useExchangeRateQuery();
   const staleness = useRateStalenessQuery(rate.data?.rate != null);
 
@@ -84,19 +97,34 @@ export function SettingsHubScreen({ onSignOut }: SettingsHubScreenProps) {
       </View>
 
       <View style={styles.section}>
-        <SettingsSectionTitle>Phiên đăng nhập</SettingsSectionTitle>
+        <SettingsSectionTitle>Quyền riêng tư</SettingsSectionTitle>
         <CardShell>
-          <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-            Đăng xuất kết thúc quyền truy cập dữ liệu trên thiết bị này. Bạn sẽ được hỏi lại trước
-            khi đăng xuất.
-          </Text>
-          <View style={styles.actions}>
-            <ActionButton onPress={onSignOut} testID="settings-sign-out" variant="destructive">
-              Đăng xuất
-            </ActionButton>
-          </View>
+          <RecordRow
+            onPress={() => router.push('/settings/support-access' as never)}
+            primaryValue={supportSummary}
+            secondaryValue="Đồng ý hỗ trợ và các lần truy cập"
+            testID="settings-row-support-access"
+            title="Truy cập hỗ trợ"
+          />
         </CardShell>
       </View>
+
+      {viewingAs ? null : (
+        <View style={styles.section}>
+          <SettingsSectionTitle>Phiên đăng nhập</SettingsSectionTitle>
+          <CardShell>
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              Đăng xuất kết thúc quyền truy cập dữ liệu trên thiết bị này. Bạn sẽ được hỏi lại trước
+              khi đăng xuất.
+            </Text>
+            <View style={styles.actions}>
+              <ActionButton onPress={onSignOut} testID="settings-sign-out" variant="destructive">
+                Đăng xuất
+              </ActionButton>
+            </View>
+          </CardShell>
+        </View>
+      )}
     </SettingsScreenFrame>
   );
 }

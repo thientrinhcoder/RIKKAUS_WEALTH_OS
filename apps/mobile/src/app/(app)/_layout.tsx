@@ -1,6 +1,9 @@
 import { Slot, usePathname, useRouter } from 'expo-router';
+import { View } from 'react-native';
 
 import { AppShell, DESTINATIONS } from '@/components/shell';
+import { ImpersonationBanner } from '@/features/admin/impersonation-banner';
+import { ImpersonationEndedScreen } from '@/features/admin/impersonation-ended-screen';
 import { initialsFor, SessionGate, useSession } from '@/features/identity';
 import { useProfileQuery } from '@/features/profile/profile-api';
 
@@ -10,6 +13,11 @@ import { useProfileQuery } from '@/features/profile/profile-api';
  * slot renders whichever destination the router resolved. No domain logic lives here.
  */
 export default function AppGroupLayout() {
+  const session = useSession();
+
+  /** A view-as session that ended by itself replaces the member app until acknowledged. */
+  if (session.impersonationEnded) return <ImpersonationEndedScreen />;
+
   return (
     <SessionGate>
       <SignedInShell />
@@ -22,6 +30,7 @@ const SETTINGS_TITLES: Record<string, string> = {
   '/settings': 'Hồ sơ & cài đặt',
   '/settings/profile': 'Hồ sơ cá nhân',
   '/settings/exchange-rate': 'Tỷ giá USD/VND',
+  '/settings/support-access': 'Lịch sử truy cập hỗ trợ',
 };
 
 /**
@@ -47,18 +56,21 @@ function SignedInShell() {
   const profile = useProfileQuery();
 
   return (
-    <AppShell
-      activeRoute={destinationRouteFor(pathname)}
-      initials={initialsFor(
-        profile.data?.displayName ?? session.user?.displayName ?? session.user?.email,
-      )}
-      onCreate={(recordType) => router.push(recordType.route as never)}
-      onNavigate={(destination) => router.push(destination.route as never)}
-      onPressAvatar={() => router.push('/settings' as never)}
-      routeTitle={SETTINGS_TITLES[pathname]}
-      scrollKey={pathname}
-    >
-      <Slot />
-    </AppShell>
+    <View style={{ flex: 1 }}>
+      <ImpersonationBanner />
+      <AppShell
+        activeRoute={destinationRouteFor(pathname)}
+        initials={initialsFor(
+          profile.data?.displayName ?? session.user?.displayName ?? session.user?.email,
+        )}
+        onCreate={(recordType) => router.push(recordType.route as never)}
+        onNavigate={(destination) => router.push(destination.route as never)}
+        onPressAvatar={() => router.push('/settings' as never)}
+        routeTitle={SETTINGS_TITLES[pathname]}
+        scrollKey={pathname}
+      >
+        <Slot />
+      </AppShell>
+    </View>
   );
 }

@@ -31,6 +31,12 @@ export interface ApiAuthHooks {
     error: ApiError,
     context: UnauthorizedContext,
   ) => UnauthorizedDecision | Promise<UnauthorizedDecision>;
+  /**
+   * Told about every request that finally fails with an API error, after any 401 retry, so the
+   * identity layer can react to session-wide answers such as `invitation-not-accepted`. It only
+   * observes: the error is still thrown to the caller.
+   */
+  onFailure?: (error: ApiError) => void;
 }
 
 export interface UnauthorizedContext {
@@ -347,6 +353,8 @@ export function createApiClient({ baseUrl, auth, fetchImpl }: ApiClientOptions):
 
           if (decision === 'retry') return attempt(true);
         }
+
+        if (useAuth && error instanceof ApiError) auth?.onFailure?.(error);
 
         throw error;
       }
