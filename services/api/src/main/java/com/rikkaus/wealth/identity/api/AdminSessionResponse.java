@@ -3,6 +3,7 @@ package com.rikkaus.wealth.identity.api;
 import com.rikkaus.wealth.identity.application.AdminSignInService.AdminSession;
 import com.rikkaus.wealth.identity.application.MemberAccount;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -34,5 +35,5 @@ public record AdminSessionResponse(
     public record AdminIdentity(
             @Schema(example = "6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392") UUID id,
             @Schema(example = "admin@example.com") String email,
-            @Schema(example = "Trịnh Thiện") String displayName) {}
+            @Schema(example = "Trịnh Thiện") @Nullable String displayName) {}
 }

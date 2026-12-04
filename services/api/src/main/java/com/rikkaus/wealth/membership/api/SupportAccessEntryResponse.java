@@ -3,9 +3,9 @@ package com.rikkaus.wealth.membership.api;
 import com.rikkaus.wealth.membership.application.SupportAccessService.HistoryEntry;
 import com.rikkaus.wealth.membership.domain.ImpersonationEndCause;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** One past or live support session, as the member sees it. */
 @Schema(name = "SupportAccessEntry", description = "One support session on this member, past or live.")

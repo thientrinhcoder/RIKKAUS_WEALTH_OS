@@ -1140,7 +1140,7 @@ export interface components {
              */
             sessionId?: string;
             /** @example Trịnh Thiện */
-            adminDisplayName?: string;
+            adminDisplayName?: string | null;
             /**
              * Format: date-time
              * @example 2026-12-03T15:40:00Z
@@ -1161,9 +1161,9 @@ export interface components {
              * @description Null when the member never answered.
              * @example 2026-11-15T02:31:00Z
              */
-            consentRecordedAt?: string;
+            consentRecordedAt?: string | null;
             /** @description The live support session, or null. */
-            activeSession?: components["schemas"]["ActiveSupportSession"];
+            activeSession?: components["schemas"]["ActiveSupportSession"] | null;
         };
         /** @description Replace a liability's editable fields. The category is not editable. */
         UpdateLiabilityRequest: {
@@ -1999,7 +1999,7 @@ export interface components {
             /** @example admin@example.com */
             email?: string;
             /** @example Trịnh Thiện */
-            displayName?: string;
+            displayName?: string | null;
         };
         /** @description A 15-minute admin session. No refresh token; sign in through the admin gate again. */
         AdminSessionResponse: {
@@ -2238,7 +2238,7 @@ export interface components {
             /** @example minh.anh@example.com */
             email?: string;
             /** @example Nguyễn Minh Anh */
-            displayName?: string;
+            displayName?: string | null;
         };
         /** @description A read-only support session of at most 30 minutes. */
         ImpersonationSessionResponse: {
@@ -2309,12 +2309,12 @@ export interface components {
              * @description Display name of the inviting Admin
              * @example Trịnh Thiện
              */
-            invitedBy?: string;
+            invitedBy?: string | null;
             /**
              * Format: date-time
              * @example 2026-12-02T08:41:00Z
              */
-            acceptedAt?: string;
+            acceptedAt?: string | null;
         };
         /** @description Record progress through the guided onboarding. Send only what changed. */
         UpdateOnboardingRequest: {
@@ -2417,7 +2417,7 @@ export interface components {
             /** @example minh.anh@example.com */
             email?: string;
             /** @example Nguyễn Minh Anh */
-            displayName?: string;
+            displayName?: string | null;
             /**
              * @example MEMBER
              * @enum {string}
@@ -2442,7 +2442,7 @@ export interface components {
              * Format: date-time
              * @example 2026-12-02T14:14:00Z
              */
-            lastSignedInAt?: string;
+            lastSignedInAt?: string | null;
             /**
              * @description Whether the member currently allows read-only support access.
              * @example true
@@ -3038,7 +3038,7 @@ export interface components {
              */
             sessionId?: string;
             /** @example Trịnh Thiện */
-            adminDisplayName?: string;
+            adminDisplayName?: string | null;
             /** @example Kiểm tra số dư USD hiển thị sai */
             reason?: string;
             /**
@@ -3051,13 +3051,13 @@ export interface components {
              * @description Null while the session is live.
              * @example 2026-12-03T15:52:00Z
              */
-            endedAt?: string;
+            endedAt?: string | null;
             /**
              * @description Null while the session is live.
              * @example EXITED
-             * @enum {string}
+             * @enum {string|null}
              */
-            endCause?: "EXITED" | "EXPIRED" | "CONSENT_WITHDRAWN" | "REVOKED";
+            endCause?: "EXITED" | "EXPIRED" | "CONSENT_WITHDRAWN" | "REVOKED" | null;
             /**
              * Format: int32
              * @description Requests the Admin made during the session.
@@ -4533,26 +4533,26 @@ export interface components {
              */
             type?: "BOOTSTRAP_PROMOTION" | "ADMIN_SIGN_IN" | "ADMIN_SIGN_IN_REFUSED" | "INVITATION_CREATED" | "INVITATION_REVOKED" | "INVITATION_ACCEPTED" | "MEMBER_STATUS_CHANGED" | "MEMBER_PLAN_CHANGED" | "MEMBER_ROLE_CHANGED" | "SETTING_CHANGED" | "SUPPORT_CONSENT_CHANGED" | "IMPERSONATION_STARTED" | "IMPERSONATION_REQUEST" | "IMPERSONATION_ENDED";
             /** @description Who acted. Null for the system, such as a bootstrap promotion. */
-            actor?: components["schemas"]["AuditParty"];
+            actor?: components["schemas"]["AuditParty"] | null;
             /** @description Whom it concerned. */
-            subject?: components["schemas"]["AuditParty"];
+            subject?: components["schemas"]["AuditParty"] | null;
             /**
              * Format: uuid
              * @example 5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48
              */
-            impersonationSessionId?: string;
+            impersonationSessionId?: string | null;
             /** @example GET */
-            httpMethod?: string;
+            httpMethod?: string | null;
             /**
              * @description The route template, never the concrete path or query.
              * @example /api/v1/assets
              */
-            pathTemplate?: string;
+            pathTemplate?: string | null;
             /**
              * Format: int32
              * @example 200
              */
-            outcomeStatus?: number;
+            outcomeStatus?: number | null;
             /** @description Event-specific fields, such as `from` and `to` for a change. */
             detail?: {
                 [key: string]: unknown;
@@ -4590,7 +4590,7 @@ export interface components {
              */
             id?: string;
             /** @example Trịnh Thiện */
-            displayName?: string;
+            displayName?: string | null;
         };
     };
     responses: never;
