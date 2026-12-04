@@ -22,7 +22,7 @@ import {
 } from './membership-api';
 import { QueryError } from './query-error';
 
-function timeOf(value: string | undefined): string | null {
+function timeOf(value: string | null): string | null {
   const instant = parseInstant(value);
 
   return instant ? formatTimestamp(instant) : null;
@@ -84,7 +84,7 @@ export function SupportAccessScreen() {
   const reported = access.data?.activeSession ?? null;
   const active =
     reported && (parseInstant(reported.expiresAt)?.getTime() ?? 0) > now ? reported : null;
-  const recordedAt = timeOf(access.data?.consentRecordedAt);
+  const recordedAt = timeOf(access.data?.consentRecordedAt ?? null);
 
   return (
     <SettingsScreenFrame
