@@ -67,7 +67,7 @@ const CHANGE_LABELS: Partial<Record<string, Record<string, string>>> = {
 export function auditDetail(event: AuditEvent): string {
   if (event.pathTemplate) {
     return [`${event.httpMethod ?? ''} ${event.pathTemplate}`.trim(), event.outcomeStatus]
-      .filter((part) => part !== undefined)
+      .filter((part) => part !== null)
       .join(' · ');
   }
 
