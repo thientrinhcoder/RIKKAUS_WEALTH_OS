@@ -5,11 +5,11 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { z } from 'zod';
 
 import { isApiError, useApiClient, type ApiClient, type ContractSchemas } from '@/api';
 import { DeletionImpactSchema, type DeletionImpact } from '@/features/assets/asset-schema';
-import { SNAPSHOT_INSIGHTS_QUERY_KEY } from '@/features/settings/exchange-rate-api';
+import { useSnapshotInsightsQuery } from '@/features/insights/insight-queries';
+import type { SnapshotInsights } from '@/features/insights/insight-schema';
 
 import type { LiabilityCategory, LiabilitySort } from './liability-catalog';
 import {
@@ -180,33 +180,6 @@ export function forgetDeletedLiability(queryClient: QueryClient, liabilityId: st
   void queryClient.invalidateQueries({ queryKey: ['cash-flow-entries'] });
 }
 
-/**
- * Only what the liability screens read from the insights: the due window, and the debt-to-asset
- * rule with its system reference threshold. Cached under its own key, so the partial shape never
- * lands where a full insights query would read it.
- */
-const LiabilityInsightsSchema = z.object({
-  thresholds: z.object({ dueWindowDays: z.number(), maxDebtToAssetRatio: z.number() }),
-  insights: z.array(
-    z.object({
-      ruleId: z.enum([
-        'CATEGORY_CONCENTRATION',
-        'DEBT_TO_ASSET_RATIO',
-        'LOW_LIQUIDITY_SHARE',
-        'UPCOMING_LIABILITY_DUE',
-        'STALE_VALUATION',
-        'STALE_EXCHANGE_RATE',
-      ]),
-      status: z.enum(['ATTENTION', 'OK', 'UNAVAILABLE']),
-      observed: z
-        .object({ value: z.number() })
-        .nullable()
-        .optional()
-        .transform((value) => value ?? undefined),
-    }),
-  ),
-});
-
 export interface LiabilityInsights {
   dueWindowDays: number;
   maxDebtToAssetRatio: number;
@@ -214,26 +187,21 @@ export interface LiabilityInsights {
   debtToAssetRatio: { value: number; attention: boolean } | null;
 }
 
+/** What the liability screens read from the insights: the due window and the debt-to-asset rule. */
+function selectLiabilityInsights(data: SnapshotInsights): LiabilityInsights {
+  const debt = data.insights.find((insight) => insight.ruleId === 'DEBT_TO_ASSET_RATIO');
+
+  return {
+    dueWindowDays: data.thresholds.dueWindowDays,
+    maxDebtToAssetRatio: data.thresholds.maxDebtToAssetRatio,
+    debtToAssetRatio:
+      debt?.observed == null
+        ? null
+        : { value: Number(debt.observed.value), attention: debt.status === 'ATTENTION' },
+  };
+}
+
+/** The shared insights read, narrowed to what the liability screens need. */
 export function useLiabilityInsightsQuery() {
-  const client = useApiClient();
-
-  return useQuery({
-    queryKey: [...SNAPSHOT_INSIGHTS_QUERY_KEY, 'liability-due'] as const,
-    queryFn: async ({ signal }): Promise<LiabilityInsights> => {
-      const { data } = await client.request('get', '/api/v1/wealth-snapshot/insights', {
-        schema: LiabilityInsightsSchema,
-        signal,
-      });
-      const debt = data.insights.find((insight) => insight.ruleId === 'DEBT_TO_ASSET_RATIO');
-
-      return {
-        dueWindowDays: data.thresholds.dueWindowDays,
-        maxDebtToAssetRatio: data.thresholds.maxDebtToAssetRatio,
-        debtToAssetRatio:
-          debt?.observed === undefined
-            ? null
-            : { value: debt.observed.value, attention: debt.status === 'ATTENTION' },
-      };
-    },
-  });
+  return useSnapshotInsightsQuery(selectLiabilityInsights);
 }

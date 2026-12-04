@@ -9,6 +9,7 @@ import { EmptyState, PartialState } from '@/components/feedback';
 import { ScreenHeading } from '@/components/shell/screen-heading';
 import { CATEGORY_LABELS, LIQUIDITY_LABELS } from '@/features/assets/asset-catalog';
 import { sharePercent } from '@/features/assets/asset-totals';
+import { AttentionStrip } from '@/features/insights';
 import { useLiabilityInsightsQuery } from '@/features/liabilities/liability-queries';
 import { formatMoney, fromApiValue, moneyAccessibilityLabel, type DecimalString } from '@/money';
 import { formatDate } from '@/time';
@@ -164,6 +165,8 @@ function SnapshotBody({ snapshot }: { snapshot: WealthSnapshot }) {
           testID="dashboard-partial"
         />
       )}
+
+      <AttentionStrip />
 
       <View style={[styles.kpis, wide && styles.kpisWide]}>
         {(

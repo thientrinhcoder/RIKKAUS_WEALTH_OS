@@ -83,3 +83,13 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
 
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / MS_PER_DAY);
 }
+
+/** The civil date `days` after `date` (before it when negative): `2026-09-12` + 5 → `2026-09-17`. */
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const [year, month, day] = date.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+
+  return `${pad(shifted.getUTCFullYear(), 4)}-${pad(shifted.getUTCMonth() + 1)}-${pad(
+    shifted.getUTCDate(),
+  )}` as IsoDate;
+}

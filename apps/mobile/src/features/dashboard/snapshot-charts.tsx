@@ -178,6 +178,7 @@ export function RatioGauge({
   statusLabel,
   tone,
   summary,
+  size = 'lg',
   testID,
 }: {
   /** 0..n, the backend's ratio as a number for the marker position only. */
@@ -188,12 +189,15 @@ export function RatioGauge({
   statusLabel?: string;
   tone: 'within' | 'beyond' | 'neutral';
   summary: string;
+  /** `sm` sits beside a card's key figure. */
+  size?: 'sm' | 'lg';
   testID?: string;
 }) {
   const theme = useAppTheme();
-  const width = 220;
-  const radius = 84;
-  const stroke = 18;
+  const small = size === 'sm';
+  const width = small ? 132 : 220;
+  const radius = small ? 50 : 84;
+  const stroke = small ? 11 : 18;
   const cx = width / 2;
   const cy = radius + stroke;
   const point = (value: number) => {
@@ -253,11 +257,14 @@ export function RatioGauge({
           fill={theme.colors.surface}
           r={stroke / 2 + 2}
           stroke={toneColor}
-          strokeWidth={4}
+          strokeWidth={small ? 3 : 4}
         />
       </Svg>
-      <View style={styles.gaugeCenter}>
-        <Text style={[styles.figure, { color: toneColor }]} variant="headlineSmall">
+      <View style={[styles.gaugeCenter, small && styles.gaugeCenterSmall]}>
+        <Text
+          style={[styles.figure, { color: toneColor }]}
+          variant={small ? 'titleMedium' : 'headlineSmall'}
+        >
           {label}
         </Text>
         {statusLabel === undefined ? null : (
@@ -355,6 +362,9 @@ const styles = StyleSheet.create({
   gaugeCenter: {
     alignItems: 'center',
     marginTop: -spacing.xl - spacing.sm,
+  },
+  gaugeCenterSmall: {
+    marginTop: -spacing.lg - spacing.xs,
   },
   gaugeStatus: {
     letterSpacing: 1.2,

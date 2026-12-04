@@ -3,6 +3,11 @@ import { z } from 'zod';
 
 import { useApiClient } from '@/api';
 import {
+  SNAPSHOT_INSIGHTS_QUERY_KEY,
+  useSnapshotInsightsQuery,
+} from '@/features/insights/insight-queries';
+import type { SnapshotInsights } from '@/features/insights/insight-schema';
+import {
   fromApiValue,
   parseVietnameseDecimal,
   RATE_LIMITS,
@@ -19,13 +24,6 @@ import { todayInProductZone, type IsoDate } from '@/time';
  * 200. The schema states that `null` explicitly; a missing member is still a mismatch.
  */
 export const EXCHANGE_RATE_QUERY_KEY = ['settings', 'exchange-rate'] as const;
-/** The insights resource; invalidating this prefix also refreshes any query nested under it. */
-export const SNAPSHOT_INSIGHTS_QUERY_KEY = ['wealth-snapshot', 'insights'] as const;
-/**
- * The rate screen parses only part of the insights response, so it caches that partial shape
- * under its own key rather than the resource's, where a full insights query would find it.
- */
-const RATE_STALENESS_QUERY_KEY = [...SNAPSHOT_INSIGHTS_QUERY_KEY, 'rate-staleness'] as const;
 
 const ExchangeRateSchema = z.object({
   baseCurrency: z.literal('VND'),
@@ -103,26 +101,6 @@ export function useUpdateExchangeRateMutation() {
   });
 }
 
-const RULE_IDS = [
-  'CATEGORY_CONCENTRATION',
-  'DEBT_TO_ASSET_RATIO',
-  'LOW_LIQUIDITY_SHARE',
-  'UPCOMING_LIABILITY_DUE',
-  'STALE_VALUATION',
-  'STALE_EXCHANGE_RATE',
-] as const;
-
-/** Only what the rate screen reads from the insights; the rest of the response is not parsed. */
-const RateInsightsSchema = z.object({
-  thresholds: z.object({ maxExchangeRateAgeDays: z.number() }),
-  insights: z.array(
-    z.object({
-      ruleId: z.enum(RULE_IDS),
-      status: z.enum(['ATTENTION', 'OK', 'UNAVAILABLE']),
-    }),
-  ),
-});
-
 export interface RateStaleness {
   stale: boolean;
   /** The server's configured threshold, quoted so the warning explains itself. */
@@ -135,25 +113,16 @@ export interface RateStaleness {
  * against its configured threshold. Enabled only once a rate exists.
  */
 export function useRateStalenessQuery(enabled: boolean) {
-  const client = useApiClient();
+  return useSnapshotInsightsQuery(selectRateStaleness, enabled);
+}
 
-  return useQuery({
-    queryKey: RATE_STALENESS_QUERY_KEY,
-    enabled,
-    queryFn: async ({ signal }) =>
-      (
-        await client.request('get', '/api/v1/wealth-snapshot/insights', {
-          schema: RateInsightsSchema,
-          signal,
-        })
-      ).data,
-    select: (data): RateStaleness => ({
-      stale: data.insights.some(
-        (insight) => insight.ruleId === 'STALE_EXCHANGE_RATE' && insight.status === 'ATTENTION',
-      ),
-      maxAgeDays: data.thresholds.maxExchangeRateAgeDays,
-    }),
-  });
+function selectRateStaleness(data: SnapshotInsights): RateStaleness {
+  return {
+    stale: data.insights.some(
+      (insight) => insight.ruleId === 'STALE_EXCHANGE_RATE' && insight.status === 'ATTENTION',
+    ),
+    maxAgeDays: data.thresholds.maxExchangeRateAgeDays,
+  };
 }
 
 export const RATE_FIELD_MESSAGES = {
