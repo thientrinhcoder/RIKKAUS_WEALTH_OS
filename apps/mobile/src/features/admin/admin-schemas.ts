@@ -46,7 +46,7 @@ export const InvitationSchema = z.object({
 
 export const AdminSettingsSchema = z.object({
   betaAllAccess: z.boolean(),
-  updatedAt: z.string().nullable(),
+  updatedAt: z.string(),
 });
 
 export const AUDIT_EVENT_TYPES = [
@@ -71,15 +71,15 @@ const PersonSchema = z.object({ id: z.string(), displayName: z.string().nullable
 export const AuditEventSchema = z.object({
   id: z.string(),
   occurredAt: z.string(),
-  /** A type a newer server adds must not break the log: it shows with its code. */
-  type: z.string(),
+  type: z.enum(AUDIT_EVENT_TYPES),
   actor: PersonSchema.nullable(),
   subject: PersonSchema.nullable(),
   impersonationSessionId: z.string().nullable(),
   httpMethod: z.string().nullable(),
   pathTemplate: z.string().nullable(),
   outcomeStatus: z.number().nullable(),
-  detail: z.record(z.string(), z.unknown()).nullable(),
+  /** Always an object; `{}` when the event records no change. */
+  detail: z.record(z.string(), z.unknown()),
 });
 
 export const ImpersonationSessionResponseSchema = z.object({
