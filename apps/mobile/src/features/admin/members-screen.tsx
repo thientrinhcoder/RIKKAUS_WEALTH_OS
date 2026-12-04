@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import type { AdminMember, MemberPlan, MemberRole, MemberStatus } from '@/api';
 import { ActionButton } from '@/components/action';
 import { EmptyState, LoadingState, StatusIndicator } from '@/components/feedback';
 import { SearchField, SelectField } from '@/components/form';
@@ -12,6 +11,7 @@ import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useInvitationsQuery, useMembersQuery, type MemberFilters } from './admin-api';
 import { optionsOf, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL } from './admin-copy';
+import type { AdminMember, MemberPlan, MemberRole, MemberStatus } from './admin-schemas';
 import { formatDay, formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminTable } from './admin-table';

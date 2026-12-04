@@ -3,15 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import {
-  classifyApiError,
-  httpStatusOf,
-  MEMBERSHIP_PROBLEM,
-  problemTypeOf,
-  type AdminMember,
-  type MemberPlan,
-  type MemberRole,
-} from '@/api';
+import { classifyApiError, httpStatusOf, isProblemType } from '@/api';
 import { ActionButton } from '@/components/action';
 import { CardShell, SegmentedControl } from '@/components/data';
 import { LoadingState, StateView, StatusIndicator, useSnackbar } from '@/components/feedback';
@@ -22,6 +14,7 @@ import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useMemberQuery, useStartImpersonation, useUpdateMember } from './admin-api';
 import { adminProblemMessage, optionsOf, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL } from './admin-copy';
+import type { AdminMember, MemberPlan, MemberRole } from './admin-schemas';
 import { formatDay, formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 import { useAdminSession } from './admin-session';
@@ -32,7 +25,7 @@ const SELF_CHANGE = 'Bạn không thể thay đổi chính tài khoản của m�
 const SUSPENDED_VIEW = 'Tài khoản đang tạm khoá nên không thể bắt đầu phiên xem.';
 
 function describe(error: unknown): string {
-  if (problemTypeOf(error) === MEMBERSHIP_PROBLEM.memberSuspended) return SUSPENDED_VIEW;
+  if (isProblemType(error, 'urn:rikkaus:problem:member-suspended')) return SUSPENDED_VIEW;
 
   const own = adminProblemMessage(error);
 

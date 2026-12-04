@@ -115,6 +115,12 @@ export type ApiRequestOptions<
 /** Paths outside the published `/api/v1` contract that the client still needs. */
 export type OperationalPath = '/actuator/health';
 
+/**
+ * Sign-in routes that exist only under the API's `local` profile and so are deliberately absent
+ * from the published contract. Only development bundles call them.
+ */
+export type LocalProfilePath = '/api/v1/auth/dev-sign-in' | '/api/v1/auth/admin/dev-sign-in';
+
 type QueryValue = string | number | boolean | null | undefined | readonly (string | number)[];
 
 interface PreparedRequest {
@@ -209,6 +215,18 @@ export interface ApiClient {
   getOperational<T>(
     path: OperationalPath,
     options: { schema: z.ZodType<T>; signal?: AbortSignal },
+  ): Promise<ApiResponse<T>>;
+  /**
+   * Unauthenticated `POST` to a local-profile sign-in route. The body is not checked against the
+   * contract, but the answer is: problems are parsed like any request, so `invitation-required`
+   * and `account-suspended` reach the sign-in screen as they do from Google sign-in.
+   */
+  postLocalProfile<T>(
+    path: LocalProfilePath,
+    options: Pick<CommonRequestOptions, 'headers' | 'credentials'> & {
+      body: Record<string, unknown>;
+      schema: z.ZodType<T>;
+    },
   ): Promise<ApiResponse<T>>;
 }
 
@@ -379,5 +397,35 @@ export function createApiClient({ baseUrl, auth, fetchImpl }: ApiClientOptions):
     });
   }
 
-  return { request, getOperational } as ApiClient;
+  async function postLocalProfile<T>(
+    path: LocalProfilePath,
+    {
+      body,
+      schema,
+      headers,
+      credentials,
+    }: Pick<CommonRequestOptions, 'headers' | 'credentials'> & {
+      body: Record<string, unknown>;
+      schema: z.ZodType<T>;
+    },
+  ): Promise<ApiResponse<T>> {
+    const base = resolveBase({ method: 'POST', path });
+
+    return execute<T>({
+      method: 'POST',
+      path,
+      url: `${base}${path}`,
+      headers: {
+        ...headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        [CORRELATION_HEADER]: createCorrelationId(),
+      },
+      body: JSON.stringify(body),
+      schema: schema as z.ZodType<unknown>,
+      credentials,
+    });
+  }
+
+  return { request, getOperational, postLocalProfile } as ApiClient;
 }
