@@ -1,4 +1,5 @@
-import { MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
+import { isKnownProblemType, problemTypeOf, type KnownProblemType } from '@/api';
+import { END_CAUSE_LABEL } from '@/features/membership/membership-api';
 import type {
   AuditEvent,
   AuditEventType,
@@ -6,8 +7,7 @@ import type {
   MemberPlan,
   MemberRole,
   MemberStatus,
-} from '@/api';
-import { END_CAUSE_LABEL } from '@/features/membership/membership-api';
+} from './admin-schemas';
 
 /** Labels from the feature contract, section 8. */
 export const ROLE_LABEL: Record<MemberRole, string> = {
@@ -67,7 +67,7 @@ const CHANGE_LABELS: Partial<Record<string, Record<string, string>>> = {
 export function auditDetail(event: AuditEvent): string {
   if (event.pathTemplate) {
     return [`${event.httpMethod ?? ''} ${event.pathTemplate}`.trim(), event.outcomeStatus]
-      .filter((part) => part !== null)
+      .filter((part) => part !== undefined)
       .join(' · ');
   }
 
@@ -97,19 +97,19 @@ export function optionsOf<K extends string>(labels: Record<K, string>) {
 }
 
 /** The admin errors with their own copy in section 8; anything else falls back to the classifier. */
-const ADMIN_PROBLEM_COPY: Record<string, string> = {
-  [MEMBERSHIP_PROBLEM.adminSelfChange]: 'Bạn không thể thay đổi chính tài khoản của mình.',
-  [MEMBERSHIP_PROBLEM.lastAdmin]: 'Cần ít nhất một quản trị viên đang hoạt động.',
-  [MEMBERSHIP_PROBLEM.invitationExists]: 'Email này đã có lời mời đang chờ.',
-  [MEMBERSHIP_PROBLEM.memberExists]: 'Email này đã là thành viên.',
-  [MEMBERSHIP_PROBLEM.supportAccessNotConsented]:
+const ADMIN_PROBLEM_COPY: Partial<Record<KnownProblemType, string>> = {
+  'urn:rikkaus:problem:admin-self-change': 'Bạn không thể thay đổi chính tài khoản của mình.',
+  'urn:rikkaus:problem:last-admin': 'Cần ít nhất một quản trị viên đang hoạt động.',
+  'urn:rikkaus:problem:invitation-exists': 'Email này đã có lời mời đang chờ.',
+  'urn:rikkaus:problem:member-exists': 'Email này đã là thành viên.',
+  'urn:rikkaus:problem:support-access-not-consented':
     'Thành viên chưa đồng ý cho hỗ trợ truy cập dữ liệu.',
 };
 
 export function adminProblemMessage(error: unknown): string | null {
   const type = problemTypeOf(error);
 
-  return type ? (ADMIN_PROBLEM_COPY[type] ?? null) : null;
+  return type && isKnownProblemType(type) ? (ADMIN_PROBLEM_COPY[type] ?? null) : null;
 }
 
 export const ADMIN_EXPIRED_MESSAGE = 'Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.';

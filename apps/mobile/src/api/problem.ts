@@ -77,27 +77,16 @@ export function problemCode(type: string): string {
   return type.startsWith(PROBLEM_TYPE_PREFIX) ? type.slice(PROBLEM_TYPE_PREFIX.length) : type;
 }
 
-/** Problem types feature #200 adds, until the generated contract lists them. */
-export const MEMBERSHIP_PROBLEM = {
-  invitationRequired: 'urn:rikkaus:problem:invitation-required',
-  accountSuspended: 'urn:rikkaus:problem:account-suspended',
-  invitationNotAccepted: 'urn:rikkaus:problem:invitation-not-accepted',
-  invitationAlreadyAccepted: 'urn:rikkaus:problem:invitation-already-accepted',
-  invitationExists: 'urn:rikkaus:problem:invitation-exists',
-  memberExists: 'urn:rikkaus:problem:member-exists',
-  adminSelfChange: 'urn:rikkaus:problem:admin-self-change',
-  lastAdmin: 'urn:rikkaus:problem:last-admin',
-  supportAccessNotConsented: 'urn:rikkaus:problem:support-access-not-consented',
-  memberSuspended: 'urn:rikkaus:problem:member-suspended',
-  impersonationReadOnly: 'urn:rikkaus:problem:impersonation-read-only',
-  adminReauthenticationRequired: 'urn:rikkaus:problem:admin-reauthentication-required',
-} as const;
-
 /** The problem `type` of an API error, or null for any other failure. */
 export function problemTypeOf(error: unknown): string | null {
   return error instanceof ApiError && error.failure.kind === 'problem'
     ? error.failure.problem.type
     : null;
+}
+
+/** Whether an API error is the problem `type` named; the URN is checked against the contract. */
+export function isProblemType(error: unknown, type: KnownProblemType): boolean {
+  return problemTypeOf(error) === type;
 }
 
 /** The HTTP status of an API error that reached the server, or null. */

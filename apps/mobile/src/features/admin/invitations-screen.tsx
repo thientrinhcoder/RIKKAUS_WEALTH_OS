@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import {
-  classifyApiError,
-  MEMBERSHIP_PROBLEM,
-  problemTypeOf,
-  type InvitationStatus,
-  type MemberPlan,
-} from '@/api';
+import { classifyApiError, isProblemType, type KnownProblemType } from '@/api';
 import { ActionButton } from '@/components/action';
 import { CardShell, SegmentedControl, Tabs } from '@/components/data';
 import { LoadingState, StateView, StatusIndicator, useSnackbar } from '@/components/feedback';
@@ -19,6 +13,7 @@ import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useCreateInvitation, useInvitationsQuery, useRevokeInvitation } from './admin-api';
 import { adminProblemMessage, INVITATION_STATUS_LABEL, optionsOf, PLAN_LABEL } from './admin-copy';
+import type { InvitationStatus, MemberPlan } from './admin-schemas';
 import { formatMoment } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminTable } from './admin-table';
@@ -27,9 +22,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Nhập một địa chỉ email hợp lệ, ví dụ ten@example.com.';
 
 /** Refusals that belong under the email field, keeping what was typed (design D7). */
-const EMAIL_PROBLEMS: string[] = [
-  MEMBERSHIP_PROBLEM.invitationExists,
-  MEMBERSHIP_PROBLEM.memberExists,
+const EMAIL_PROBLEMS: KnownProblemType[] = [
+  'urn:rikkaus:problem:invitation-exists',
+  'urn:rikkaus:problem:member-exists',
 ];
 
 const COLUMNS = [
@@ -101,10 +96,11 @@ export function InvitationsScreen() {
           setTab('PENDING');
         },
         onError: (error) => {
-          const type = problemTypeOf(error);
-
-          if (type && EMAIL_PROBLEMS.includes(type)) setEmailError(describe(error));
-          else setFormError(describe(error));
+          if (EMAIL_PROBLEMS.some((type) => isProblemType(error, type))) {
+            setEmailError(describe(error));
+          } else {
+            setFormError(describe(error));
+          }
         },
       },
     );

@@ -14,6 +14,8 @@ export function formatMoment(value: string | null | undefined): string | null {
   return instant ? formatTimestamp(instant) : null;
 }
 
-export function nameOf(person: { displayName: string | null; email?: string } | null): string {
+export function nameOf(
+  person: { displayName?: string | null; email?: string } | null | undefined,
+): string {
   return person?.displayName ?? person?.email ?? '—';
 }

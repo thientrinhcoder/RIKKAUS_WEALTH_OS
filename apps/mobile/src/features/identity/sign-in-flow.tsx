@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { z } from 'zod';
 
-import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf, type ApiClient } from '@/api';
+import { classifyApiError, isProblemType, type ApiClient } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ErrorState, StateView, type StateTone } from '@/components/feedback';
 import { TextField } from '@/components/form';
@@ -192,10 +192,8 @@ export function SignInFlow({
     } catch (error) {
       if (id !== attemptId.current) return;
 
-      const refused = problemTypeOf(error);
-
-      if (refused === MEMBERSHIP_PROBLEM.invitationRequired) setPhase('not-invited');
-      else if (refused === MEMBERSHIP_PROBLEM.accountSuspended) setPhase('suspended');
+      if (isProblemType(error, 'urn:rikkaus:problem:invitation-required')) setPhase('not-invited');
+      else if (isProblemType(error, 'urn:rikkaus:problem:account-suspended')) setPhase('suspended');
       else setPhase(classifyApiError(error).kind === 'network' ? 'offline' : 'failed');
     }
   }

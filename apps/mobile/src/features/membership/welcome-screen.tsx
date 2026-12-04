@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Checkbox, Text } from 'react-native-paper';
 
-import { classifyApiError, MEMBERSHIP_PROBLEM, problemTypeOf } from '@/api';
+import { classifyApiError, isProblemType } from '@/api';
 import { ActionButton } from '@/components/action';
 import { ScreenHeading } from '@/components/shell/screen-heading';
 import { useSession, useSessionStore, useSignOutDialog } from '@/features/identity';
@@ -43,7 +43,7 @@ export function WelcomeScreen() {
         const user = store.getSnapshot().user;
 
         /** Already accepted (another tab): the server agrees, so continue. */
-        if (problemTypeOf(failure) === MEMBERSHIP_PROBLEM.invitationAlreadyAccepted && user) {
+        if (isProblemType(failure, 'urn:rikkaus:problem:invitation-already-accepted') && user) {
           store.updateUser({ ...user, invitationAccepted: true });
           router.replace('/');
 

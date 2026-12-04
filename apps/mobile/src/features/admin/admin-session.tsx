@@ -26,7 +26,7 @@ import { AdminSessionResponseSchema } from './admin-schemas';
 export interface AdminIdentity {
   id: string;
   email: string;
-  displayName: string | null;
+  displayName?: string;
 }
 
 export interface AdminSnapshot {
@@ -147,8 +147,7 @@ export function createAdminSessionStore({
       accept(data);
     },
     async devSignIn(email) {
-      const { data } = await authClient.request('post', '/api/v1/auth/admin/dev-sign-in', {
-        auth: false,
+      const { data } = await authClient.postLocalProfile('/api/v1/auth/admin/dev-sign-in', {
         body: { email },
         schema: AdminSessionResponseSchema,
       });

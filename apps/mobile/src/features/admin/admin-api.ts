@@ -1,8 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import type { AuditEventType, InvitationStatus, MemberPlan, MemberRole, MemberStatus } from '@/api';
 import {
+  type AuditEventType,
+  type InvitationStatus,
+  type MemberPlan,
+  type MemberRole,
+  type MemberStatus,
   AdminMemberSchema,
   AdminSettingsSchema,
   AuditEventSchema,

@@ -2,8 +2,7 @@ import {
   ApiError,
   createApiClient,
   isApiError,
-  MEMBERSHIP_PROBLEM,
-  problemTypeOf,
+  isProblemType,
   type ApiClient,
   type UnauthorizedContext,
   type UnauthorizedDecision,
@@ -43,7 +42,7 @@ export interface SessionSnapshot {
 
 export interface ImpersonationState {
   sessionId: string;
-  member: { id: string; email: string; displayName: string | null };
+  member: { id: string; email: string; displayName?: string };
   /** Epoch milliseconds. */
   expiresAt: number;
 }
@@ -262,12 +261,10 @@ export function createSessionStore({
   }
 
   function handleFailure(error: ApiError) {
-    const type = problemTypeOf(error);
-
-    if (type === MEMBERSHIP_PROBLEM.impersonationReadOnly) {
+    if (isProblemType(error, 'urn:rikkaus:problem:impersonation-read-only')) {
       readOnlyListeners.forEach((listener) => listener());
     } else if (
-      type === MEMBERSHIP_PROBLEM.invitationNotAccepted &&
+      isProblemType(error, 'urn:rikkaus:problem:invitation-not-accepted') &&
       !impersonationToken &&
       snapshot.user?.invitationAccepted
     ) {
@@ -303,7 +300,11 @@ export function createSessionStore({
     impersonationTimer = setTimeout(() => endImpersonation('ended'), lifetimeMs);
     setSnapshot({
       status: 'signed-in',
-      user: { ...grant.member, invitationAccepted: true },
+      user: {
+        ...grant.member,
+        displayName: grant.member.displayName ?? null,
+        invitationAccepted: true,
+      },
       impersonation: { sessionId: grant.sessionId, member: grant.member, expiresAt },
       impersonationEnded: null,
     });
@@ -388,9 +389,8 @@ export function createSessionStore({
    * the same problems as Google sign-in (`invitation-required`, `account-suspended`).
    */
   async function devSignIn(input: DevSignInInput) {
-    const { data } = await authClient.request('post', '/api/v1/auth/dev-sign-in', {
-      auth: false,
-      body: input,
+    const { data } = await authClient.postLocalProfile('/api/v1/auth/dev-sign-in', {
+      body: { ...input },
       schema: SessionResponseSchema,
       ...transport.requestInit,
     });

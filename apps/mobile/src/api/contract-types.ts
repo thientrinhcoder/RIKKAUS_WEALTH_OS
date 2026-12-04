@@ -1,5 +1,4 @@
-import type { components, paths as GeneratedPaths } from './generated/openapi';
-import type { PendingPaths } from './pending-contract';
+import type { components, paths } from './generated/openapi';
 
 /**
  * Type-level views over the generated contract. Nothing here exists at runtime; it lets the
@@ -9,13 +8,7 @@ import type { PendingPaths } from './pending-contract';
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-/**
- * The generated contract plus the routes the API has not published yet (`pending-contract.ts`).
- * A generated declaration always wins, so regenerating retires the hand-written one.
- */
-type paths = GeneratedPaths & Omit<PendingPaths, keyof GeneratedPaths>;
-
-export type ApiPath = keyof paths & string;
+export type ApiPath = keyof paths;
 
 /** `paths[P][M]` is `undefined` (declared `?: never`) for a method the path does not support. */
 type OperationOf<P extends ApiPath, M extends HttpMethod> = NonNullable<paths[P][M]>;
