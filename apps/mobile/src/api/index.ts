@@ -5,10 +5,12 @@ export {
   type ApiClientOptions,
   type ApiRequestOptions,
   type ApiResponse,
+  type LocalProfilePath,
   type OperationalPath,
   type UnauthorizedContext,
   type UnauthorizedDecision,
 } from './api-client';
+export { absentWhenNull } from './absent-when-null';
 export { isApiBaseUrlConfigured, readApiBaseUrlFromEnv, resolveApiBaseUrl } from './api-config';
 export { ApiError, isApiError, type ApiFailure } from './api-error';
 export { ApiClientProvider, shouldRetryApiError, useApiClient } from './api-query';
@@ -35,23 +37,9 @@ export { fetchMeta, MetaResponseSchema, type MetaResponse } from './meta';
 export {
   httpStatusOf,
   isKnownProblemType,
+  isProblemType,
   KNOWN_PROBLEM_TYPES,
-  MEMBERSHIP_PROBLEM,
   problemTypeOf,
   ProblemDetailSchema,
   type ProblemDetail,
 } from './problem';
-export type {
-  AdminMember,
-  AdminSettings,
-  AuditEvent,
-  AuditEventType,
-  ImpersonationEndCause,
-  Invitation,
-  InvitationStatus,
-  MemberPlan,
-  MemberRole,
-  MemberStatus,
-  PageOf,
-  PendingSchemas,
-} from './pending-contract';

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import type { AuditEventType } from '@/api';
 import { ActionButton } from '@/components/action';
 import { EmptyState, LoadingState } from '@/components/feedback';
 import { DateField, SelectField } from '@/components/form';
@@ -13,6 +12,7 @@ import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 import { useAuditEventsQuery, useMemberOptionsQuery, type AuditFilters } from './admin-api';
 import { AUDIT_TYPE_LABEL, auditDetail, auditTypeLabel, optionsOf } from './admin-copy';
+import type { AuditEventType } from './admin-schemas';
 import { formatMoment, nameOf } from './admin-format';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminTable } from './admin-table';
