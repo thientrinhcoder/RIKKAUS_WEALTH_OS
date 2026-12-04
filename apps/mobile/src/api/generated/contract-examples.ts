@@ -3,7 +3,7 @@
  * Do not edit: run `npm run api:generate` after the contract changes.
  */
 
-/** 72 examples, copied verbatim from the contract. */
+/** 73 examples, copied verbatim from the contract. */
 export const contractExamples = {
   "GET /api/v1/settings/exchange-rate": {
     "200": {
@@ -62,6 +62,21 @@ export const contractExamples = {
               "message": "must not be blank"
             }
           ]
+        }
+      }
+    }
+  },
+  "POST /api/v1/me/invitation-acceptance": {
+    "409": {
+      "contentType": "application/problem+json",
+      "examples": {
+        "already accepted": {
+          "type": "urn:rikkaus:problem:invitation-already-accepted",
+          "title": "Invitation already accepted",
+          "status": 409,
+          "detail": "Invitation already accepted.",
+          "instance": "/api/v1/me/invitation-acceptance",
+          "correlationId": "b7f4c21a-9e03-4d55-8a16-2cf09b4d7e83"
         }
       }
     }

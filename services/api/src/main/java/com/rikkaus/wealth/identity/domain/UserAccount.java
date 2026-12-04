@@ -1,7 +1,12 @@
 package com.rikkaus.wealth.identity.domain;
 
+import com.rikkaus.wealth.shared.account.AccountPlan;
+import com.rikkaus.wealth.shared.account.AccountRole;
+import com.rikkaus.wealth.shared.account.AccountStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -44,6 +49,24 @@ public class UserAccount {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountRole role = AccountRole.MEMBER;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountPlan plan = AccountPlan.FREE;
+
+    @Column(name = "invitation_accepted_at")
+    private Instant invitationAcceptedAt;
+
+    @Column(name = "last_signed_in_at")
+    private Instant lastSignedInAt;
+
     /** Required by JPA. Not for application use. */
     protected UserAccount() {}
 
@@ -60,6 +83,69 @@ public class UserAccount {
     public static UserAccount createFromGoogle(
             String googleSubject, String email, String displayName, Instant now) {
         return new UserAccount(UUID.randomUUID(), googleSubject, email, displayName, now);
+    }
+
+    /**
+     * A new account admitted by an invitation or by the bootstrap list. The invitation screen is still
+     * ahead of it: {@code invitationAcceptedAt} stays null until the member accepts.
+     */
+    public static UserAccount admit(
+            String googleSubject,
+            String email,
+            String displayName,
+            AccountRole role,
+            AccountPlan plan,
+            Instant now) {
+        UserAccount user = new UserAccount(UUID.randomUUID(), googleSubject, email, displayName, now);
+        user.role = role;
+        user.plan = plan;
+        return user;
+    }
+
+    public void recordSignIn(Instant now) {
+        this.lastSignedInAt = now;
+    }
+
+    /** Upgrade-only: the bootstrap list never demotes, and an Admin is never "promoted" again. */
+    public boolean promoteToAdmin(Instant now) {
+        if (role == AccountRole.ADMIN) {
+            return false;
+        }
+        this.role = AccountRole.ADMIN;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public void acceptInvitation(Instant now) {
+        this.invitationAcceptedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void changeRole(AccountRole role, Instant now) {
+        this.role = role;
+        this.updatedAt = now;
+    }
+
+    public void changeStatus(AccountStatus status, Instant now) {
+        this.status = status;
+        this.updatedAt = now;
+    }
+
+    public void changePlan(AccountPlan plan, Instant now) {
+        this.plan = plan;
+        this.updatedAt = now;
+    }
+
+    public boolean isActive() {
+        return status == AccountStatus.ACTIVE;
+    }
+
+    public boolean isActiveAdmin() {
+        return role == AccountRole.ADMIN && isActive();
+    }
+
+    public boolean hasAcceptedInvitation() {
+        return invitationAcceptedAt != null;
     }
 
     /**
@@ -128,5 +214,25 @@ public class UserAccount {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public AccountRole getRole() {
+        return role;
+    }
+
+    public AccountStatus getStatus() {
+        return status;
+    }
+
+    public AccountPlan getPlan() {
+        return plan;
+    }
+
+    public Instant getInvitationAcceptedAt() {
+        return invitationAcceptedAt;
+    }
+
+    public Instant getLastSignedInAt() {
+        return lastSignedInAt;
     }
 }

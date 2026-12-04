@@ -51,6 +51,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/support-access/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grant or withdraw support-access consent
+         * @description Withdrawing ends any live support session immediately. Refused during a support session.
+         */
+        put: operations["changeConsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/liabilities/{liabilityId}": {
         parameters: {
             query?: never;
@@ -158,6 +178,66 @@ export interface paths {
          * @description Deletes the asset and its valuation history when the signed-in user owns it. When a liability uses the asset as collateral or a cash-flow entry is linked to it, those records are kept with the reference cleared, and the delete is refused with 409 linked-records, carrying the same impact GET .../deletion-impact returns, unless the request says confirm=true. An asset nothing refers to deletes without it. Nothing is recoverable afterwards. A second delete of the same identifier answers not-found, the same answer any unknown identifier gets. Two deletes that overlap, which is what a double-tapped confirm button produces, give one 204 and not-found to the rest rather than a server error.
          */
         delete: operations["delete_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/beta-all-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn beta all-access on or off
+         * @description Takes effect on the next request. The change is recorded in the audit log.
+         */
+        put: operations["setBetaAllAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/invitation-acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the invitation
+         * @description Accepts the invitation shown on the welcome screen and records the member's answer to the support-access consent question, yes or no. Happens once; afterwards every member endpoint is reachable.
+         */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/impersonation/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the current support session
+         * @description Ends the session the impersonation token belongs to. The token stops working at once.
+         */
+        post: operations["end"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -319,6 +399,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/admin/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the admin session
+         * @description Acknowledges sign-out. The admin token is stateless and short-lived, so the client discards it; nothing on the server outlives it.
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/admin/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an admin session
+         * @description Exchanges a Google authorization code obtained with `prompt=login` and `max_age=0` for a 15-minute admin token. The Google sign-in must be at most 5 minutes old. Anyone who is not an active Admin gets 404, exactly like an unknown path.
+         */
+        post: operations["signInWithGoogle_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets": {
         parameters: {
             query?: never;
@@ -367,6 +487,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/members/{memberId}/impersonation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a read-only support session
+         * @description Issues a token of at most 30 minutes that reads the member's data and refuses every write. Needs the member's consent and an active member other than the Admin. Every request made with the token is recorded, and the member sees the session and the reason in their history.
+         */
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List invitations
+         * @description Newest first, optionally filtered by status.
+         */
+        get: operations["list_5"];
+        put?: never;
+        /**
+         * Invite an email address
+         * @description At most one pending invitation per address, and never for an address that already has an account.
+         */
+        post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/onboarding": {
         parameters: {
             query?: never;
@@ -389,6 +553,27 @@ export interface paths {
          * @description Records any of: the step the user is viewing, that they reviewed their first dashboard, and that they completed, dismissed or reopened the flow. Members left out or null are unchanged; an empty body changes nothing and returns the checklist. Whether the other six steps are done cannot be written: it is read from the user's records.
          */
         patch: operations["recordProgress"];
+        trace?: never;
+    };
+    "/api/v1/admin/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a member */
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a member's status, plan or role
+         * @description Each changed field is recorded in the audit log. Suspending revokes the member's refresh tokens and ends any live support session. An Admin cannot suspend or demote themselves, and the last active Admin cannot be suspended or demoted.
+         */
+        patch: operations["change"];
         trace?: never;
     };
     "/api/v1/wealth-snapshot": {
@@ -451,6 +636,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/support-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read support-access consent and any live session */
+        get: operations["read_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/support-access/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List support sessions on this member
+         * @description Newest first, including any live one.
+         */
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/liabilities/{liabilityId}/deletion-impact": {
         parameters: {
             query?: never;
@@ -502,7 +724,7 @@ export interface paths {
          * List the seven goal templates
          * @description Returns every template with the defaults the accepted design suggests for a new goal of that type: an expected annual return, a horizon in months, and which amount the form should prefill from figures the client already holds. Every value is a suggestion the user may change. The list is fixed and identical for every user.
          */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -602,7 +824,7 @@ export interface paths {
          * List the occurrences of the signed-in user's cash-flow entries in a window
          * @description Expands every one-time and recurring entry the viewer owns into the dates it falls on from `from` to `to`, both included. A recurring entry's first occurrence is its effective date and its last is on or before its end date, both included. A day of month the month does not have moves back to that month's last day and is marked shiftedToMonthEnd; the next month returns to the entry's own day. Each occurrence belongs to the month containing its date, so two windows that meet without sharing a day count every occurrence exactly once. Dates are calendar dates with no time or zone, so the answer does not depend on when or where it is asked. Occurrences are computed on every read and never stored; editing or deleting an entry changes its occurrences immediately. Ordered by date, then by sourceEntryId. An empty window is an empty array.
          */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -682,7 +904,7 @@ export interface paths {
          * Read one valuation record
          * @description Returns the record when the signed-in user owns the asset and the record belongs to it. An asset of another user, or a record of any other asset, answers not-found with the same body a missing identifier produces.
          */
-        get: operations["read_7"];
+        get: operations["read_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -731,6 +953,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the operator switches */
+        get: operations["read_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List members
+         * @description Every account, newest `joinedAt` first. `q` matches email or display name, case-insensitively. Filters combine.
+         */
+        get: operations["list_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the audit log
+         * @description Newest first, one page at a time. `memberId` matches the row's actor or subject. `from` is inclusive and `to` exclusive. The only paged collection: it grows with every request made during a support session.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an invitation
+         * @description A pending invitation becomes `REVOKED`. Revoking one already revoked changes nothing.
+         */
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -741,7 +1040,7 @@ export interface components {
              * @description Stable taxonomy identifier. A URN rather than a URL because the project owns no domain; RFC 9457 does not require it to dereference.
              * @enum {string}
              */
-            type: "urn:rikkaus:problem:forbidden" | "urn:rikkaus:problem:internal-error" | "urn:rikkaus:problem:linked-records" | "urn:rikkaus:problem:malformed-request" | "urn:rikkaus:problem:method-not-allowed" | "urn:rikkaus:problem:not-acceptable" | "urn:rikkaus:problem:not-found" | "urn:rikkaus:problem:unauthorized" | "urn:rikkaus:problem:unsupported-media-type" | "urn:rikkaus:problem:validation-failed";
+            type: "urn:rikkaus:problem:account-suspended" | "urn:rikkaus:problem:admin-reauthentication-required" | "urn:rikkaus:problem:admin-self-change" | "urn:rikkaus:problem:forbidden" | "urn:rikkaus:problem:impersonation-read-only" | "urn:rikkaus:problem:internal-error" | "urn:rikkaus:problem:invitation-already-accepted" | "urn:rikkaus:problem:invitation-exists" | "urn:rikkaus:problem:invitation-not-accepted" | "urn:rikkaus:problem:invitation-required" | "urn:rikkaus:problem:last-admin" | "urn:rikkaus:problem:linked-records" | "urn:rikkaus:problem:malformed-request" | "urn:rikkaus:problem:member-exists" | "urn:rikkaus:problem:member-suspended" | "urn:rikkaus:problem:method-not-allowed" | "urn:rikkaus:problem:not-acceptable" | "urn:rikkaus:problem:not-found" | "urn:rikkaus:problem:support-access-not-consented" | "urn:rikkaus:problem:unauthorized" | "urn:rikkaus:problem:unsupported-media-type" | "urn:rikkaus:problem:validation-failed";
             /** @description Short, human-readable summary. */
             title: string;
             /**
@@ -827,6 +1126,44 @@ export interface components {
              * @example An Nguyễn
              */
             displayName?: string | null;
+        };
+        /** @description Grants or withdraws support-access consent. */
+        SupportAccessConsentRequest: {
+            /** @example false */
+            granted: boolean;
+        };
+        /** @description A support session that is live right now. */
+        ActiveSupportSession: {
+            /**
+             * Format: uuid
+             * @example 5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48
+             */
+            sessionId?: string;
+            /** @example Trịnh Thiện */
+            adminDisplayName?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T15:40:00Z
+             */
+            startedAt?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T16:10:00Z
+             */
+            expiresAt?: string;
+        };
+        /** @description Whether the Rikkaus team may view this member's data read-only, and any live session. */
+        SupportAccessResponse: {
+            /** @example true */
+            consentGranted?: boolean;
+            /**
+             * Format: date-time
+             * @description Null when the member never answered.
+             * @example 2026-11-15T02:31:00Z
+             */
+            consentRecordedAt?: string;
+            /** @description The live support session, or null. */
+            activeSession?: components["schemas"]["ActiveSupportSession"];
         };
         /** @description Replace a liability's editable fields. The category is not editable. */
         UpdateLiabilityRequest: {
@@ -1419,6 +1756,60 @@ export interface components {
              */
             updatedAt?: string;
         };
+        /** @description Turns the beta all-access switch on or off. */
+        BetaAllAccessRequest: {
+            /** @example false */
+            enabled: boolean;
+        };
+        /** @description Operator switches, read on every request. */
+        AppSettings: {
+            /**
+             * @description While true, a FREE member can use every member feature.
+             * @example true
+             */
+            betaAllAccess?: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T09:15:00Z
+             */
+            updatedAt?: string;
+        };
+        /** @description Accepts the invitation and answers the support-access consent question. */
+        InvitationAcceptanceRequest: {
+            /**
+             * @description Whether the Rikkaus team may view this member's financial data read-only when helping them. Every access is recorded and the member can withdraw it in settings.
+             * @example true
+             */
+            supportAccessConsent: boolean;
+        };
+        /** @description The signed-in user. */
+        AuthenticatedUserResponse: {
+            /**
+             * Format: uuid
+             * @example 0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93
+             */
+            id?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example An Nguyễn */
+            displayName?: string | null;
+            /**
+             * @description False until the member accepts the invitation screen; until then every other member endpoint answers 403 `invitation-not-accepted`.
+             * @example true
+             */
+            invitationAccepted?: boolean;
+            /**
+             * @description The member's plan.
+             * @example FREE
+             * @enum {string}
+             */
+            plan?: "FREE" | "PAID";
+            /**
+             * @description Present, and true, only for an Admin. Omitted for everyone else.
+             * @example true
+             */
+            adminPortal?: boolean | null;
+        };
         /** @description Create a liability. The category is chosen here and cannot be changed later. */
         CreateLiabilityRequest: {
             /**
@@ -1558,18 +1949,6 @@ export interface components {
              */
             refreshToken?: string;
         };
-        /** @description The signed-in user. */
-        AuthenticatedUserResponse: {
-            /**
-             * Format: uuid
-             * @example 0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93
-             */
-            id?: string;
-            /** @example an.nguyen@example.com */
-            email?: string;
-            /** @example An Nguyễn */
-            displayName?: string | null;
-        };
         /** @description A signed-in session: an access token, its lifetime, and the refresh token. */
         SessionResponse: {
             /**
@@ -1609,6 +1988,36 @@ export interface components {
              * @example https://app.rikkaus.example/auth/callback
              */
             redirectUri: string;
+        };
+        /** @description The Admin the session belongs to. */
+        AdminIdentity: {
+            /**
+             * Format: uuid
+             * @example 6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392
+             */
+            id?: string;
+            /** @example admin@example.com */
+            email?: string;
+            /** @example Trịnh Thiện */
+            displayName?: string;
+        };
+        /** @description A 15-minute admin session. No refresh token; sign in through the admin gate again. */
+        AdminSessionResponse: {
+            /** @description Bearer token for `/api/v1/admin/**` only. Refused on every member path. */
+            accessToken?: string;
+            /** @example Bearer */
+            tokenType?: string;
+            /**
+             * Format: int64
+             * @example 900
+             */
+            expiresInSeconds?: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T16:24:00Z
+             */
+            expiresAt?: string;
+            admin?: components["schemas"]["AdminIdentity"];
         };
         /** @description Create an asset with the fields every category shares. */
         CreateAssetRequest: {
@@ -1811,6 +2220,102 @@ export interface components {
              */
             recordedAt?: string;
         };
+        /** @description Starts a read-only support session. */
+        StartImpersonationRequest: {
+            /**
+             * @description Why the member's data is needed. Shown to the member.
+             * @example Kiểm tra số dư USD hiển thị sai
+             */
+            reason: string;
+        };
+        /** @description The member being viewed. */
+        ImpersonatedMember: {
+            /**
+             * Format: uuid
+             * @example 0f2c8d14-5b7a-4e91-a3c6-8d2e7f1b9a40
+             */
+            id?: string;
+            /** @example minh.anh@example.com */
+            email?: string;
+            /** @example Nguyễn Minh Anh */
+            displayName?: string;
+        };
+        /** @description A read-only support session of at most 30 minutes. */
+        ImpersonationSessionResponse: {
+            /**
+             * Format: uuid
+             * @example 5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48
+             */
+            sessionId?: string;
+            /** @description Member-audience bearer token whose subject is the member and actor the Admin. */
+            accessToken?: string;
+            /** @example Bearer */
+            tokenType?: string;
+            /**
+             * Format: int64
+             * @example 1800
+             */
+            expiresInSeconds?: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T16:10:00Z
+             */
+            expiresAt?: string;
+            /**
+             * @description Always true: every write is refused.
+             * @example true
+             */
+            readOnly?: boolean;
+            member?: components["schemas"]["ImpersonatedMember"];
+        };
+        /** @description Invites an email address on a plan. */
+        CreateInvitationRequest: {
+            /**
+             * Format: email
+             * @example tran.thu.ha@example.com
+             */
+            email: string;
+            /**
+             * @example PAID
+             * @enum {string}
+             */
+            plan: "FREE" | "PAID";
+        };
+        /** @description Who may sign in for the first time, and on which plan. */
+        Invitation: {
+            /**
+             * Format: uuid
+             * @example 3a9e5c71-2d48-4b06-9f13-7e8c4d2a6b05
+             */
+            id?: string;
+            /** @example tran.thu.ha@example.com */
+            email?: string;
+            /**
+             * @example PAID
+             * @enum {string}
+             */
+            plan?: "FREE" | "PAID";
+            /**
+             * @example PENDING
+             * @enum {string}
+             */
+            status?: "PENDING" | "ACCEPTED" | "REVOKED";
+            /**
+             * Format: date-time
+             * @example 2026-12-01T03:05:00Z
+             */
+            invitedAt?: string;
+            /**
+             * @description Display name of the inviting Admin
+             * @example Trịnh Thiện
+             */
+            invitedBy?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-02T08:41:00Z
+             */
+            acceptedAt?: string;
+        };
         /** @description Record progress through the guided onboarding. Send only what changed. */
         UpdateOnboardingRequest: {
             /**
@@ -1883,6 +2388,66 @@ export interface components {
              * @example true
              */
             done?: boolean;
+        };
+        /** @description Changes a member's status, plan or role. Omitted fields are left unchanged. */
+        ChangeMemberRequest: {
+            /**
+             * @example SUSPENDED
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "SUSPENDED";
+            /**
+             * @example PAID
+             * @enum {string}
+             */
+            plan?: "FREE" | "PAID";
+            /**
+             * @example ADMIN
+             * @enum {string}
+             */
+            role?: "ADMIN" | "MEMBER";
+        };
+        /** @description A member as the admin portal lists it. */
+        AdminMember: {
+            /**
+             * Format: uuid
+             * @example 0f2c8d14-5b7a-4e91-a3c6-8d2e7f1b9a40
+             */
+            id?: string;
+            /** @example minh.anh@example.com */
+            email?: string;
+            /** @example Nguyễn Minh Anh */
+            displayName?: string;
+            /**
+             * @example MEMBER
+             * @enum {string}
+             */
+            role?: "ADMIN" | "MEMBER";
+            /**
+             * @example ACTIVE
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "SUSPENDED";
+            /**
+             * @example FREE
+             * @enum {string}
+             */
+            plan?: "FREE" | "PAID";
+            /**
+             * Format: date-time
+             * @example 2026-11-15T02:30:00Z
+             */
+            joinedAt?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-02T14:14:00Z
+             */
+            lastSignedInAt?: string;
+            /**
+             * @description Whether the member currently allows read-only support access.
+             * @example true
+             */
+            supportAccessConsent?: boolean;
         };
         /** @description An asset as the snapshot counts it. */
         WealthSnapshotAsset: {
@@ -2464,6 +3029,41 @@ export interface components {
             buildVersion?: string;
             /** Format: date-time */
             serverTime?: string;
+        };
+        /** @description One support session on this member, past or live. */
+        SupportAccessEntry: {
+            /**
+             * Format: uuid
+             * @example 5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48
+             */
+            sessionId?: string;
+            /** @example Trịnh Thiện */
+            adminDisplayName?: string;
+            /** @example Kiểm tra số dư USD hiển thị sai */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T15:40:00Z
+             */
+            startedAt?: string;
+            /**
+             * Format: date-time
+             * @description Null while the session is live.
+             * @example 2026-12-03T15:52:00Z
+             */
+            endedAt?: string;
+            /**
+             * @description Null while the session is live.
+             * @example EXITED
+             * @enum {string}
+             */
+            endCause?: "EXITED" | "EXPIRED" | "CONSENT_WITHDRAWN" | "REVOKED";
+            /**
+             * Format: int32
+             * @description Requests the Admin made during the session.
+             * @example 14
+             */
+            requestCount?: number;
         };
         /** @description What deleting this record does to other stored records and to computed views, read from the database at the moment of the request. */
         DeletionImpact: {
@@ -3915,6 +4515,83 @@ export interface components {
             count?: number;
             findings?: components["schemas"]["AdvisorFinding"][];
         };
+        /** @description One audit row. Never holds a token, a reason or a financial value. */
+        AuditEvent: {
+            /**
+             * Format: uuid
+             * @example 9c3f1e27-6a5b-4d80-b2e4-1f7a8c9d0e36
+             */
+            id?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-03T15:40:12Z
+             */
+            occurredAt?: string;
+            /**
+             * @example IMPERSONATION_REQUEST
+             * @enum {string}
+             */
+            type?: "BOOTSTRAP_PROMOTION" | "ADMIN_SIGN_IN" | "ADMIN_SIGN_IN_REFUSED" | "INVITATION_CREATED" | "INVITATION_REVOKED" | "INVITATION_ACCEPTED" | "MEMBER_STATUS_CHANGED" | "MEMBER_PLAN_CHANGED" | "MEMBER_ROLE_CHANGED" | "SETTING_CHANGED" | "SUPPORT_CONSENT_CHANGED" | "IMPERSONATION_STARTED" | "IMPERSONATION_REQUEST" | "IMPERSONATION_ENDED";
+            /** @description Who acted. Null for the system, such as a bootstrap promotion. */
+            actor?: components["schemas"]["AuditParty"];
+            /** @description Whom it concerned. */
+            subject?: components["schemas"]["AuditParty"];
+            /**
+             * Format: uuid
+             * @example 5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48
+             */
+            impersonationSessionId?: string;
+            /** @example GET */
+            httpMethod?: string;
+            /**
+             * @description The route template, never the concrete path or query.
+             * @example /api/v1/assets
+             */
+            pathTemplate?: string;
+            /**
+             * Format: int32
+             * @example 200
+             */
+            outcomeStatus?: number;
+            /** @description Event-specific fields, such as `from` and `to` for a change. */
+            detail?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description One page of audit rows. `page` is zero-based. */
+        AuditEventPage: {
+            items?: components["schemas"]["AuditEvent"][];
+            /**
+             * Format: int32
+             * @example 0
+             */
+            page?: number;
+            /**
+             * Format: int32
+             * @example 50
+             */
+            size?: number;
+            /**
+             * Format: int64
+             * @example 42
+             */
+            totalItems?: number;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            totalPages?: number;
+        };
+        /** @description An account named in an audit row. */
+        AuditParty: {
+            /**
+             * Format: uuid
+             * @example 6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392
+             */
+            id?: string;
+            /** @example Trịnh Thiện */
+            displayName?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -4132,6 +4809,48 @@ export interface operations {
             };
             /** @description The request body is not JSON */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportAccessConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description The consent after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAccessResponse"];
+                };
+            };
+            /** @description `granted` is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `impersonation-read-only`: sent during a support session */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4983,6 +5702,135 @@ export interface operations {
             };
         };
     };
+    setBetaAllAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetaAllAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description The switches after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+            /** @description `enabled` is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAcceptanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted; the user now has `invitationAccepted: true` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthenticatedUserResponse"];
+                };
+            };
+            /** @description `supportAccessConsent` is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No member access token, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Sent during a support session, which is read-only */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The invitation was already accepted */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an impersonation token, or the session already ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -5783,6 +6631,84 @@ export interface operations {
             };
         };
     };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No admin token, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    signInWithGoogle_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description The admin session was opened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSessionResponse"];
+                };
+            };
+            /** @description A field is missing, or the redirect URI is not allowlisted */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Google rejected the code, or the Google sign-in is older than 5 minutes (`admin-reauthentication-required`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an active Admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: {
@@ -6085,6 +7011,141 @@ export interface operations {
             };
         };
     };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartImpersonationRequest"];
+            };
+        };
+        responses: {
+            /** @description The session started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpersonationSessionResponse"];
+                };
+            };
+            /** @description The reason is missing or not 5–500 characters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `support-access-not-consented`, `member-suspended` or `admin-self-change` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_5: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "ACCEPTED" | "REVOKED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description The invitation was created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description The email or plan is missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `invitation-exists` or `member-exists` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_6: {
         parameters: {
             query?: never;
@@ -6183,6 +7244,90 @@ export interface operations {
             };
             /** @description The request body is not JSON */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMember"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description The member after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMember"];
+                };
+            };
+            /** @description A value is not one of the allowed values */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `admin-self-change` or `last-admin` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6326,6 +7471,64 @@ export interface operations {
             };
         };
     };
+    read_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The consent and live session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAccessResponse"];
+                };
+            };
+            /** @description No member access token, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAccessEntry"][];
+                };
+            };
+            /** @description No member access token, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     deletionImpact: {
         parameters: {
             query?: never;
@@ -6460,7 +7663,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6743,7 +7946,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query: {
                 /** @description The first day of the window, included. */
@@ -6977,7 +8180,7 @@ export interface operations {
             };
         };
     };
-    read_7: {
+    read_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -7162,6 +8365,175 @@ export interface operations {
             };
             /** @description The requested media type cannot be produced */
             406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The switches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Part of an email or display name
+                 * @example minh.anh
+                 */
+                q?: string;
+                status?: "ACTIVE" | "SUSPENDED";
+                plan?: "FREE" | "PAID";
+                role?: "ADMIN" | "MEMBER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMember"][];
+                };
+            };
+            /** @description A filter value is not one of the allowed values */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                type?: "BOOTSTRAP_PROMOTION" | "ADMIN_SIGN_IN" | "ADMIN_SIGN_IN_REFUSED" | "INVITATION_CREATED" | "INVITATION_REVOKED" | "INVITATION_ACCEPTED" | "MEMBER_STATUS_CHANGED" | "MEMBER_PLAN_CHANGED" | "MEMBER_ROLE_CHANGED" | "SETTING_CHANGED" | "SUPPORT_CONSENT_CHANGED" | "IMPERSONATION_STARTED" | "IMPERSONATION_REQUEST" | "IMPERSONATION_ENDED";
+                memberId?: string;
+                /** @example 2026-12-01T00:00:00Z */
+                from?: string;
+                /** @example 2026-12-04T00:00:00Z */
+                to?: string;
+                /**
+                 * @description Zero-based page
+                 * @example 0
+                 */
+                page?: number;
+                /**
+                 * @description Rows per page, 1–200. Default 50.
+                 * @example 50
+                 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of audit rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventPage"];
+                };
+            };
+            /** @description `page` is negative, `size` is outside 1–200, or a filter is malformed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `invitation-already-accepted` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

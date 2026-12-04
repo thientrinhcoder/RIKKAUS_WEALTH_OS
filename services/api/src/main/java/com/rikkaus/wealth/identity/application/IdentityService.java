@@ -1,5 +1,6 @@
 package com.rikkaus.wealth.identity.application;
 
+import com.rikkaus.wealth.identity.application.SignInAdmission.NewAccountTerms;
 import com.rikkaus.wealth.identity.domain.UserAccount;
 import com.rikkaus.wealth.identity.domain.UserAccountRepository;
 import com.rikkaus.wealth.identity.google.GoogleAuthorizationCodeExchange;
@@ -18,6 +19,7 @@ import com.rikkaus.wealth.shared.error.ProblemType;
 import com.rikkaus.wealth.shared.validation.TextInput;
 import java.time.Clock;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +51,7 @@ public class IdentityService {
     private final UserAccountRepository users;
     private final AccessTokenService accessTokens;
     private final RefreshTokenService refreshTokens;
+    private final SignInAdmission admission;
     private final Clock clock;
 
     IdentityService(
@@ -58,6 +61,7 @@ public class IdentityService {
             UserAccountRepository users,
             AccessTokenService accessTokens,
             RefreshTokenService refreshTokens,
+            SignInAdmission admission,
             Clock clock) {
         this.codeExchange = codeExchange;
         this.tokenVerifier = tokenVerifier;
@@ -65,6 +69,7 @@ public class IdentityService {
         this.users = users;
         this.accessTokens = accessTokens;
         this.refreshTokens = refreshTokens;
+        this.admission = admission;
         this.clock = clock;
     }
 
@@ -79,6 +84,14 @@ public class IdentityService {
     @Transactional
     public AuthenticatedSession signInWithGoogle(
             String authorizationCode, String codeVerifier, String redirectUri) {
+        return completeSignIn(verifyWithGoogle(authorizationCode, codeVerifier, redirectUri));
+    }
+
+    /**
+     * Redeems an authorization code and verifies the identity token it yields. Shared by the member sign-in
+     * and the admin gate, which differ only in what they do with the identity.
+     */
+    GoogleIdentity verifyWithGoogle(String authorizationCode, String codeVerifier, String redirectUri) {
         if (!googleProperties.permitsRedirectUri(redirectUri)) {
             log.warn("Sign-in attempted with a redirect URI that is not allowlisted");
             throw new ApiException(
@@ -89,42 +102,57 @@ public class IdentityService {
                             java.util.List.of(
                                     Map.of("field", "redirectUri", "message", "is not an allowed redirect URI"))));
         }
-
-        GoogleIdentity identity;
         try {
-            identity =
-                    tokenVerifier.verify(
-                            codeExchange.exchangeForIdentityToken(authorizationCode, codeVerifier, redirectUri));
+            return tokenVerifier.verify(
+                    codeExchange.exchangeForIdentityToken(authorizationCode, codeVerifier, redirectUri));
         } catch (GoogleExchangeFailedException | GoogleIdentityTokenInvalidException e) {
             log.warn("Google sign-in could not be completed: {}", e.getMessage());
             throw unauthorized();
         }
+    }
 
-        if (!identity.emailVerified()) {
-            // An unverified address must not become an account identity: anyone can claim an address they
-            // do not control, and the email is what the user will later recognise the account by.
-            log.warn("Google sign-in rejected because the email address is not verified");
-            throw unauthorized();
+    /**
+     * Resolves a verified identity to an account under the membership rules and starts a session.
+     *
+     * <p>A first sign-in goes through {@link SignInAdmission}: invitation or bootstrap list, otherwise 403
+     * {@code invitation-required} with no account written. An unverified address never matches either,
+     * because anyone can claim an address they do not control. A returning account with an unverified
+     * address is still 401, as before invitations existed.
+     *
+     * <p>Package-private: the Google path above and the {@code local}-profile development sign-in are the
+     * only callers, so both obey exactly the same rules.
+     */
+    @Transactional
+    AuthenticatedSession completeSignIn(GoogleIdentity identity) {
+        Optional<UserAccount> existing = users.findByGoogleSubject(identity.subject());
+        UserAccount user;
+        if (existing.isPresent()) {
+            if (!identity.emailVerified()) {
+                // An unverified address must not become an account identity: anyone can claim an address
+                // they do not control, and the email is what the user will later recognise the account by.
+                log.warn("Google sign-in rejected because the email address is not verified");
+                throw unauthorized();
+            }
+            user = existing.get();
+            admission.returningAccount(user, identity);
+            user.refreshProfileFromGoogle(identity.email(), identity.displayName(), clock.instant());
+        } else {
+            NewAccountTerms terms = admission.admitNewAccount(identity);
+            // Flushed, not just saved: the admission audit row is written over JDBC and references this
+            // row by foreign key, so the insert must reach the database first.
+            user =
+                    users.saveAndFlush(
+                            UserAccount.admit(
+                                    identity.subject(),
+                                    identity.email(),
+                                    identity.displayName(),
+                                    terms.role(),
+                                    terms.plan(),
+                                    clock.instant()));
+            admission.accountCreated(user, terms);
         }
-
-        UserAccount user =
-                users.findByGoogleSubject(identity.subject())
-                        .map(
-                                existing -> {
-                                    existing.refreshProfileFromGoogle(
-                                            identity.email(), identity.displayName(), clock.instant());
-                                    return users.save(existing);
-                                })
-                        .orElseGet(
-                                () ->
-                                        users.save(
-                                                UserAccount.createFromGoogle(
-                                                        identity.subject(),
-                                                        identity.email(),
-                                                        identity.displayName(),
-                                                        clock.instant())));
-
-        return startSession(user);
+        user.recordSignIn(clock.instant());
+        return startSession(users.save(user));
     }
 
     /**
@@ -150,6 +178,11 @@ public class IdentityService {
         // A token can outlive its user only if the account row was removed, which MVP 0 has no feature
         // for. Treated as unauthorized rather than as a 500, because the session is genuinely not usable.
         UserAccount user = users.findById(issued.userId()).orElseThrow(IdentityService::unauthorized);
+        if (!user.isActive()) {
+            // Suspension revokes every refresh token, so this is a second line rather than the first.
+            log.warn("Session renewal refused: account {} is suspended", user.getId());
+            throw unauthorized();
+        }
         return sessionFor(user, issued);
     }
 

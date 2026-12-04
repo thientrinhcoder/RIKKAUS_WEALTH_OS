@@ -155,7 +155,7 @@ browser ──HTTPS──> Caddy :443 on the VPS ─┬─ /api/*, /actuator/* �
 - **Firewall.** The Lightsail firewall admits 22, 80, 443/tcp and 443/udp and nothing else.
 - **Same origin.** The web build is served from the same origin, so the `SameSite=Strict` refresh
   cookie works. compose.yaml sets `API_ALLOWED_ORIGINS` to that origin and
-  `GOOGLE_OAUTH_REDIRECT_URIS` to its `/auth/callback`.
+  `GOOGLE_OAUTH_REDIRECT_URIS` to its `/auth/callback` and the admin portal's `/admin/auth/callback`.
 
 ## First-time setup
 
@@ -323,6 +323,40 @@ docker compose --env-file .env --env-file site.env --env-file api-image.env up -
 Compose notices the changed file and recreates only the API. To make the three `--env-file`
 flags shorter, add `alias dc='docker compose --env-file .env --env-file site.env --env-file api-image.env'`
 to `~/.bashrc` on the VPS.
+
+### The first Admin of an environment
+
+Sign-in is invitation-only, so a new environment needs one Admin to send the first invitations. The API
+promotes to `ADMIN` any address listed in `RIKKAUS_BOOTSTRAP_ADMIN_EMAILS` (comma-separated,
+case-insensitive) the first time it signs in with a **verified** Google email, and writes a
+`BOOTSTRAP_PROMOTION` audit row. It only ever promotes: taking an address off the list does not demote
+it; demote from the admin portal instead. An empty or absent value promotes nobody.
+
+| Environment | Where the list comes from |
+|---|---|
+| Local (`local` profile) | `application-local.yml` holds the project owner's address as the default; override with the environment variable. |
+| Development (Lightsail) | `RIKKAUS_BOOTSTRAP_ADMIN_EMAILS` in `/opt/rikkaus/.env`. A new instance writes it at first boot from the OpenTofu variable `bootstrap_admin_emails` in the git-ignored `development.tfvars`; an existing instance ignores that variable, because the launch script never runs again. |
+| Tests | `application-test.yml` lists two fake `example.com` addresses. |
+
+On the running Development instance, add the line and recreate the API:
+
+```bash
+ssh -i ~/.ssh/rikkaus-dev-deploy "ubuntu@${HOST}"
+cd /opt/rikkaus
+nano .env    # RIKKAUS_BOOTSTRAP_ADMIN_EMAILS=admin@example.com
+docker compose --env-file .env --env-file site.env --env-file api-image.env up --detach api
+```
+
+Then sign in once through the member app with that Google account, and open the admin portal.
+
+### The admin portal's Google redirect URI
+
+The admin gate redeems a Google code for `https://<site_hostname>/admin/auth/callback`, which compose.yaml
+already adds to `GOOGLE_OAUTH_REDIRECT_URIS`. Google refuses a redirect URI it does not know, so register
+it once in Google Cloud Console: **APIs & Services → Credentials →** the web OAuth client **→ Authorized
+redirect URIs → Add URI**, enter `https://beta.rikkaus.capital/admin/auth/callback`, and save. For local
+development add `http://localhost:8081/admin/auth/callback` to the same list. The change can take a few
+minutes to reach Google's servers.
 
 Changing the plan size (`bundle_id`) is a `tofu apply` that **replaces the instance**, and its
 database with it. Move by snapshot instead:

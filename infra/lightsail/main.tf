@@ -14,7 +14,8 @@ resource "aws_lightsail_instance" "main" {
 
   # Runs once, at first boot: Docker, swap, the deploy key and the secrets file. See bootstrap.sh.
   user_data = templatefile("${path.module}/bootstrap.sh", {
-    deploy_ssh_public_key = trimspace(var.deploy_ssh_public_key)
+    deploy_ssh_public_key  = trimspace(var.deploy_ssh_public_key)
+    bootstrap_admin_emails = trimspace(var.bootstrap_admin_emails)
   })
 
   add_on {

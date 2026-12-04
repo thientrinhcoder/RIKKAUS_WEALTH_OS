@@ -2014,13 +2014,177 @@ No automated test exercises the preview or the guard, on Product Owner direction
 procedure and `plans/reports/manual-verification-261122-1842-GH-104-safe-edit-delete.md` is what it
 returned, including the `SET NULL` and `CASCADE` results read straight from PostgreSQL.
 
+## Membership, admin portal and support access — implemented
+
+Issue #202 (feature #200). Sign-in becomes invitation-only, every account gets a role, a status and a
+plan, and an Admin works from a separate, hidden admin API. An Admin may view a consenting member's
+data read-only, and the member sees every such session.
+
+### Accounts
+
+`AuthenticatedUserResponse` (the `user` of every session, and `GET /auth/session`) gains three fields:
+
+```json
+{ "id": "0f2c8d14-...", "email": "minh.anh@example.com", "displayName": "Nguyễn Minh Anh",
+  "invitationAccepted": true, "plan": "FREE", "adminPortal": true }
+```
+
+- `plan` is `FREE` or `PAID`. There is no billing: a subscription is the plan plus the account status.
+- `adminPortal` is **present only for an Admin** and omitted otherwise, so a member's payload says
+  nothing about the portal.
+- `invitationAccepted` is false until the member answers the welcome screen with
+  `POST /api/v1/me/invitation-acceptance` `{ "supportAccessConsent": true|false }`. Until then every
+  member route except `/api/v1/auth/*` and that one answers 403 `invitation-not-accepted`. A second
+  acceptance is 409 `invitation-already-accepted`.
+
+### Who may sign in
+
+- A first sign-in needs a **verified** Google email with a `PENDING` invitation, matched
+  case-insensitively, or an address on the bootstrap list. Anyone else gets 403 `invitation-required`
+  and no account is created. The invitation's plan becomes the account's plan.
+- A `SUSPENDED` account gets 403 `account-suspended` at sign-in. Suspending also revokes its refresh
+  tokens, so renewal is 401, and its unexpired access token stops working on the next request.
+- **Bootstrap Admins.** `RIKKAUS_BOOTSTRAP_ADMIN_EMAILS` (property
+  `rikkaus.membership.bootstrap-admin-emails`) lists addresses, comma-separated and case-insensitive,
+  that become `ADMIN` when they sign in with a verified email. It only promotes: removing an address
+  never demotes, and an empty value promotes nobody. Each promotion writes a `BOOTSTRAP_PROMOTION`
+  audit row. Per-environment setup is in [`backend-deployment.md`](backend-deployment.md).
+- Accounts created before this feature were migrated as `MEMBER`, `ACTIVE`, `FREE`, with the invitation
+  counted as accepted when the account was created.
+
+### The admin gate and the admin session
+
+| Route | Token | Body | Success |
+|---|---|---|---|
+| `POST /api/v1/auth/admin/google` | none | `authorizationCode`, `codeVerifier`, `redirectUri` | 200 `AdminSessionResponse` |
+| `POST /api/v1/auth/admin/logout` | admin | — | 204 |
+
+- The client starts the Google flow with `prompt=login` and `max_age=0`. The Google sign-in behind the
+  code must be **at most 5 minutes old** (`auth_time`), or the answer is 401
+  `admin-reauthentication-required`.
+- Anyone who is not an active Admin gets **404 `not-found`**, and the attempt is recorded as
+  `ADMIN_SIGN_IN_REFUSED`.
+- The admin token is a separate JWT with `aud: admin` and `auth_time`, valid for **15 minutes**, with no
+  refresh token. It is refused (401) on every member route, and a member token is never accepted on the
+  admin API. Role and status are re-read from the database on every admin request, so a demoted or
+  suspended Admin loses the API on the very next request.
+- Under the `local` profile only, `POST /api/v1/auth/admin/dev-sign-in` `{ "email": ... }` opens an admin
+  session for a development account without Google. It is not in the published contract.
+
+### The admin API is hidden
+
+Everything under `/api/v1/admin/**` answers **exactly like a path that does not exist**:
+
+- without a token, 401 `unauthorized`, the same body as any protected path;
+- with a member token, an impersonation token, or an admin token of someone no longer an active Admin,
+  404 `not-found` with the same members, `instance` included, as an unknown path;
+- for a caller an unknown path answers otherwise, the same answer: 403 `invitation-not-accepted` before
+  the welcome screen, 401 for a suspended account, 403 `impersonation-read-only` for a support session's
+  write.
+
+The prefix is matched on the decoded path, so `/api/v1/%61dmin/members` is hidden the same way.
+
+Only the published contract reveals the routes; nothing a non-Admin can call does.
+
+### Admin routes
+
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `GET /admin/members?q=&status=&plan=&role=` | — | 200, array of `AdminMember`, newest `joinedAt` first | 400 `malformed-request` for an unknown enum value |
+| `GET /admin/members/{memberId}` | — | 200 `AdminMember` | 404 |
+| `PATCH /admin/members/{memberId}` | `{ status?, plan?, role? }` | 200 `AdminMember` | 409 `admin-self-change`, 409 `last-admin` |
+| `GET /admin/invitations?status=` | — | 200, array of `Invitation`, newest first | — |
+| `POST /admin/invitations` | `{ email, plan }` | 201 `Invitation` | 409 `invitation-exists`, 409 `member-exists`, 400 |
+| `DELETE /admin/invitations/{invitationId}` | — | 204; revoking a revoked one is also 204 | 404, 409 `invitation-already-accepted` |
+| `GET /admin/settings` | — | 200 `{ betaAllAccess, updatedAt }` | — |
+| `PUT /admin/settings/beta-all-access` | `{ enabled }` | 200 settings | 400 |
+| `GET /admin/audit-events?type=&memberId=&from=&to=&page=&size=` | — | 200 `AuditEventPage` | 400 `validation-failed` |
+| `POST /admin/members/{memberId}/impersonation` | `{ reason }`, 5–500 characters | 201 `ImpersonationSessionResponse` | 409 `support-access-not-consented`, `member-suspended`, `admin-self-change` |
+
+- `q` matches email or display name, case-insensitively.
+- An Admin cannot suspend, demote or impersonate themselves (`admin-self-change`), but may change their
+  own plan. The last active Admin cannot be suspended or demoted (`last-admin`); concurrent demotions
+  are serialised on a lock over the active-Admin rows, so two Admins demoting each other leave one.
+- Every change to status, plan, role, an invitation or a setting writes an audit row with `from` and `to`.
+
+### The audit log is the one paged resource
+
+Every other collection stays a plain, whole array (see
+[Pilot list bounds](#lists-are-whole-ordered-and-unpaged)). The audit log grows with every request made
+during a support session, so it is paged:
+
+```json
+{ "items": [ { "id": "...", "occurredAt": "2026-12-03T15:40:12Z", "type": "IMPERSONATION_REQUEST",
+               "actor": { "id": "...", "displayName": "Trịnh Thiện" },
+               "subject": { "id": "...", "displayName": "Nguyễn Minh Anh" },
+               "impersonationSessionId": "...", "httpMethod": "GET",
+               "pathTemplate": "/api/v1/assets", "outcomeStatus": 200, "detail": {} } ],
+  "page": 0, "size": 50, "totalItems": 42, "totalPages": 1 }
+```
+
+`page` is zero-based (default 0); `size` defaults to 50 and allows 1–200. A negative page or a size out of
+range is 400 `validation-failed` naming the field. Newest first; `memberId` matches the actor or the
+subject; `from` is inclusive and `to` exclusive.
+
+An audit row never holds a token, a request body, a query value, an impersonation reason or a financial
+value. A request is recorded by its **route template**, such as `/api/v1/assets/{assetId}`.
+
+### Read-only support sessions (impersonation)
+
+- Needs the member's current consent, an `ACTIVE` member and a reason of 5–500 characters (counted as
+  characters, so an emoji is one).
+- The token is a member-audience JWT whose `sub` is the member and whose `act.sub` is the Admin
+  (RFC 8693), with `imp` naming the session, valid for at most **30 minutes**. Every slice therefore
+  reads the member's data unchanged.
+- **Reads only.** Any method other than `GET` and `HEAD` is 403 `impersonation-read-only`, before any
+  handler runs; the only exception is `POST /api/v1/me/impersonation/end`, which ends the session (204).
+- **Every request is audited**, refused ones included, as `IMPERSONATION_REQUEST` with method, route
+  template and status.
+- The session ends, and its token stops working on the next request, when the Admin exits (`EXITED`),
+  30 minutes pass (`EXPIRED`), the member withdraws consent (`CONSENT_WITHDRAWN`), or the member is
+  suspended or the Admin who started it is demoted or suspended (`REVOKED`). Each end writes one `IMPERSONATION_ENDED` row. An expired session's token is
+  refused at once; its record is closed as `EXPIRED` by a sweep that runs every minute.
+- The token is refused on the admin API with the hidden 404.
+
+### The member's view
+
+| Route | Body | Success |
+|---|---|---|
+| `GET /api/v1/me/support-access` | — | 200 `{ consentGranted, consentRecordedAt, activeSession }` |
+| `PUT /api/v1/me/support-access/consent` | `{ granted }` | 200, the same shape |
+| `GET /api/v1/me/support-access/history` | — | 200, array of `SupportAccessEntry`, newest first |
+
+`activeSession` is `{ sessionId, adminDisplayName, startedAt, expiresAt }` or null. A history entry shows the
+Admin's name, the reason, start and end, the end cause and how many requests were made with the
+support token, the exit request included. Consent is
+append-only; the current answer is the latest one. Withdrawing ends a live session at once.
+
+### Plans and the beta switch
+
+`EntitlementService.require(memberId, feature)` gates a paid-only feature: a `FREE` member gets 403
+`forbidden` unless the `beta_all_access` setting is on. It is **on** after the migration, so nothing
+changes for members until an Admin turns it off. No route is paid-only yet.
+
+### New problem types
+
+| Type | Status |
+|---|---|
+| `invitation-required`, `account-suspended`, `invitation-not-accepted`, `impersonation-read-only` | 403 |
+| `admin-reauthentication-required` | 401 |
+| `invitation-already-accepted`, `invitation-exists`, `member-exists`, `admin-self-change`, `last-admin`, `support-access-not-consented`, `member-suspended` | 409 |
+
+### Verified by hand, not by the suite
+
+Steps and expected answers are in
+[`manual-test-guide-membership-admin.md`](manual-test-guide-membership-admin.md).
+
 ## What is not here
 
 Named explicitly, so nothing above is read as a guarantee it does not make.
 
 - CI pipeline, coverage thresholds and formatting enforcement. JSON log encoding now exists outside
   the `local` profile (issue #110); log-based metrics, dashboards and alerting do not.
-- Pagination conventions, rate limiting and idempotency keys. Every list returns an unpaginated array;
+- Pagination beyond the admin audit log, rate limiting and idempotency keys. Every other list returns an unpaginated array;
   a pilot user's catalog is tens of rows, and committing the frontend to a page shape nobody has agreed
   is worse than returning all of them. The measured bounds are in *Pilot list bounds, error shape and
   local fixtures*.

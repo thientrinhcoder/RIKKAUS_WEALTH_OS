@@ -30,12 +30,23 @@ public final class CurrentUser {
     }
 
     public static Optional<UUID> find() {
+        return findPrincipal().map(AuthenticatedUser::userId);
+    }
+
+    /** The whole principal, for a caller that must know the audience or the acting Admin. */
+    public static AuthenticatedUser requirePrincipal() {
+        return findPrincipal()
+                .orElseThrow(
+                        () -> new ApiException(ProblemType.UNAUTHORIZED, ProblemType.UNAUTHORIZED.safeDetail()));
+    }
+
+    public static Optional<AuthenticatedUser> findPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return Optional.empty();
         }
         if (authentication.getPrincipal() instanceof AuthenticatedUser user) {
-            return Optional.of(user.userId());
+            return Optional.of(user);
         }
         return Optional.empty();
     }
@@ -44,7 +55,28 @@ public final class CurrentUser {
      * The principal a verified access token produces.
      *
      * <p>Carries the session id as well as the user id so a slice can attribute an action to one
-     * rotation chain without a database lookup.
+     * rotation chain without a database lookup. For an impersonation token {@code userId} is the member, so
+     * every slice reads the member's data without knowing it is being impersonated, and {@code actorId}
+     * names the Admin.
      */
-    public record AuthenticatedUser(UUID userId, UUID sessionId) {}
+    public record AuthenticatedUser(
+            UUID userId,
+            UUID sessionId,
+            TokenAudience audience,
+            UUID actorId,
+            UUID impersonationSessionId) {
+
+        /** An ordinary member session. */
+        public AuthenticatedUser(UUID userId, UUID sessionId) {
+            this(userId, sessionId, TokenAudience.MEMBER, null, null);
+        }
+
+        public boolean impersonation() {
+            return impersonationSessionId != null;
+        }
+
+        public boolean adminSession() {
+            return audience == TokenAudience.ADMIN;
+        }
+    }
 }

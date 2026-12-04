@@ -2,10 +2,13 @@ package com.rikkaus.wealth.identity.session;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.rikkaus.wealth.shared.security.AccessTokenVerifier;
+import com.rikkaus.wealth.shared.security.TokenAudience;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -29,7 +32,9 @@ import org.springframework.stereotype.Service;
  * keypair and its rotation from the MVP's operational surface. The decision record already treats the
  * signing key as an external secret, which is the property that actually matters.
  *
- * <p>The token carries the user id and the session id and nothing else. An access token travels in a
+ * <p>The token carries the user id, the session id and the audience, plus — for the two session kinds the
+ * membership feature added — Google's {@code auth_time} on an admin token, and the acting Admin and the
+ * impersonation session on an impersonation token. Nothing else: no email, no role. An access token travels in a
  * header, through proxies and into client storage, so every additional claim is data that leaks with
  * it; the email and display name are available from {@code GET /api/v1/auth/session} to anyone who
  * already holds the token, which is the same audience, without being stamped into a bearer credential.
@@ -45,6 +50,17 @@ public class AccessTokenService implements AccessTokenVerifier {
 
     /** The session-id claim name. Short, because it is repeated in every token. */
     static final String SESSION_ID_CLAIM = "sid";
+
+    /** RFC 8693 actor claim: who is acting on behalf of the subject. */
+    static final String ACTOR_CLAIM = "act";
+
+    /** The impersonation-session claim. */
+    static final String IMPERSONATION_CLAIM = "imp";
+
+    static final String AUTH_TIME_CLAIM = "auth_time";
+
+    /** The admin session is short and hard: no refresh, re-authenticate with Google after it. */
+    public static final Duration ADMIN_SESSION_TTL = Duration.ofMinutes(15);
 
     private final JwtEncoder encoder;
     private final JwtDecoder decoder;
@@ -70,18 +86,51 @@ public class AccessTokenService implements AccessTokenVerifier {
         this.accessTokenTtl = properties.jwt().accessTokenTtl();
     }
 
+    /** A member session's access token. */
     public String issue(UUID userId, UUID sessionId) {
         Instant now = clock.instant();
-        JwtClaimsSet claims =
-                JwtClaimsSet.builder()
-                        .issuer(ISSUER)
-                        .subject(userId.toString())
-                        .claim(SESSION_ID_CLAIM, sessionId.toString())
-                        .issuedAt(now)
-                        .expiresAt(now.plus(accessTokenTtl))
-                        .build();
+        return encode(base(userId, sessionId, TokenAudience.MEMBER, now).expiresAt(now.plus(accessTokenTtl)));
+    }
+
+    /**
+     * An admin session's token: audience {@code admin}, fifteen minutes, no refresh. {@code auth_time} is
+     * Google's, kept so the token says how fresh the sign-in behind it was.
+     */
+    public String issueAdmin(UUID userId, UUID sessionId, Instant authTime) {
+        Instant now = clock.instant();
+        return encode(
+                base(userId, sessionId, TokenAudience.ADMIN, now)
+                        .claim(AUTH_TIME_CLAIM, authTime.getEpochSecond())
+                        .expiresAt(now.plus(ADMIN_SESSION_TTL)));
+    }
+
+    /**
+     * An impersonation token: the member is the subject, so every slice serves the member's data unchanged,
+     * and the Admin is the RFC 8693 actor. Audience {@code member}, never refreshed.
+     */
+    public String issueImpersonation(
+            UUID memberId, UUID adminId, UUID impersonationSessionId, Instant expiresAt) {
+        Instant now = clock.instant();
+        return encode(
+                base(memberId, impersonationSessionId, TokenAudience.MEMBER, now)
+                        .claim(ACTOR_CLAIM, Map.of("sub", adminId.toString()))
+                        .claim(IMPERSONATION_CLAIM, impersonationSessionId.toString())
+                        .expiresAt(expiresAt));
+    }
+
+    private static JwtClaimsSet.Builder base(
+            UUID subject, UUID sessionId, TokenAudience audience, Instant now) {
+        return JwtClaimsSet.builder()
+                .issuer(ISSUER)
+                .subject(subject.toString())
+                .audience(List.of(audience.claimValue()))
+                .claim(SESSION_ID_CLAIM, sessionId.toString())
+                .issuedAt(now);
+    }
+
+    private String encode(JwtClaimsSet.Builder claims) {
         return encoder
-                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build()))
                 .getTokenValue();
     }
 
@@ -120,13 +169,46 @@ public class AccessTokenService implements AccessTokenVerifier {
         if (expiresAt == null || !clock.instant().isBefore(expiresAt)) {
             throw new InvalidAccessTokenException("Access token has expired", null);
         }
+        TokenAudience audience = audienceOf(jwt);
         try {
+            UUID subject = UUID.fromString(jwt.getSubject());
+            UUID sessionId = UUID.fromString(jwt.getClaimAsString(SESSION_ID_CLAIM));
+            String impersonation = jwt.getClaimAsString(IMPERSONATION_CLAIM);
+            if (impersonation == null) {
+                if (jwt.hasClaim(ACTOR_CLAIM)) {
+                    throw new InvalidAccessTokenException("Access token names an actor but no session", null);
+                }
+                return new VerifiedAccessToken(subject, sessionId, audience, null, null);
+            }
+            if (audience != TokenAudience.MEMBER
+                    || !(jwt.getClaim(ACTOR_CLAIM) instanceof Map<?, ?> actor)
+                    || !(actor.get("sub") instanceof String actorSubject)) {
+                throw new InvalidAccessTokenException("Impersonation token is not well formed", null);
+            }
             return new VerifiedAccessToken(
-                    UUID.fromString(jwt.getSubject()),
-                    UUID.fromString(jwt.getClaimAsString(SESSION_ID_CLAIM)));
+                    subject, sessionId, audience, UUID.fromString(actorSubject), UUID.fromString(impersonation));
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new InvalidAccessTokenException("Access token identifiers are not well formed", e);
         }
+    }
+
+    /**
+     * A token without {@code aud} predates audiences and is a member token; it expires within one access
+     * TTL of the deploy, so nobody is signed out by it. Any other audience value is refused.
+     */
+    private static TokenAudience audienceOf(Jwt jwt) throws InvalidAccessTokenException {
+        List<String> audience = jwt.getAudience();
+        if (audience == null || audience.isEmpty()) {
+            return TokenAudience.MEMBER;
+        }
+        if (audience.size() == 1) {
+            for (TokenAudience candidate : TokenAudience.values()) {
+                if (candidate.claimValue().equals(audience.get(0))) {
+                    return candidate;
+                }
+            }
+        }
+        throw new InvalidAccessTokenException("Access token has an unknown audience", null);
     }
 
     public Duration accessTokenTtl() {

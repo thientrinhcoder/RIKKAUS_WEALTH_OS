@@ -39,6 +39,28 @@ public enum ProblemType {
     UNAUTHORIZED("unauthorized", "Authentication required", HttpStatus.UNAUTHORIZED),
     /** Reserved for the same reason as {@link #UNAUTHORIZED}. */
     FORBIDDEN("forbidden", "Access denied", HttpStatus.FORBIDDEN),
+    /** A first sign-in from an address with no pending invitation. Copy: "Email này chưa được mời". */
+    INVITATION_REQUIRED("invitation-required", "Invitation required", HttpStatus.FORBIDDEN),
+    /** The account is suspended. Its data is kept; only sign-in is refused. */
+    ACCOUNT_SUSPENDED("account-suspended", "Account suspended", HttpStatus.FORBIDDEN),
+    /** Every member endpoint but the acceptance itself, until the member accepts their invitation. */
+    INVITATION_NOT_ACCEPTED("invitation-not-accepted", "Invitation not accepted", HttpStatus.FORBIDDEN),
+    INVITATION_ALREADY_ACCEPTED(
+            "invitation-already-accepted", "Invitation already accepted", HttpStatus.CONFLICT),
+    INVITATION_EXISTS("invitation-exists", "Invitation already pending", HttpStatus.CONFLICT),
+    MEMBER_EXISTS("member-exists", "Member already exists", HttpStatus.CONFLICT),
+    /** An Admin tried to suspend, demote or impersonate their own account. */
+    ADMIN_SELF_CHANGE("admin-self-change", "Admins cannot change their own account", HttpStatus.CONFLICT),
+    /** The change would leave no active Admin. */
+    LAST_ADMIN("last-admin", "At least one active admin is required", HttpStatus.CONFLICT),
+    SUPPORT_ACCESS_NOT_CONSENTED(
+            "support-access-not-consented", "Support access not consented", HttpStatus.CONFLICT),
+    MEMBER_SUSPENDED("member-suspended", "Member is suspended", HttpStatus.CONFLICT),
+    /** A write sent with an impersonation token. Support sessions only read. */
+    IMPERSONATION_READ_ONLY("impersonation-read-only", "Support session is read-only", HttpStatus.FORBIDDEN),
+    /** The admin gate needs a Google sign-in made in the last five minutes. */
+    ADMIN_REAUTHENTICATION_REQUIRED(
+            "admin-reauthentication-required", "Admin re-authentication required", HttpStatus.UNAUTHORIZED),
     INTERNAL_ERROR("internal-error", "Unexpected server error", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private static final String URN_PREFIX = "urn:rikkaus:problem:";

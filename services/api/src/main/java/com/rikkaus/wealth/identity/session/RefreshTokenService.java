@@ -136,6 +136,15 @@ public class RefreshTokenService {
                 token -> revokeChain(token.getSessionId(), RevocationReason.LOGGED_OUT, clock.instant()));
     }
 
+    /** Ends every session of a user, for a suspension. The access tokens die with the account check. */
+    @Transactional
+    public void revokeAllOf(UUID userId) {
+        List<RefreshToken> live = refreshTokens.findByUserIdAndRevokedAtIsNull(userId);
+        Instant now = clock.instant();
+        live.forEach(token -> token.revoke(RevocationReason.SUSPENDED, now));
+        refreshTokens.saveAll(live);
+    }
+
     private Issued issueInto(UUID userId, UUID sessionId) {
         byte[] raw = new byte[TOKEN_BYTES];
         RANDOM.nextBytes(raw);

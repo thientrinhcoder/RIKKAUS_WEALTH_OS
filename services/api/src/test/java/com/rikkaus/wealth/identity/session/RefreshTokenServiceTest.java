@@ -210,6 +210,13 @@ class RefreshTokenServiceTest {
         }
 
         @Override
+        public List<RefreshToken> findByUserIdAndRevokedAtIsNull(UUID userId) {
+            return saved.stream()
+                    .filter(token -> token.getUserId().equals(userId) && token.getRevokedAt() == null)
+                    .toList();
+        }
+
+        @Override
         public List<RefreshToken> findBySessionId(UUID sessionId) {
             return saved.stream().filter(token -> token.getSessionId().equals(sessionId)).toList();
         }

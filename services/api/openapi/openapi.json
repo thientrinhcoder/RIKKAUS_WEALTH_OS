@@ -312,6 +312,59 @@
         } ]
       }
     },
+    "/api/v1/me/support-access/consent" : {
+      "put" : {
+        "tags" : [ "support-access-controller" ],
+        "summary" : "Grant or withdraw support-access consent",
+        "description" : "Withdrawing ends any live support session immediately. Refused during a support session.",
+        "operationId" : "changeConsent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportAccessConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The consent after the change",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportAccessResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "`granted` is missing",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "`impersonation-read-only`: sent during a support session",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/liabilities/{liabilityId}" : {
       "get" : {
         "tags" : [ "liability-controller" ],
@@ -1318,6 +1371,171 @@
           },
           "409" : {
             "description" : "linked-records: other records would be unlinked and confirm=true was not sent. Nothing was deleted; the impact member says what the confirmed delete would do",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/settings/beta-all-access" : {
+      "put" : {
+        "tags" : [ "admin-settings-controller" ],
+        "summary" : "Turn beta all-access on or off",
+        "description" : "Takes effect on the next request. The change is recorded in the audit log.",
+        "operationId" : "setBetaAllAccess",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BetaAllAccessRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The switches after the change",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppSettings"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "`enabled` is missing",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/me/invitation-acceptance" : {
+      "post" : {
+        "tags" : [ "invitation-acceptance-controller" ],
+        "summary" : "Accept the invitation",
+        "description" : "Accepts the invitation shown on the welcome screen and records the member's answer to the support-access consent question, yes or no. Happens once; afterwards every member endpoint is reachable.",
+        "operationId" : "accept",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationAcceptanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Accepted; the user now has `invitationAccepted: true`",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticatedUserResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "`supportAccessConsent` is missing",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "No member access token, or it has expired",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Sent during a support session, which is read-only",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "The invitation was already accepted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                },
+                "examples" : {
+                  "already accepted" : {
+                    "description" : "already accepted",
+                    "value" : {
+                      "type" : "urn:rikkaus:problem:invitation-already-accepted",
+                      "title" : "Invitation already accepted",
+                      "status" : 409,
+                      "detail" : "Invitation already accepted.",
+                      "instance" : "/api/v1/me/invitation-acceptance",
+                      "correlationId" : "b7f4c21a-9e03-4d55-8a16-2cf09b4d7e83"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/me/impersonation/end" : {
+      "post" : {
+        "tags" : [ "impersonation-end-controller" ],
+        "summary" : "End the current support session",
+        "description" : "Ends the session the impersonation token belongs to. The token stops working at once.",
+        "operationId" : "end",
+        "responses" : {
+          "204" : {
+            "description" : "Ended"
+          },
+          "401" : {
+            "description" : "Not an impersonation token, or the session already ended",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2756,6 +2974,92 @@
         }
       }
     },
+    "/api/v1/auth/admin/logout" : {
+      "post" : {
+        "tags" : [ "admin-authentication-controller" ],
+        "summary" : "Close the admin session",
+        "description" : "Acknowledges sign-out. The admin token is stateless and short-lived, so the client discards it; nothing on the server outlives it.",
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "Signed out"
+          },
+          "401" : {
+            "description" : "No admin token, or it has expired",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/auth/admin/google" : {
+      "post" : {
+        "tags" : [ "admin-authentication-controller" ],
+        "summary" : "Open an admin session",
+        "description" : "Exchanges a Google authorization code obtained with `prompt=login` and `max_age=0` for a 15-minute admin token. The Google sign-in must be at most 5 minutes old. Anyone who is not an active Admin gets 404, exactly like an unknown path.",
+        "operationId" : "signInWithGoogle_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The admin session was opened",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "A field is missing, or the redirect URI is not allowlisted",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Google rejected the code, or the Google sign-in is older than 5 minutes (`admin-reauthentication-required`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not an active Admin",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assets" : {
       "get" : {
         "tags" : [ "asset-controller" ],
@@ -3441,6 +3745,184 @@
         } ]
       }
     },
+    "/api/v1/admin/members/{memberId}/impersonation" : {
+      "post" : {
+        "tags" : [ "admin-impersonation-controller" ],
+        "summary" : "Start a read-only support session",
+        "description" : "Issues a token of at most 30 minutes that reads the member's data and refuses every write. Needs the member's consent and an active member other than the Admin. Every request made with the token is recorded, and the member sees the session and the reason in their history.",
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartImpersonationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "The session started",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImpersonationSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The reason is missing or not 5–500 characters",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "`support-access-not-consented`, `member-suspended` or `admin-self-change`",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/invitations" : {
+      "get" : {
+        "tags" : [ "admin-invitation-controller" ],
+        "summary" : "List invitations",
+        "description" : "Newest first, optionally filtered by status.",
+        "operationId" : "list_5",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REVOKED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The invitations",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Invitation"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "admin-invitation-controller" ],
+        "summary" : "Invite an email address",
+        "description" : "At most one pending invitation per address, and never for an address that already has an account.",
+        "operationId" : "create_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "The invitation was created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The email or plan is missing or invalid",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "`invitation-exists` or `member-exists`",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/onboarding" : {
       "get" : {
         "tags" : [ "onboarding-controller" ],
@@ -3648,6 +4130,117 @@
           },
           "415" : {
             "description" : "The request body is not JSON",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/members/{memberId}" : {
+      "get" : {
+        "tags" : [ "admin-member-controller" ],
+        "summary" : "Read a member",
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The member",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMember"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      },
+      "patch" : {
+        "tags" : [ "admin-member-controller" ],
+        "summary" : "Change a member's status, plan or role",
+        "description" : "Each changed field is recorded in the audit log. Suspending revokes the member's refresh tokens and ends any live support session. An Admin cannot suspend or demote themselves, and the last active Admin cannot be suspended or demoted.",
+        "operationId" : "change",
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The member after the change",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMember"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "A value is not one of the allowed values",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "`admin-self-change` or `last-admin`",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4640,6 +5233,74 @@
         }
       }
     },
+    "/api/v1/me/support-access" : {
+      "get" : {
+        "tags" : [ "support-access-controller" ],
+        "summary" : "Read support-access consent and any live session",
+        "operationId" : "read_7",
+        "responses" : {
+          "200" : {
+            "description" : "The consent and live session",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportAccessResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "No member access token, or it has expired",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/me/support-access/history" : {
+      "get" : {
+        "tags" : [ "support-access-controller" ],
+        "summary" : "List support sessions on this member",
+        "description" : "Newest first, including any live one.",
+        "operationId" : "history",
+        "responses" : {
+          "200" : {
+            "description" : "The sessions",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupportAccessEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "No member access token, or it has expired",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/liabilities/{liabilityId}/deletion-impact" : {
       "get" : {
         "tags" : [ "liability-controller" ],
@@ -4831,7 +5492,7 @@
         "tags" : [ "goal-template-controller" ],
         "summary" : "List the seven goal templates",
         "description" : "Returns every template with the defaults the accepted design suggests for a new goal of that type: an expected annual return, a horizon in months, and which amount the form should prefill from figures the client already holds. Every value is a suggestion the user may change. The list is fixed and identical for every user.",
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "description" : "The seven templates, in the backbone's order",
@@ -8017,7 +8678,7 @@
         "tags" : [ "cash-flow-occurrence-controller" ],
         "summary" : "List the occurrences of the signed-in user's cash-flow entries in a window",
         "description" : "Expands every one-time and recurring entry the viewer owns into the dates it falls on from `from` to `to`, both included. A recurring entry's first occurrence is its effective date and its last is on or before its end date, both included. A day of month the month does not have moves back to that month's last day and is marked shiftedToMonthEnd; the next month returns to the entry's own day. Each occurrence belongs to the month containing its date, so two windows that meet without sharing a day count every occurrence exactly once. Dates are calendar dates with no time or zone, so the answer does not depend on when or where it is asked. Occurrences are computed on every read and never stored; editing or deleting an entry changes its occurrences immediately. Ordered by date, then by sourceEntryId. An empty window is an empty array.",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -8556,7 +9217,7 @@
         "tags" : [ "asset-valuation-controller" ],
         "summary" : "Read one valuation record",
         "description" : "Returns the record when the signed-in user owns the asset and the record belongs to it. An asset of another user, or a record of any other asset, answers not-found with the same body a missing identifier produces.",
-        "operationId" : "read_7",
+        "operationId" : "read_8",
         "parameters" : [ {
           "name" : "assetId",
           "in" : "path",
@@ -10825,6 +11486,261 @@
           "bearerAuth" : [ ]
         } ]
       }
+    },
+    "/api/v1/admin/settings" : {
+      "get" : {
+        "tags" : [ "admin-settings-controller" ],
+        "summary" : "Read the operator switches",
+        "operationId" : "read_9",
+        "responses" : {
+          "200" : {
+            "description" : "The switches",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppSettings"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/members" : {
+      "get" : {
+        "tags" : [ "admin-member-controller" ],
+        "summary" : "List members",
+        "description" : "Every account, newest `joinedAt` first. `q` matches email or display name, case-insensitively. Filters combine.",
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Part of an email or display name",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "minh.anh"
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "SUSPENDED" ]
+          }
+        }, {
+          "name" : "plan",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ]
+          }
+        }, {
+          "name" : "role",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "MEMBER" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The members",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminMember"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "A filter value is not one of the allowed values",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/audit-events" : {
+      "get" : {
+        "tags" : [ "admin-audit-controller" ],
+        "summary" : "Read the audit log",
+        "description" : "Newest first, one page at a time. `memberId` matches the row's actor or subject. `from` is inclusive and `to` exclusive. The only paged collection: it grows with every request made during a support session.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BOOTSTRAP_PROMOTION", "ADMIN_SIGN_IN", "ADMIN_SIGN_IN_REFUSED", "INVITATION_CREATED", "INVITATION_REVOKED", "INVITATION_ACCEPTED", "MEMBER_STATUS_CHANGED", "MEMBER_PLAN_CHANGED", "MEMBER_ROLE_CHANGED", "SETTING_CHANGED", "SUPPORT_CONSENT_CHANGED", "IMPERSONATION_STARTED", "IMPERSONATION_REQUEST", "IMPERSONATION_ENDED" ]
+          }
+        }, {
+          "name" : "memberId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "example" : "2026-12-01T00:00:00Z"
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "example" : "2026-12-04T00:00:00Z"
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "example" : 0
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Rows per page, 1–200. Default 50.",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "example" : 50
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "One page of audit rows",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditEventPage"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "`page` is negative, `size` is outside 1–200, or a filter is malformed",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/invitations/{invitationId}" : {
+      "delete" : {
+        "tags" : [ "admin-invitation-controller" ],
+        "summary" : "Revoke an invitation",
+        "description" : "A pending invitation becomes `REVOKED`. Revoking one already revoked changes nothing.",
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "name" : "invitationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Revoked"
+          },
+          "404" : {
+            "description" : "Not found. Also the answer to every token that is not a live admin session, so the admin API cannot be told apart from an unknown path.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "`invitation-already-accepted`",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
     }
   },
   "components" : {
@@ -10836,7 +11752,7 @@
           "type" : {
             "type" : "string",
             "description" : "Stable taxonomy identifier. A URN rather than a URL because the project owns no domain; RFC 9457 does not require it to dereference.",
-            "enum" : [ "urn:rikkaus:problem:forbidden", "urn:rikkaus:problem:internal-error", "urn:rikkaus:problem:linked-records", "urn:rikkaus:problem:malformed-request", "urn:rikkaus:problem:method-not-allowed", "urn:rikkaus:problem:not-acceptable", "urn:rikkaus:problem:not-found", "urn:rikkaus:problem:unauthorized", "urn:rikkaus:problem:unsupported-media-type", "urn:rikkaus:problem:validation-failed" ]
+            "enum" : [ "urn:rikkaus:problem:account-suspended", "urn:rikkaus:problem:admin-reauthentication-required", "urn:rikkaus:problem:admin-self-change", "urn:rikkaus:problem:forbidden", "urn:rikkaus:problem:impersonation-read-only", "urn:rikkaus:problem:internal-error", "urn:rikkaus:problem:invitation-already-accepted", "urn:rikkaus:problem:invitation-exists", "urn:rikkaus:problem:invitation-not-accepted", "urn:rikkaus:problem:invitation-required", "urn:rikkaus:problem:last-admin", "urn:rikkaus:problem:linked-records", "urn:rikkaus:problem:malformed-request", "urn:rikkaus:problem:member-exists", "urn:rikkaus:problem:member-suspended", "urn:rikkaus:problem:method-not-allowed", "urn:rikkaus:problem:not-acceptable", "urn:rikkaus:problem:not-found", "urn:rikkaus:problem:support-access-not-consented", "urn:rikkaus:problem:unauthorized", "urn:rikkaus:problem:unsupported-media-type", "urn:rikkaus:problem:validation-failed" ]
           },
           "title" : {
             "type" : "string",
@@ -10960,6 +11876,62 @@
             "type" : [ "string", "null" ],
             "description" : "The name the user chose, or the Google name if they never chose one.",
             "example" : "An Nguyễn"
+          }
+        }
+      },
+      "SupportAccessConsentRequest" : {
+        "type" : "object",
+        "description" : "Grants or withdraws support-access consent.",
+        "properties" : {
+          "granted" : {
+            "type" : "boolean",
+            "example" : false
+          }
+        },
+        "required" : [ "granted" ]
+      },
+      "ActiveSupportSession" : {
+        "type" : "object",
+        "description" : "A support session that is live right now.",
+        "properties" : {
+          "sessionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
+          },
+          "adminDisplayName" : {
+            "type" : "string",
+            "example" : "Trịnh Thiện"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T15:40:00Z"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T16:10:00Z"
+          }
+        }
+      },
+      "SupportAccessResponse" : {
+        "type" : "object",
+        "description" : "Whether the Rikkaus team may view this member's data read-only, and any live session.",
+        "properties" : {
+          "consentGranted" : {
+            "type" : "boolean",
+            "example" : true
+          },
+          "consentRecordedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Null when the member never answered.",
+            "example" : "2026-11-15T02:31:00Z"
+          },
+          "activeSession" : {
+            "$ref" : "#/components/schemas/ActiveSupportSession",
+            "description" : "The live support session, or null."
           }
         }
       },
@@ -11614,6 +12586,80 @@
           }
         }
       },
+      "BetaAllAccessRequest" : {
+        "type" : "object",
+        "description" : "Turns the beta all-access switch on or off.",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean",
+            "example" : false
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "AppSettings" : {
+        "type" : "object",
+        "description" : "Operator switches, read on every request.",
+        "properties" : {
+          "betaAllAccess" : {
+            "type" : "boolean",
+            "description" : "While true, a FREE member can use every member feature.",
+            "example" : true
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T09:15:00Z"
+          }
+        }
+      },
+      "InvitationAcceptanceRequest" : {
+        "type" : "object",
+        "description" : "Accepts the invitation and answers the support-access consent question.",
+        "properties" : {
+          "supportAccessConsent" : {
+            "type" : "boolean",
+            "description" : "Whether the Rikkaus team may view this member's financial data read-only when helping them. Every access is recorded and the member can withdraw it in settings.",
+            "example" : true
+          }
+        },
+        "required" : [ "supportAccessConsent" ]
+      },
+      "AuthenticatedUserResponse" : {
+        "type" : "object",
+        "description" : "The signed-in user.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "an.nguyen@example.com"
+          },
+          "displayName" : {
+            "type" : [ "string", "null" ],
+            "example" : "An Nguyễn"
+          },
+          "invitationAccepted" : {
+            "type" : "boolean",
+            "description" : "False until the member accepts the invitation screen; until then every other member endpoint answers 403 `invitation-not-accepted`.",
+            "example" : true
+          },
+          "plan" : {
+            "type" : "string",
+            "description" : "The member's plan.",
+            "enum" : [ "FREE", "PAID" ],
+            "example" : "FREE"
+          },
+          "adminPortal" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Present, and true, only for an Admin. Omitted for everyone else.",
+            "example" : true
+          }
+        }
+      },
       "CreateLiabilityRequest" : {
         "type" : "object",
         "description" : "Create a liability. The category is chosen here and cannot be changed later.",
@@ -11780,25 +12826,6 @@
           }
         }
       },
-      "AuthenticatedUserResponse" : {
-        "type" : "object",
-        "description" : "The signed-in user.",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid",
-            "example" : "0f2c8d14-6b3a-4c7e-9f51-8ad2e6b40c93"
-          },
-          "email" : {
-            "type" : "string",
-            "example" : "an.nguyen@example.com"
-          },
-          "displayName" : {
-            "type" : [ "string", "null" ],
-            "example" : "An Nguyễn"
-          }
-        }
-      },
       "SessionResponse" : {
         "type" : "object",
         "description" : "A signed-in session: an access token, its lifetime, and the refresh token.",
@@ -11852,6 +12879,52 @@
           }
         },
         "required" : [ "authorizationCode", "codeVerifier", "redirectUri" ]
+      },
+      "AdminIdentity" : {
+        "type" : "object",
+        "description" : "The Admin the session belongs to.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "admin@example.com"
+          },
+          "displayName" : {
+            "type" : "string",
+            "example" : "Trịnh Thiện"
+          }
+        }
+      },
+      "AdminSessionResponse" : {
+        "type" : "object",
+        "description" : "A 15-minute admin session. No refresh token; sign in through the admin gate again.",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string",
+            "description" : "Bearer token for `/api/v1/admin/**` only. Refused on every member path."
+          },
+          "tokenType" : {
+            "type" : "string",
+            "example" : "Bearer"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 900
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T16:24:00Z"
+          },
+          "admin" : {
+            "$ref" : "#/components/schemas/AdminIdentity"
+          }
+        }
       },
       "CreateAssetRequest" : {
         "type" : "object",
@@ -12085,6 +13158,135 @@
           }
         }
       },
+      "StartImpersonationRequest" : {
+        "type" : "object",
+        "description" : "Starts a read-only support session.",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Why the member's data is needed. Shown to the member.",
+            "example" : "Kiểm tra số dư USD hiển thị sai",
+            "maxLength" : 500,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "ImpersonatedMember" : {
+        "type" : "object",
+        "description" : "The member being viewed.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "0f2c8d14-5b7a-4e91-a3c6-8d2e7f1b9a40"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "minh.anh@example.com"
+          },
+          "displayName" : {
+            "type" : "string",
+            "example" : "Nguyễn Minh Anh"
+          }
+        }
+      },
+      "ImpersonationSessionResponse" : {
+        "type" : "object",
+        "description" : "A read-only support session of at most 30 minutes.",
+        "properties" : {
+          "sessionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
+          },
+          "accessToken" : {
+            "type" : "string",
+            "description" : "Member-audience bearer token whose subject is the member and actor the Admin."
+          },
+          "tokenType" : {
+            "type" : "string",
+            "example" : "Bearer"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 1800
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T16:10:00Z"
+          },
+          "readOnly" : {
+            "type" : "boolean",
+            "description" : "Always true: every write is refused.",
+            "example" : true
+          },
+          "member" : {
+            "$ref" : "#/components/schemas/ImpersonatedMember"
+          }
+        }
+      },
+      "CreateInvitationRequest" : {
+        "type" : "object",
+        "description" : "Invites an email address on a plan.",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "example" : "tran.thu.ha@example.com",
+            "maxLength" : 320,
+            "minLength" : 0
+          },
+          "plan" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ],
+            "example" : "PAID"
+          }
+        },
+        "required" : [ "email", "plan" ]
+      },
+      "Invitation" : {
+        "type" : "object",
+        "description" : "Who may sign in for the first time, and on which plan.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "3a9e5c71-2d48-4b06-9f13-7e8c4d2a6b05"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "tran.thu.ha@example.com"
+          },
+          "plan" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ],
+            "example" : "PAID"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REVOKED" ],
+            "example" : "PENDING"
+          },
+          "invitedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-01T03:05:00Z"
+          },
+          "invitedBy" : {
+            "type" : "string",
+            "description" : "Display name of the inviting Admin",
+            "example" : "Trịnh Thiện"
+          },
+          "acceptedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-02T08:41:00Z"
+          }
+        }
+      },
       "UpdateOnboardingRequest" : {
         "type" : "object",
         "description" : "Record progress through the guided onboarding. Send only what changed.",
@@ -12172,6 +13374,76 @@
           "done" : {
             "type" : "boolean",
             "description" : "Whether the user's records satisfy this step right now. Deleting the last such record makes it false again.",
+            "example" : true
+          }
+        }
+      },
+      "ChangeMemberRequest" : {
+        "type" : "object",
+        "description" : "Changes a member's status, plan or role. Omitted fields are left unchanged.",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "SUSPENDED" ],
+            "example" : "SUSPENDED"
+          },
+          "plan" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ],
+            "example" : "PAID"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "MEMBER" ],
+            "example" : "ADMIN"
+          }
+        }
+      },
+      "AdminMember" : {
+        "type" : "object",
+        "description" : "A member as the admin portal lists it.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "0f2c8d14-5b7a-4e91-a3c6-8d2e7f1b9a40"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "minh.anh@example.com"
+          },
+          "displayName" : {
+            "type" : "string",
+            "example" : "Nguyễn Minh Anh"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "MEMBER" ],
+            "example" : "MEMBER"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "SUSPENDED" ],
+            "example" : "ACTIVE"
+          },
+          "plan" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ],
+            "example" : "FREE"
+          },
+          "joinedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-11-15T02:30:00Z"
+          },
+          "lastSignedInAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-02T14:14:00Z"
+          },
+          "supportAccessConsent" : {
+            "type" : "boolean",
+            "description" : "Whether the member currently allows read-only support access.",
             "example" : true
           }
         }
@@ -12930,6 +14202,48 @@
           "serverTime" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "SupportAccessEntry" : {
+        "type" : "object",
+        "description" : "One support session on this member, past or live.",
+        "properties" : {
+          "sessionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
+          },
+          "adminDisplayName" : {
+            "type" : "string",
+            "example" : "Trịnh Thiện"
+          },
+          "reason" : {
+            "type" : "string",
+            "example" : "Kiểm tra số dư USD hiển thị sai"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T15:40:00Z"
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Null while the session is live.",
+            "example" : "2026-12-03T15:52:00Z"
+          },
+          "endCause" : {
+            "type" : "string",
+            "description" : "Null while the session is live.",
+            "enum" : [ "EXITED", "EXPIRED", "CONSENT_WITHDRAWN", "REVOKED" ],
+            "example" : "EXITED"
+          },
+          "requestCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Requests the Admin made during the session.",
+            "example" : 14
           }
         }
       },
@@ -14834,6 +16148,106 @@
             "items" : {
               "$ref" : "#/components/schemas/AdvisorFinding"
             }
+          }
+        }
+      },
+      "AuditEvent" : {
+        "type" : "object",
+        "description" : "One audit row. Never holds a token, a reason or a financial value.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "9c3f1e27-6a5b-4d80-b2e4-1f7a8c9d0e36"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-03T15:40:12Z"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "BOOTSTRAP_PROMOTION", "ADMIN_SIGN_IN", "ADMIN_SIGN_IN_REFUSED", "INVITATION_CREATED", "INVITATION_REVOKED", "INVITATION_ACCEPTED", "MEMBER_STATUS_CHANGED", "MEMBER_PLAN_CHANGED", "MEMBER_ROLE_CHANGED", "SETTING_CHANGED", "SUPPORT_CONSENT_CHANGED", "IMPERSONATION_STARTED", "IMPERSONATION_REQUEST", "IMPERSONATION_ENDED" ],
+            "example" : "IMPERSONATION_REQUEST"
+          },
+          "actor" : {
+            "$ref" : "#/components/schemas/AuditParty",
+            "description" : "Who acted. Null for the system, such as a bootstrap promotion."
+          },
+          "subject" : {
+            "$ref" : "#/components/schemas/AuditParty",
+            "description" : "Whom it concerned."
+          },
+          "impersonationSessionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
+          },
+          "httpMethod" : {
+            "type" : "string",
+            "example" : "GET"
+          },
+          "pathTemplate" : {
+            "type" : "string",
+            "description" : "The route template, never the concrete path or query.",
+            "example" : "/api/v1/assets"
+          },
+          "outcomeStatus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 200
+          },
+          "detail" : {
+            "type" : "object",
+            "additionalProperties" : { },
+            "description" : "Event-specific fields, such as `from` and `to` for a change."
+          }
+        }
+      },
+      "AuditEventPage" : {
+        "type" : "object",
+        "description" : "One page of audit rows. `page` is zero-based.",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditEvent"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 0
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 50
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 42
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 1
+          }
+        }
+      },
+      "AuditParty" : {
+        "type" : "object",
+        "description" : "An account named in an audit row.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "example" : "6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392"
+          },
+          "displayName" : {
+            "type" : "string",
+            "example" : "Trịnh Thiện"
           }
         }
       }

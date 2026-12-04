@@ -11,5 +11,9 @@ site_hostname = "beta.rikkaus.capital"
 # medium_3_0: 4 GB RAM, 2 vCPU, 80 GB SSD, about 24 USD a month. large_3_0: 8 GB, about 44 USD.
 bundle_id = "medium_3_0"
 
+# Google addresses that become Admin on their first verified sign-in. Read at first boot only; on a
+# running instance set RIKKAUS_BOOTSTRAP_ADMIN_EMAILS in /opt/rikkaus/.env instead.
+bootstrap_admin_emails = "admin@example.com"
+
 # Contents of ~/.ssh/rikkaus-dev-deploy.pub; see docs/backend-deployment.md, "First-time setup".
 deploy_ssh_public_key = "ssh-ed25519 AAAA... rikkaus-dev-deploy"

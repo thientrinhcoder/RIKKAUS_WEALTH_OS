@@ -77,14 +77,19 @@ class ApplicationContextIT extends AbstractPostgresIntegrationTest {
             assertThat(tableNames)
                     .as("the wealth schema must hold exactly the tables the migrations declare")
                     .containsExactlyInAnyOrder(
+                            "app_settings",
                             "asset_valuations",
                             "assets",
+                            "audit_events",
                             "cash_flow_entries",
                             "feedback_entries",
                             "goals",
+                            "impersonation_sessions",
+                            "invitations",
                             "liabilities",
                             "onboarding_progress",
                             "refresh_tokens",
+                            "support_access_consents",
                             "user_settings",
                             "users");
         }

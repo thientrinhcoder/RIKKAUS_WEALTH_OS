@@ -36,6 +36,7 @@ class SecurityConfiguration {
     private final boolean localProfile;
 
     private static final String DEV_SIGN_IN_PATH = ApiPaths.V1 + "/auth/dev-sign-in";
+    private static final String ADMIN_DEV_SIGN_IN_PATH = SecurityPaths.ADMIN_AUTH + "/dev-sign-in";
 
     /**
      * The three collaborators are constructed here rather than scanned as components. A scanned {@code
@@ -45,11 +46,13 @@ class SecurityConfiguration {
      */
     SecurityConfiguration(
             AccessTokenVerifier accessTokenVerifier,
+            PrincipalAccessState principalAccessState,
             ProblemDetailWriter problemDetailWriter,
             WebEndpointProperties webEndpointProperties,
             Environment environment) {
         this.bearerTokenFilter =
-                new BearerTokenAuthenticationFilter(accessTokenVerifier, problemDetailWriter);
+                new BearerTokenAuthenticationFilter(
+                        accessTokenVerifier, principalAccessState, problemDetailWriter);
         this.authenticationEntryPoint = new ProblemAuthenticationEntryPoint(problemDetailWriter);
         this.accessDeniedHandler = new ProblemAccessDeniedHandler(problemDetailWriter);
         // Read from the actuator's own property rather than hard-coding "/actuator", so relocating the
@@ -111,6 +114,17 @@ class SecurityConfiguration {
                                         // A liveness probe cannot carry a credential.
                                         .requestMatchers(healthPath)
                                         .permitAll()
+                                        // The admin gate. Outside /api/v1/admin so it is reachable without
+                                        // an admin session; it answers a non-admin with 404 itself.
+                                        .requestMatchers(SecurityPaths.ADMIN_AUTH + "/google")
+                                        .permitAll()
+                                        // Hidden by prefix, not per controller. Only an admin session whose
+                                        // user is still an active Admin carries the authority; any other
+                                        // credential is denied, and ProblemAccessDeniedHandler renders that
+                                        // denial as the 404 of an unknown path. No credential at all is the
+                                        // entry point's 401, like every protected path.
+                                        .requestMatchers(SecurityPaths.ADMIN_API, SecurityPaths.ADMIN_API + "/**")
+                                        .hasAuthority(SecurityPaths.ADMIN_SESSION_AUTHORITY)
                                         // The development sign-in exists only under the local profile, and
                                         // so does this permit. Elsewhere the path is an unknown route and
                                         // denied by default like any other, rather than answering 404 to an
@@ -122,8 +136,16 @@ class SecurityConfiguration {
                                         // the single control, rather than two half-controls that disagree.
                                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**")
                                         .permitAll()
+                                        // Admin sign-out takes the admin token, which carries no member
+                                        // authority, and is harmless for any other authenticated caller.
+                                        .requestMatchers(SecurityPaths.ADMIN_AUTH + "/logout")
+                                        .authenticated()
+                                        // Everything else is a member route, and needs a member-audience
+                                        // token. The bearer filter already refuses an admin token here with
+                                        // 401; this rule makes that refusal independent of the filter's
+                                        // own reading of the path.
                                         .anyRequest()
-                                        .authenticated())
+                                        .hasAuthority(SecurityPaths.MEMBER_SESSION_AUTHORITY))
                 .exceptionHandling(
                         handling ->
                                 handling
@@ -134,6 +156,7 @@ class SecurityConfiguration {
     }
 
     private static boolean isDevSignIn(HttpServletRequest request) {
-        return DEV_SIGN_IN_PATH.equals(request.getRequestURI());
+        String path = request.getRequestURI();
+        return DEV_SIGN_IN_PATH.equals(path) || ADMIN_DEV_SIGN_IN_PATH.equals(path);
     }
 }

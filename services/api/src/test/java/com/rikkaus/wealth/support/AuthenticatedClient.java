@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,22 +29,39 @@ public class AuthenticatedClient {
 
     private final IdentityService identityService;
     private final StubGoogleIdentityProvider googleStub;
+    private final JdbcTemplate jdbc;
 
-    AuthenticatedClient(IdentityService identityService, StubGoogleIdentityProvider googleStub) {
+    AuthenticatedClient(
+            IdentityService identityService, StubGoogleIdentityProvider googleStub, JdbcTemplate jdbc) {
         this.identityService = identityService;
         this.googleStub = googleStub;
+        this.jdbc = jdbc;
     }
 
-
-    /** Signs in a brand-new user and returns their session. */
+    /**
+     * Signs in a brand-new member and returns their session.
+     *
+     * <p>Sign-in is invitation-only, so the invitation is written first as fixture data, and the member is
+     * marked as having accepted it so every member endpoint is reachable. The sign-in itself still goes
+     * through the real {@link IdentityService}.
+     */
     public AuthenticatedSession signInNewUser() {
         String subject = "google-subject-" + UUID.randomUUID();
-        googleStub.willReturn(
-                new GoogleIdentity(subject, subject + "@example.com", true, "Người dùng thử nghiệm"));
-        return identityService.signInWithGoogle(
-                StubGoogleIdentityProvider.ANY_CODE,
-                StubGoogleIdentityProvider.ANY_VERIFIER,
-                StubGoogleIdentityProvider.ALLOWED_REDIRECT_URI);
+        String email = subject + "@example.com";
+        jdbc.update(
+                "INSERT INTO wealth.invitations (id, email_normalized, plan, status, created_at) "
+                        + "VALUES (?, ?, 'FREE', 'PENDING', now())",
+                UUID.randomUUID(),
+                email);
+        googleStub.willReturn(new GoogleIdentity(subject, email, true, "Người dùng thử nghiệm"));
+        AuthenticatedSession session =
+                identityService.signInWithGoogle(
+                        StubGoogleIdentityProvider.ANY_CODE,
+                        StubGoogleIdentityProvider.ANY_VERIFIER,
+                        StubGoogleIdentityProvider.ALLOWED_REDIRECT_URI);
+        jdbc.update(
+                "UPDATE wealth.users SET invitation_accepted_at = now() WHERE id = ?", session.user().getId());
+        return session;
     }
 
     /** Bearer headers for an existing session. */

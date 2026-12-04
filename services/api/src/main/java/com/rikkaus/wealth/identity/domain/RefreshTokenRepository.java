@@ -29,6 +29,9 @@ public interface RefreshTokenRepository extends Repository<RefreshToken, UUID> {
      */
     List<RefreshToken> findBySessionId(UUID sessionId);
 
+    /** Every token of a user that is not yet revoked, for revoking all of them at suspension. */
+    List<RefreshToken> findByUserIdAndRevokedAtIsNull(UUID userId);
+
     RefreshToken save(RefreshToken token);
 
     List<RefreshToken> saveAll(Iterable<RefreshToken> tokens);

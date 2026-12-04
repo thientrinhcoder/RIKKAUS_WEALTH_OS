@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,6 +36,8 @@ class AuthenticationFlowIT extends AbstractPostgresIntegrationTest {
 
     @Autowired private ObjectMapper objectMapper;
 
+    @Autowired private JdbcTemplate jdbc;
+
     @Test
     void aFirstSignInCreatesTheAccountAndReturnsAUsableSession() {
         String subject = "google-subject-" + UUID.randomUUID();
@@ -49,7 +52,7 @@ class AuthenticationFlowIT extends AbstractPostgresIntegrationTest {
         // The user object must not carry the provider subject: it is an internal identity key, not
         // something a client has any use for.
         assertThat(session.get("user").propertyNames())
-                .containsExactlyInAnyOrder("id", "email", "displayName");
+                .containsExactlyInAnyOrder("id", "email", "displayName", "invitationAccepted", "plan");
 
         assertThat(readSessionWith(session.get("accessToken").asString()).get("email").asString())
                 .isEqualTo("an.nguyen@example.com");
@@ -92,7 +95,9 @@ class AuthenticationFlowIT extends AbstractPostgresIntegrationTest {
                         false,
                         "Chưa xác thực"));
 
-        assertProblem(signIn(), 401, "unauthorized");
+        // Even with an invitation waiting for the address: an unverified email matches no invitation, so
+        // the refusal is the one an uninvited address gets.
+        assertProblem(signIn(), 403, "invitation-required");
     }
 
     @Test
@@ -195,7 +200,20 @@ class AuthenticationFlowIT extends AbstractPostgresIntegrationTest {
         assertThat(sessionResponseFor(accessToken).getStatusCode().value()).isEqualTo(200);
     }
 
+    /**
+     * Signs in as whoever the stub returns. Sign-in is invitation-only, so a first sign-in finds a pending
+     * invitation for the stubbed address waiting, written here as fixture data; these tests are about the
+     * session lifecycle, and the invitation rules have their own suite.
+     */
     private ResponseEntity<String> signIn() {
+        GoogleIdentity next = googleStub.current();
+        jdbc.update(
+                "INSERT INTO wealth.invitations (id, email_normalized, plan, status, created_at) "
+                        + "SELECT ?, lower(?), 'FREE', 'PENDING', now() WHERE NOT EXISTS ("
+                        + "SELECT 1 FROM wealth.invitations WHERE email_normalized = lower(?) AND status = 'PENDING')",
+                UUID.randomUUID(),
+                next.email(),
+                next.email());
         return restTemplate.postForEntity(
                 "/api/v1/auth/google",
                 json(

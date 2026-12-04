@@ -1,8 +1,10 @@
 package com.rikkaus.wealth.shared.error;
 
 import com.rikkaus.wealth.shared.observability.CorrelationId;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -39,6 +41,19 @@ public class ProblemDetailWriter {
     }
 
     public void write(HttpServletResponse response, ProblemType type, String detail) {
+        write(response, type, detail, null);
+    }
+
+    /**
+     * The same, with {@code instance} set to the request path — exactly what the MVC advice sets on an
+     * error it renders. Used where a response written here must be indistinguishable from one the advice
+     * would have produced, such as the admin prefix answering like an unknown path.
+     */
+    public void write(HttpServletRequest request, HttpServletResponse response, ProblemType type) {
+        write(response, type, type.safeDetail(), URI.create(request.getRequestURI()));
+    }
+
+    private void write(HttpServletResponse response, ProblemType type, String detail, URI instance) {
         if (response.isCommitted()) {
             // setStatus and setContentType are silent no-ops on a committed response, so the JSON
             // would be appended to whatever body was already streaming: the client would get a 200
@@ -55,6 +70,9 @@ public class ProblemDetailWriter {
             ProblemDetail body = ProblemDetail.forStatusAndDetail(type.status(), detail);
             body.setType(type.type());
             body.setTitle(type.title());
+            if (instance != null) {
+                body.setInstance(instance);
+            }
             // The same read the advice does, so the member is present or absent identically on the
             // pre-dispatch path and on every other.
             String correlationId = MDC.get(CorrelationId.MDC_KEY);

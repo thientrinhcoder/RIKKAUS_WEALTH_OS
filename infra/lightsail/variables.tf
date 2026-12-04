@@ -54,6 +54,17 @@ variable "site_hostname" {
   }
 }
 
+variable "bootstrap_admin_emails" {
+  description = "Comma-separated Google addresses promoted to Admin the first time each signs in with a verified email. Written into /opt/rikkaus/.env at first boot only, as RIKKAUS_BOOTSTRAP_ADMIN_EMAILS; on an existing instance edit that file instead, see docs/backend-deployment.md. Promotion only: removing an address never demotes. Empty means no bootstrap Admin."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.bootstrap_admin_emails == "" || can(regex("^[^@,\\s]+@[^@,\\s]+(\\s*,\\s*[^@,\\s]+@[^@,\\s]+)*$", var.bootstrap_admin_emails))
+    error_message = "Expected empty, or email addresses separated by commas, such as admin@example.com,ops@example.com."
+  }
+}
+
 variable "snapshot_time_utc" {
   description = "Daily automatic snapshot time, in UTC. 18:00 UTC is 01:00 in Vietnam, outside any test window."
   type        = string

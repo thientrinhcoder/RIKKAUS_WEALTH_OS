@@ -25,6 +25,8 @@ import com.rikkaus.wealth.identity.session.AccessTokenService;
 import com.rikkaus.wealth.identity.session.RefreshTokenService;
 import com.rikkaus.wealth.identity.session.RefreshTokenService.Issued;
 import com.rikkaus.wealth.identity.session.RefreshTokenService.RefreshTokenRejectedException;
+import com.rikkaus.wealth.shared.account.AccountPlan;
+import com.rikkaus.wealth.shared.account.AccountRole;
 import com.rikkaus.wealth.shared.error.ApiException;
 import com.rikkaus.wealth.shared.error.ProblemType;
 import java.time.Clock;
@@ -60,6 +62,7 @@ class IdentityServiceTest {
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final AccessTokenService accessTokens = mock(AccessTokenService.class);
     private final RefreshTokenService refreshTokens = mock(RefreshTokenService.class);
+    private final SignInAdmission admission = mock(SignInAdmission.class);
 
     private IdentityService service;
 
@@ -73,10 +76,23 @@ class IdentityServiceTest {
                         users,
                         accessTokens,
                         refreshTokens,
+                        admission,
                         Clock.fixed(NOW, ZoneOffset.UTC));
         when(codeExchange.exchangeForIdentityToken(CODE, VERIFIER, ALLOWED_REDIRECT)).thenReturn(ID_TOKEN);
         when(tokenVerifier.verify(ID_TOKEN)).thenReturn(AN_NGUYEN);
         when(users.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        // Invitation rules have their own integration tests; here every verified address is invited.
+        when(admission.admitNewAccount(any()))
+                .thenAnswer(
+                        invocation -> {
+                            GoogleIdentity identity = invocation.getArgument(0);
+                            if (!identity.emailVerified()) {
+                                throw new ApiException(
+                                        ProblemType.INVITATION_REQUIRED, ProblemType.INVITATION_REQUIRED.safeDetail());
+                            }
+                            return new SignInAdmission.NewAccountTerms(AccountRole.MEMBER, AccountPlan.FREE, null);
+                        });
         when(accessTokens.issue(any(), any())).thenReturn("an.access.token");
         when(accessTokens.accessTokenTtl()).thenReturn(Duration.ofMinutes(15));
         when(refreshTokens.issueNewChain(any()))
@@ -139,7 +155,10 @@ class IdentityServiceTest {
         when(tokenVerifier.verify(ID_TOKEN))
                 .thenReturn(new GoogleIdentity("google-subject-777", "unverified@example.com", false, "X"));
 
-        assertUnauthorized(() -> service.signInWithGoogle(CODE, VERIFIER, ALLOWED_REDIRECT));
+        assertThatThrownBy(() -> service.signInWithGoogle(CODE, VERIFIER, ALLOWED_REDIRECT))
+                .isInstanceOf(ApiException.class)
+                .extracting(thrown -> ((ApiException) thrown).getProblemType())
+                .isEqualTo(ProblemType.INVITATION_REQUIRED);
         verify(users, never()).save(any());
     }
 
