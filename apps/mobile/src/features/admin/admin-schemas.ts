@@ -1,12 +1,10 @@
 import { z } from 'zod';
 
-import { absentWhenNull, type ContractSchemas } from '@/api';
+import type { ContractSchemas } from '@/api';
 
 /**
  * Runtime checks for the admin API. Each schema's output must be assignable to the contract type
- * the typed client expects, so a drift between the two fails typecheck at the call site. Fields
- * the server sends as `null` go through `absentWhenNull`: the contract lists them only as
- * optional, and the screens read a missing value the same way.
+ * the typed client expects, so a drift between the two fails typecheck at the call site.
  */
 export const RoleSchema = z.enum(['ADMIN', 'MEMBER']);
 export const StatusSchema = z.enum(['ACTIVE', 'SUSPENDED']);
@@ -21,7 +19,7 @@ export type InvitationStatus = z.infer<typeof InvitationStatusSchema>;
 const IdentitySchema = z.object({
   id: z.string(),
   email: z.string(),
-  displayName: absentWhenNull(z.string()),
+  displayName: z.string().nullable(),
 });
 
 export const AdminSessionResponseSchema = z.object({
@@ -35,12 +33,12 @@ export const AdminSessionResponseSchema = z.object({
 export const AdminMemberSchema = z.object({
   id: z.string(),
   email: z.string(),
-  displayName: absentWhenNull(z.string()),
+  displayName: z.string().nullable(),
   role: RoleSchema,
   status: StatusSchema,
   plan: PlanSchema,
   joinedAt: z.string(),
-  lastSignedInAt: absentWhenNull(z.string()),
+  lastSignedInAt: z.string().nullable(),
   supportAccessConsent: z.boolean(),
 });
 
@@ -52,15 +50,15 @@ export const InvitationSchema = z.object({
   plan: PlanSchema,
   status: InvitationStatusSchema,
   invitedAt: z.string(),
-  invitedBy: absentWhenNull(z.string()),
-  acceptedAt: absentWhenNull(z.string()),
+  invitedBy: z.string().nullable(),
+  acceptedAt: z.string().nullable(),
 });
 
 export type Invitation = z.infer<typeof InvitationSchema>;
 
 export const AdminSettingsSchema = z.object({
   betaAllAccess: z.boolean(),
-  updatedAt: absentWhenNull(z.string()),
+  updatedAt: z.string(),
 });
 
 export type AdminSettings = z.infer<typeof AdminSettingsSchema>;
@@ -84,23 +82,20 @@ export const AUDIT_EVENT_TYPES = [
   'IMPERSONATION_ENDED',
 ] as const satisfies readonly AuditEventType[];
 
-const PartySchema = z.object({ id: z.string(), displayName: absentWhenNull(z.string()) });
+const PersonSchema = z.object({ id: z.string(), displayName: z.string().nullable() });
 
 export const AuditEventSchema = z.object({
   id: z.string(),
   occurredAt: z.string(),
-  /**
-   * A type a newer server adds must not break the log: any string is accepted and shown with its
-   * code when no label matches. The cast only satisfies the contract's closed list.
-   */
-  type: z.string().transform((type) => type as AuditEventType),
-  actor: absentWhenNull(PartySchema),
-  subject: absentWhenNull(PartySchema),
-  impersonationSessionId: absentWhenNull(z.string()),
-  httpMethod: absentWhenNull(z.string()),
-  pathTemplate: absentWhenNull(z.string()),
-  outcomeStatus: absentWhenNull(z.number()),
-  detail: absentWhenNull(z.record(z.string(), z.unknown())),
+  type: z.enum(AUDIT_EVENT_TYPES),
+  actor: PersonSchema.nullable(),
+  subject: PersonSchema.nullable(),
+  impersonationSessionId: z.string().nullable(),
+  httpMethod: z.string().nullable(),
+  pathTemplate: z.string().nullable(),
+  outcomeStatus: z.number().nullable(),
+  /** Always an object; `{}` when the event records no change. */
+  detail: z.record(z.string(), z.unknown()),
 });
 
 export type AuditEvent = z.infer<typeof AuditEventSchema>;

@@ -10,7 +10,6 @@ export {
   type UnauthorizedContext,
   type UnauthorizedDecision,
 } from './api-client';
-export { absentWhenNull } from './absent-when-null';
 export { isApiBaseUrlConfigured, readApiBaseUrlFromEnv, resolveApiBaseUrl } from './api-config';
 export { ApiError, isApiError, type ApiFailure } from './api-error';
 export { ApiClientProvider, shouldRetryApiError, useApiClient } from './api-query';
