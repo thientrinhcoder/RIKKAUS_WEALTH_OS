@@ -33,11 +33,17 @@ const SETTINGS_TITLES: Record<string, string> = {
   '/settings/support-access': 'Lịch sử truy cập hỗ trợ',
 };
 
+/** The drill-downs of `Tổng quan` live under this prefix and keep it selected. */
+const OVERVIEW_DRILL_DOWN = '/overview';
+
 /**
  * The destination a nested route belongs to, so `/holdings/<id>` keeps `Tài sản & Nợ` selected and
- * titled. The overview route `/` matches only itself.
+ * titled. The overview route `/` matches only itself and its `/overview/...` drill-downs.
  */
 function destinationRouteFor(pathname: string): string {
+  if (pathname === OVERVIEW_DRILL_DOWN || pathname.startsWith(`${OVERVIEW_DRILL_DOWN}/`))
+    return '/';
+
   return (
     DESTINATIONS.find(
       (destination) =>

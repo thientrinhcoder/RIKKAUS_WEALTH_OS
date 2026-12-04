@@ -70,13 +70,37 @@ function bucketOf(assets: readonly Asset[], rate: ExchangeRateSnapshot | null): 
   );
 }
 
+/** Tenths of a percent, rounded half up, from exact non-negative integers (`26,5%`). */
+function percentOfHundredths(part: bigint, whole: bigint): string {
+  const tenths = (part * 2000n + whole) / (whole * 2n);
+
+  return formatPercent(decimal(`${tenths / 10n}.${tenths % 10n}`), 1);
+}
+
 function shareOf(part: Bucket, whole: Bucket): string | null {
   if (part.unconverted > 0 || whole.unconverted > 0 || whole.hundredths === 0n) return null;
 
-  /** Tenths of a percent, rounded half up, from exact integers. */
-  const tenths = (part.hundredths * 2000n + whole.hundredths) / (whole.hundredths * 2n);
+  return percentOfHundredths(part.hundredths, whole.hundredths);
+}
 
-  return formatPercent(decimal(`${tenths / 10n}.${tenths % 10n}`), 1);
+/**
+ * A display share of two VND amounts the backend summed, printed the way the catalog prints its
+ * shares; `null` when the whole is zero. The figures themselves stay the backend's.
+ */
+export function sharePercent(part: DecimalString, whole: DecimalString): string | null {
+  const wholeHundredths = toHundredths(whole);
+
+  const partHundredths = toHundredths(part);
+
+  /** A share of a non-positive whole, or of a negative part, has no meaningful reading. */
+  return wholeHundredths <= 0n || partHundredths < 0n
+    ? null
+    : percentOfHundredths(partHundredths, wholeHundredths);
+}
+
+/** The exact sum of VND amounts, for a display group such as `Khác`. */
+export function sumAmounts(amounts: readonly DecimalString[]): DecimalString {
+  return fromHundredths(amounts.reduce((sum, amount) => sum + toHundredths(amount), 0n));
 }
 
 function subtotal(part: Bucket, whole: Bucket): Subtotal {

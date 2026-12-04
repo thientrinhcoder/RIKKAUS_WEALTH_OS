@@ -121,3 +121,17 @@ export const rules = {
   /** Gold rule under the top app bar. */
   topAppBar: 2,
 } as const;
+
+/**
+ * Categorical series of the project-owned charts, from the accepted dashboard design (#63): navy,
+ * slate blue, bronze, light blue, grey. Five at most, because section 10 groups everything past
+ * the fourth category as `Khác`. Every series also carries a direct label, so colour is never the
+ * only carrier of meaning.
+ */
+export const chartSeries = ['#0A2240', '#3E5F8A', '#8A6A3F', '#7FA0C4', '#B9C0CA'] as const;
+
+/** Background zones of the debt-ratio scale: the system reference zone and the rest. */
+export const chartZones = {
+  within: '#CFE5D6',
+  beyond: '#F1D9A8',
+} as const;
