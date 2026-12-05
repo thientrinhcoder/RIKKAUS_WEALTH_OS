@@ -42,7 +42,7 @@ export interface SessionSnapshot {
 
 export interface ImpersonationState {
   sessionId: string;
-  member: { id: string; email: string; displayName?: string };
+  member: { id: string; email: string; displayName: string | null };
   /** Epoch milliseconds. */
   expiresAt: number;
 }
@@ -300,11 +300,7 @@ export function createSessionStore({
     impersonationTimer = setTimeout(() => endImpersonation('ended'), lifetimeMs);
     setSnapshot({
       status: 'signed-in',
-      user: {
-        ...grant.member,
-        displayName: grant.member.displayName ?? null,
-        invitationAccepted: true,
-      },
+      user: { ...grant.member, invitationAccepted: true },
       impersonation: { sessionId: grant.sessionId, member: grant.member, expiresAt },
       impersonationEnded: null,
     });

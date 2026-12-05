@@ -26,7 +26,7 @@ import { AdminSessionResponseSchema } from './admin-schemas';
 export interface AdminIdentity {
   id: string;
   email: string;
-  displayName?: string;
+  displayName: string | null;
 }
 
 export interface AdminSnapshot {
