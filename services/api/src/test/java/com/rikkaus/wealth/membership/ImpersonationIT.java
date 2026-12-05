@@ -86,6 +86,7 @@ class ImpersonationIT extends MembershipIntegrationTest {
                 403,
                 "impersonation-read-only");
 
+        awaitAuditRowsForSession("IMPERSONATION_REQUEST", sessionId, 8);
         List<Map<String, Object>> rows =
                 jdbc.queryForList(
                         "SELECT actor_user_id, subject_user_id, http_method, path_template, outcome_status "
