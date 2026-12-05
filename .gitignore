@@ -67,62 +67,6 @@ GoogleService-Info.plist
 
 repomix-output.xml
 .serena/cache
-plans/**/*
-!plans/templates/*
-!plans/260913-issue-34-frontend-foundation/
-!plans/260913-issue-34-frontend-foundation/**
-!plans/260913-0421-issue-36-design-system-responsive-shell/
-!plans/260913-0421-issue-36-design-system-responsive-shell/**
-!plans/260927-0742-issue-39-api-contract-errors-foundation/
-!plans/260927-0742-issue-39-api-contract-errors-foundation/**
-!plans/260929-1826-GH-47-backend-cicd-aws-ecs/
-!plans/260929-1826-GH-47-backend-cicd-aws-ecs/**
-!plans/260927-2136-issue-42-identity-session-ownership/
-!plans/260927-2136-issue-42-identity-session-ownership/**
-!plans/261103-2231-GH-53-asset-catalog-common-crud/
-!plans/261103-2231-GH-53-asset-catalog-common-crud/**
-!plans/261114-1735-GH-62-liability-catalog-schedules-collateral/
-!plans/261114-1735-GH-62-liability-catalog-schedules-collateral/**
-!plans/261114-1716-GH-59-asset-valuation-history/
-!plans/261114-1716-GH-59-asset-valuation-history/**
-!plans/261110-0844-GH-56-type-specific-asset-details/
-!plans/261110-0844-GH-56-type-specific-asset-details/**
-!plans/reports/
-!plans/reports/pm-260927-issue-39-acceptance.md
-!plans/reports/pm-260927-2136-issue-42-acceptance.md
-!plans/reports/manual-verification-261103-2231-GH-53-asset-catalog-common-crud.md
-!plans/reports/manual-verification-261114-1735-GH-62-liability-catalog-schedules-collateral.md
-!plans/reports/manual-verification-261114-1716-GH-59-asset-valuation-history.md
-!plans/reports/code-reviewer-261114-1716-GH-59-asset-valuation-history.md
-!plans/261114-1735-GH-71-cash-flow-entry-catalog-crud/
-!plans/261114-1735-GH-71-cash-flow-entry-catalog-crud/**
-!plans/reports/manual-verification-261114-1735-GH-71-cash-flow-entry-catalog-crud.md
-!plans/261114-1740-GH-86-generic-financial-goals-templates/
-!plans/261114-1740-GH-86-generic-financial-goals-templates/**
-!plans/reports/manual-verification-261114-1740-GH-86-generic-financial-goals-templates.md
-!plans/261114-1843-GH-95-onboarding-checklist/
-!plans/261114-1843-GH-95-onboarding-checklist/**
-!plans/reports/manual-verification-261114-1843-GH-95-onboarding-checklist.md
-!plans/261114-1843-GH-110-feedback-observability/
-!plans/261114-1843-GH-110-feedback-observability/**
-!plans/reports/manual-verification-261114-1843-GH-110-feedback-observability.md
-!plans/reports/manual-verification-261110-0844-GH-56-type-specific-asset-details.md
-!plans/reports/manual-verification-261122-1607-GH-56-type-specific-asset-details-rebased.md
-!plans/261122-1538-GH-101-search-basic-filters/
-!plans/261122-1538-GH-101-search-basic-filters/**
-!plans/reports/manual-verification-261122-1538-GH-101-search-basic-filters.md
-!plans/261122-1842-GH-104-safe-edit-delete/
-!plans/261122-1842-GH-104-safe-edit-delete/**
-!plans/reports/manual-verification-261122-1842-GH-104-safe-edit-delete.md
-!plans/261124-0958-GH-107-a11y-backend-support/
-!plans/261124-0958-GH-107-a11y-backend-support/**
-!plans/reports/manual-verification-261124-0958-GH-107-a11y-backend-support.md
-!plans/261124-1003-GH-98-validation-hardening/
-!plans/261124-1003-GH-98-validation-hardening/**
-!plans/reports/manual-verification-261124-1003-GH-98-validation-hardening.md
-!plans/261127-1241-GH-83-financial-health/
-!plans/261127-1241-GH-83-financial-health/**
-!plans/reports/manual-verification-261127-1241-GH-83-financial-health.md
 screenshots/*
 docs/screenshots/*
 logs.txt
@@ -154,9 +98,6 @@ claude/skills/ai-multimodal/assets/demo-*.claude/session-state/*.tmp
 .gemini/settings.json
 # Showoff/marketing assets (images, showcases)
 assets/
-# Plan #36 embeds these sources into its self-contained HTML artifact.
-!plans/260913-0421-issue-36-design-system-responsive-shell/assets/
-!plans/260913-0421-issue-36-design-system-responsive-shell/assets/**
 # Expo runtime assets are part of the mobile application artifact.
 !apps/mobile/assets/
 !apps/mobile/assets/**
@@ -188,3 +129,6 @@ infra/**/*.tfstate.*
 infra/**/*.tfvars
 infra/**/crash.log
 !infra/**/*.tfvars.example
+
+# Plans are tracked in full; plan assets are exempt from the global assets/ rule.
+!plans/**/assets/
