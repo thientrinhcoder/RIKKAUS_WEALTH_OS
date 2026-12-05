@@ -2,6 +2,7 @@ export {
   PRODUCT_TIME_ZONE,
   PRODUCT_UTC_OFFSET_LABEL,
   PRODUCT_UTC_OFFSET_MINUTES,
+  addDays,
   civilDateOf,
   daysBetween,
   formatDate,

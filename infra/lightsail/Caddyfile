@@ -61,6 +61,10 @@
 			# guard then sends a member to / and a visitor to the gate without revealing the portal.
 			@adminCatchAll path_regexp ^/admin/.+$
 			rewrite @adminCatchAll /admin/[...rest].html
+			@insightSource path_regexp ^/insights/[^/]+/source$
+			rewrite @insightSource /insights/[ruleId]/source.html
+			@insightDetail path_regexp ^/insights/[^/]+$
+			rewrite @insightDetail /insights/[ruleId].html
 			@overviewMetric path_regexp ^/overview/metric/[^/]+$
 			rewrite @overviewMetric /overview/metric/[metric].html
 			@overviewDue path_regexp ^/overview/dues/[^/]+$
