@@ -171,6 +171,8 @@ assets/
 # and the first sign of it is a pipeline compiling against classes that were never pushed.
 !services/api/src/main/java/com/rikkaus/wealth/assets/
 !services/api/src/main/java/com/rikkaus/wealth/assets/**
+!services/api/src/test/java/com/rikkaus/wealth/assets/
+!services/api/src/test/java/com/rikkaus/wealth/assets/**
 
 # External repos for study/reference
 external/
