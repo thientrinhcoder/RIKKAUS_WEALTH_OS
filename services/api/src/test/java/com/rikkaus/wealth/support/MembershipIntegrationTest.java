@@ -220,6 +220,27 @@ public abstract class MembershipIntegrationTest extends AbstractPostgresIntegrat
         return count == null ? 0 : count;
     }
 
+    /**
+     * Waits until a support session has at least {@code expected} audit rows of a type, for up to five seconds.
+     *
+     * <p>The authentication filter writes a support-session request's audit row in its {@code finally} block,
+     * after the response has been decided. A refused write's 403 is flushed before that block runs, so the
+     * client can see the response before the row is committed; reading the table straight after the last
+     * request then races the insert. Real time is used, not the application clock, because the wait is for the
+     * insert, not for any rule the clock decides.
+     */
+    protected void awaitAuditRowsForSession(String type, UUID impersonationSessionId, int expected) {
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(5).toNanos();
+        while (auditCountForSession(type, impersonationSessionId) < expected && System.nanoTime() < deadline) {
+            try {
+                Thread.sleep(25);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     protected Map<String, Object> userRow(UUID id) {
         return jdbc.queryForMap("SELECT * FROM wealth.users WHERE id = ?", id);
     }
