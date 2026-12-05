@@ -6,9 +6,9 @@ import com.rikkaus.wealth.shared.account.AccountPlan;
 import com.rikkaus.wealth.shared.account.AccountRole;
 import com.rikkaus.wealth.shared.account.AccountStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** A member as the admin portal lists it. */
 @Schema(name = "AdminMember", description = "A member as the admin portal lists it.")

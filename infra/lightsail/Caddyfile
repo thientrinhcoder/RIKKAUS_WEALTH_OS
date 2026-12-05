@@ -65,6 +65,10 @@
 			rewrite @insightSource /insights/[ruleId]/source.html
 			@insightDetail path_regexp ^/insights/[^/]+$
 			rewrite @insightDetail /insights/[ruleId].html
+			@overviewMetric path_regexp ^/overview/metric/[^/]+$
+			rewrite @overviewMetric /overview/metric/[metric].html
+			@overviewDue path_regexp ^/overview/dues/[^/]+$
+			rewrite @overviewDue /overview/dues/[liabilityId].html
 			@liabilityEdit path_regexp ^/holdings/liabilities/[^/]+/edit$
 			rewrite @liabilityEdit /holdings/liabilities/[liabilityId]/edit.html
 			@liabilityDetail path_regexp ^/holdings/liabilities/[^/]+$

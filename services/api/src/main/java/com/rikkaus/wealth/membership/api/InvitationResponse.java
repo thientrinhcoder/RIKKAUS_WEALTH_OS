@@ -4,9 +4,9 @@ import com.rikkaus.wealth.membership.application.InvitationService.InvitationVie
 import com.rikkaus.wealth.membership.domain.InvitationStatus;
 import com.rikkaus.wealth.shared.account.AccountPlan;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** An invitation as the admin portal shows it. */
 @Schema(name = "Invitation", description = "Who may sign in for the first time, and on which plan.")

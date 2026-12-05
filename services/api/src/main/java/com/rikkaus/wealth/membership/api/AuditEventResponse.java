@@ -4,10 +4,10 @@ import com.rikkaus.wealth.identity.application.MemberAccount;
 import com.rikkaus.wealth.membership.application.AuditEventType;
 import com.rikkaus.wealth.membership.application.AuditLog.AuditEntry;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** One audit row as the admin portal shows it. */
 @Schema(name = "AuditEvent", description = "One audit row. Never holds a token, a reason or a financial value.")

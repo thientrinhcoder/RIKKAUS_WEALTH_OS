@@ -11900,7 +11900,7 @@
             "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
           },
           "adminDisplayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Trịnh Thiện"
           },
           "startedAt" : {
@@ -11924,13 +11924,17 @@
             "example" : true
           },
           "consentRecordedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "Null when the member never answered.",
             "example" : "2026-11-15T02:31:00Z"
           },
           "activeSession" : {
-            "$ref" : "#/components/schemas/ActiveSupportSession",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ActiveSupportSession"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "The live support session, or null."
           }
         }
@@ -12894,7 +12898,7 @@
             "example" : "admin@example.com"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Trịnh Thiện"
           }
         }
@@ -13186,7 +13190,7 @@
             "example" : "minh.anh@example.com"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Nguyễn Minh Anh"
           }
         }
@@ -13276,12 +13280,12 @@
             "example" : "2026-12-01T03:05:00Z"
           },
           "invitedBy" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Display name of the inviting Admin",
             "example" : "Trịnh Thiện"
           },
           "acceptedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "example" : "2026-12-02T08:41:00Z"
           }
@@ -13413,7 +13417,7 @@
             "example" : "minh.anh@example.com"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Nguyễn Minh Anh"
           },
           "role" : {
@@ -13437,7 +13441,7 @@
             "example" : "2026-11-15T02:30:00Z"
           },
           "lastSignedInAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "example" : "2026-12-02T14:14:00Z"
           },
@@ -14215,7 +14219,7 @@
             "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
           },
           "adminDisplayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Trịnh Thiện"
           },
           "reason" : {
@@ -14228,15 +14232,15 @@
             "example" : "2026-12-03T15:40:00Z"
           },
           "endedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "Null while the session is live.",
             "example" : "2026-12-03T15:52:00Z"
           },
           "endCause" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "Null while the session is live.",
-            "enum" : [ "EXITED", "EXPIRED", "CONSENT_WITHDRAWN", "REVOKED" ],
+            "enum" : [ "EXITED", "EXPIRED", "CONSENT_WITHDRAWN", "REVOKED", null ],
             "example" : "EXITED"
           },
           "requestCount" : {
@@ -16171,29 +16175,37 @@
             "example" : "IMPERSONATION_REQUEST"
           },
           "actor" : {
-            "$ref" : "#/components/schemas/AuditParty",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AuditParty"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "Who acted. Null for the system, such as a bootstrap promotion."
           },
           "subject" : {
-            "$ref" : "#/components/schemas/AuditParty",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AuditParty"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "Whom it concerned."
           },
           "impersonationSessionId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid",
             "example" : "5e2d9a14-7c3b-4f61-8e05-2a9b6c1d7f48"
           },
           "httpMethod" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "GET"
           },
           "pathTemplate" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The route template, never the concrete path or query.",
             "example" : "/api/v1/assets"
           },
           "outcomeStatus" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "example" : 200
           },
@@ -16246,7 +16258,7 @@
             "example" : "6b1d2f4e-8a3c-4f0e-9d27-5c18e0a7b392"
           },
           "displayName" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "example" : "Trịnh Thiện"
           }
         }

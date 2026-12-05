@@ -3,9 +3,9 @@ package com.rikkaus.wealth.membership.api;
 import com.rikkaus.wealth.membership.application.SupportAccessService.ActiveSession;
 import com.rikkaus.wealth.membership.application.SupportAccessService.SupportAccessView;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** The member's support-access consent and any live support session. */
 @Schema(description = "Whether the Rikkaus team may view this member's data read-only, and any live session.")

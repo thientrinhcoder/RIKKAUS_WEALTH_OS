@@ -3,9 +3,9 @@ package com.rikkaus.wealth.membership.api;
 import com.rikkaus.wealth.identity.application.MemberAccount;
 import com.rikkaus.wealth.membership.application.ImpersonationService.StartedImpersonation;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /** A started support session and the read-only token for it. */
 @Schema(description = "A read-only support session of at most 30 minutes.")
