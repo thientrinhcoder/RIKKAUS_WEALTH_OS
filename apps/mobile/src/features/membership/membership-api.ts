@@ -1,42 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { absentWhenNull, useApiClient } from '@/api';
+import { useApiClient } from '@/api';
 import { SessionUserSchema } from '@/features/identity/session-schema';
 
-/** `null` from the server reads as absent; see `absentWhenNull`. */
 export const SupportAccessSchema = z.object({
   consentGranted: z.boolean(),
-  consentRecordedAt: absentWhenNull(z.string()),
+  consentRecordedAt: z.string().nullable(),
   /** The support session running right now, if any; withdrawing consent ends it at once. */
-  activeSession: absentWhenNull(
-    z.object({
+  activeSession: z
+    .object({
       sessionId: z.string(),
-      adminDisplayName: absentWhenNull(z.string()),
+      adminDisplayName: z.string().nullable(),
       startedAt: z.string(),
       expiresAt: z.string(),
-    }),
-  ),
+    })
+    .nullable(),
 });
-
-export const EndCauseSchema = z.enum(['EXITED', 'EXPIRED', 'CONSENT_WITHDRAWN', 'REVOKED']);
-
-export type ImpersonationEndCause = z.infer<typeof EndCauseSchema>;
 
 export const SupportAccessEntrySchema = z.object({
   sessionId: z.string(),
-  adminDisplayName: absentWhenNull(z.string()),
+  adminDisplayName: z.string().nullable(),
   reason: z.string(),
   startedAt: z.string(),
-  endedAt: absentWhenNull(z.string()),
-  endCause: absentWhenNull(EndCauseSchema),
+  endedAt: z.string().nullable(),
+  endCause: z.enum(['EXITED', 'EXPIRED', 'CONSENT_WITHDRAWN', 'REVOKED']).nullable(),
   requestCount: z.number(),
 });
 
 export type SupportAccessEntry = z.infer<typeof SupportAccessEntrySchema>;
 
 /** How a support session ended, worded for both the member's history and the audit log. */
-export const END_CAUSE_LABEL: Record<ImpersonationEndCause, string> = {
+export const END_CAUSE_LABEL: Record<NonNullable<SupportAccessEntry['endCause']>, string> = {
   EXITED: 'Đã thoát',
   EXPIRED: 'Hết thời gian',
   CONSENT_WITHDRAWN: 'Đã rút đồng ý',
