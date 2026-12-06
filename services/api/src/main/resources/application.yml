@@ -134,6 +134,11 @@ rikkaus:
       issuers:
         - https://accounts.google.com
         - accounts.google.com
+    admin:
+      # The admin gate requires Google's auth_time. Google sends it only to a published, verified app with
+      # "Session age claims" enabled; an environment still in Testing may set false to fall back to the ID
+      # token's iat. See AdminGateProperties.
+      require-google-auth-time: ${RIKKAUS_ADMIN_REQUIRE_GOOGLE_AUTH_TIME:true}
   goals:
     projection:
       # The system reference thresholds a goal's status is judged against: the planned monthly

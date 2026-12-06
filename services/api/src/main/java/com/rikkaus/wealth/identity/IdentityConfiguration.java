@@ -1,5 +1,6 @@
 package com.rikkaus.wealth.identity;
 
+import com.rikkaus.wealth.identity.application.AdminGateProperties;
 import com.rikkaus.wealth.identity.application.BootstrapAdminProperties;
 import com.rikkaus.wealth.identity.google.GoogleOidcProperties;
 import com.rikkaus.wealth.identity.session.SessionProperties;
@@ -23,6 +24,7 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties({
     SessionProperties.class,
     GoogleOidcProperties.class,
-    BootstrapAdminProperties.class
+    BootstrapAdminProperties.class,
+    AdminGateProperties.class
 })
 class IdentityConfiguration {}

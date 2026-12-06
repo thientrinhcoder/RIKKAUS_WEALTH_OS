@@ -21,6 +21,12 @@ const GOOGLE_DISCOVERY = { authorizationEndpoint: 'https://accounts.google.com/o
 const GOOGLE_SCOPES = ['openid', 'email', 'profile'];
 
 /**
+ * Asks Google to put `auth_time` in the ID token, which the admin gate judges freshness by. Google
+ * honours it only once "Session age claims" is enabled for the OAuth app.
+ */
+const AUTH_TIME_CLAIMS = JSON.stringify({ id_token: { auth_time: { essential: true } } });
+
+/**
  * One OAuth client per platform, as Google requires. Each `process.env.EXPO_PUBLIC_*` reference
  * stays spelled out so Expo can inline it into the bundle.
  */
@@ -80,7 +86,10 @@ export function useGoogleSignIn({
     scopes: GOOGLE_SCOPES,
     responseType: ResponseType.Code,
     usePKCE: true,
-    extraParams: { prompt: promptMode },
+    extraParams:
+      promptMode === 'login'
+        ? { prompt: promptMode, claims: AUTH_TIME_CLAIMS }
+        : { prompt: promptMode },
   };
   const [request, , promptAsync] = useAuthRequest(config, GOOGLE_DISCOVERY);
 

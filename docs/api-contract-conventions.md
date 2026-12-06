@@ -2059,9 +2059,13 @@ data read-only, and the member sees every such session.
 | `POST /api/v1/auth/admin/google` | none | `authorizationCode`, `codeVerifier`, `redirectUri` | 200 `AdminSessionResponse` |
 | `POST /api/v1/auth/admin/logout` | admin | — | 204 |
 
-- The client starts the Google flow with `prompt=login` and `max_age=0`. The Google sign-in behind the
-  code must be **at most 5 minutes old** (`auth_time`), or the answer is 401
-  `admin-reauthentication-required`.
+- The client starts the Google flow with `prompt=login` and asks for `auth_time` through the `claims`
+  parameter. The Google sign-in behind the code must be **at most 5 minutes old** (`auth_time`), or the
+  answer is 401 `admin-reauthentication-required`.
+- Google sends `auth_time` only to a published, verified OAuth app with "Session age claims" enabled. An
+  environment whose app is still in Testing may set `RIKKAUS_ADMIN_REQUIRE_GOOGLE_AUTH_TIME=false`; the
+  gate then judges a token without `auth_time` by its `iat` instead. The default is `true`, and
+  Development is the only environment that sets it off.
 - Anyone who is not an active Admin gets **404 `not-found`**, and the attempt is recorded as
   `ADMIN_SIGN_IN_REFUSED`.
 - The admin token is a separate JWT with `aud: admin` and `auth_time`, valid for **15 minutes**, with no
