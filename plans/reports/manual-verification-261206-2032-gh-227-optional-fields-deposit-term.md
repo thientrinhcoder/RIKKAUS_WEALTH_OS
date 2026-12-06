@@ -55,3 +55,17 @@ made before sign-in, with no session cookie yet.
 
 No new unit tests, per the project's manual-evidence policy. The bank-account form was not captured;
 its matrix row is the same code path as the captured categories. Test assets were deleted afterwards.
+
+## Follow-up — type details without their own chrome
+
+The Product Owner asked for the type details to drop their own heading, intro line, manual-entry
+note and clear-all button in the form, and the separate card on the detail screen.
+
+| Check | Evidence |
+|---|---|
+| Cash form, 360px: no type-details section at all | [06](fe-227-screenshots/06-cash-form-no-details-360.jpg) |
+| Securities form, 1440px: detail fields follow Thanh khoản directly, no heading, note or clear button | [07](fe-227-screenshots/07-securities-form-plain-details-1440.jpg) |
+| Term deposit detail, 360px: Lãi suất, Kỳ hạn gửi, Ngày đáo hạn sit inside Thông tin chung; no "Chi tiết theo loại" card or "Giá trị hiện tại là trường độc lập" note | [08](fe-227-screenshots/08-term-deposit-detail-rows-360.jpg) |
+| Same detail, 1440px | [09](fe-227-screenshots/09-term-deposit-detail-rows-1440.jpg) |
+
+Mobile `typecheck`, `eslint src/features/assets`, `jest` (46 suites, 513 tests): passed.
