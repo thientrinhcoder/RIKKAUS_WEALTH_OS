@@ -93,3 +93,20 @@ export function addDays(date: IsoDate, days: number): IsoDate {
     shifted.getUTCDate(),
   )}` as IsoDate;
 }
+
+/**
+ * The civil date `months` after `date`, kept on the same day of the month and moved back to the
+ * month's last day when it has fewer days: `2026-01-31` + 1 → `2026-02-28`, `2026-09-12` + 12 →
+ * `2027-09-12`.
+ */
+export function addMonths(date: IsoDate, months: number): IsoDate {
+  const [year, month, day] = date.split('-').map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+
+  return `${pad(target.getUTCFullYear(), 4)}-${pad(target.getUTCMonth() + 1)}-${pad(
+    Math.min(day, lastDay),
+  )}` as IsoDate;
+}

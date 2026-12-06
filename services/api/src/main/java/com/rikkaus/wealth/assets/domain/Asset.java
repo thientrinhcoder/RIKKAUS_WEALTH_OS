@@ -96,6 +96,12 @@ public class Asset implements UserOwned {
     @Column(name = "interest_rate", precision = 7, scale = 4)
     private BigDecimal interestRate;
 
+    @Column(name = "term_months")
+    private Integer termMonths;
+
+    @Column(name = "maturity_date")
+    private LocalDate maturityDate;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -197,6 +203,8 @@ public class Asset implements UserOwned {
         this.costPerUnit = instrumentDetails.costPerUnit();
         this.currentPricePerUnit = instrumentDetails.currentPricePerUnit();
         this.interestRate = instrumentDetails.interestRate();
+        this.termMonths = instrumentDetails.termMonths();
+        this.maturityDate = instrumentDetails.maturityDate();
         this.updatedAt = now;
     }
 
@@ -268,6 +276,16 @@ public class Asset implements UserOwned {
     /** Interest rate or expected yield, as a percent per year: {@code 6.2500} is 6.25%. */
     public BigDecimal getInterestRate() {
         return interestRate;
+    }
+
+    /** A term deposit's term in months, as the user stated it. */
+    public Integer getTermMonths() {
+        return termMonths;
+    }
+
+    /** The date a term deposit matures, as the user stated it. */
+    public LocalDate getMaturityDate() {
+        return maturityDate;
     }
 
     public Instant getCreatedAt() {

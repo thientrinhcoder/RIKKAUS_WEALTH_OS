@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { ActionButton } from '@/components/action';
-import { NumberField, TextField } from '@/components/form';
+import { DateField, NumberField, TextField } from '@/components/form';
 import { currencyUnit, type CurrencyCode } from '@/money';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
@@ -22,6 +22,8 @@ const HELPERS: Record<DetailField, string> = {
   costPerUnit: 'Đơn giá thủ công. Không dùng để tính lãi lỗ.',
   currentPricePerUnit: 'Đơn giá thủ công. Không dùng để tính giá trị hiện tại.',
   interestRate: 'Giả định do người dùng nhập, từ 0 đến 100. Không tính lãi hoặc lợi suất.',
+  termMonths: 'Số tháng gửi, ví dụ 12. Ngày đáo hạn được điền theo ngày mua (ngày gửi) cộng kỳ hạn.',
+  maturityDate: 'Tự điền theo kỳ hạn; sửa lại nếu sổ tiết kiệm ghi ngày khác. Ngày bạn nhập được ưu tiên.',
 };
 
 export interface AssetDetailFieldsProps {
@@ -34,6 +36,10 @@ export interface AssetDetailFieldsProps {
   currency: CurrencyCode | '';
   onChange: (field: DetailField, value: string) => void;
   onBlur: (field: DetailField) => void;
+  /** A picked or completely typed maturity date; it validates on change like the form's other dates. */
+  onChooseDate: (field: 'maturityDate', value: string) => void;
+  /** A maturity date typed only partway: its parse error, shown on blur. */
+  onInvalidDate: (field: 'maturityDate', message: string) => void;
   onClearAll: () => void;
   testID: string;
 }
@@ -51,6 +57,8 @@ export function AssetDetailFields({
   currency,
   onChange,
   onBlur,
+  onChooseDate,
+  onInvalidDate,
   onClearAll,
   testID,
 }: AssetDetailFieldsProps) {
@@ -112,6 +120,18 @@ export function AssetDetailFields({
             return <NumberField key={field} {...props(field)} allowDecimal unit={unit} />;
           case 'interestRate':
             return <NumberField key={field} {...props(field)} allowDecimal unit="%" />;
+          case 'termMonths':
+            return <NumberField key={field} {...props(field)} unit="tháng" />;
+          case 'maturityDate':
+            return (
+              <DateField
+                key={field}
+                {...props(field)}
+                onChangeValue={(next) => onChooseDate(field, next)}
+                onInvalid={(message) => onInvalidDate(field, message)}
+                pickerAccessibilityLabel="Mở bộ chọn ngày đáo hạn"
+              />
+            );
         }
       })}
 

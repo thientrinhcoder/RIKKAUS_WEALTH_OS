@@ -1,6 +1,7 @@
 package com.rikkaus.wealth.assets.domain;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * The optional instrument half of an asset: what the backbone calls the type-specific fields.
@@ -36,12 +37,22 @@ import java.math.BigDecimal;
  *     6.25%. A percent rather than a fraction because it is what the user typed, and storing {@code
  *     0.0625} would mean the figure in the database never matched the figure on the form. No interest
  *     is accrued and no yield projected from it anywhere in MVP 1A.
+ * @param termMonths a term deposit's term in months, as the user stated it. Only {@link
+ *     AssetCategory#TERM_DEPOSIT} accepts it ({@link AssetCategory#allowsDepositTerm()}).
+ * @param maturityDate the date a term deposit matures, as the user stated it. The form proposes the
+ *     purchase date plus the term, and the user may correct it; the server never derives one from the
+ *     other, because a bank's maturity is not always that sum.
  */
 public record AssetInstrumentDetails(
-        String symbol, BigDecimal costPerUnit, BigDecimal currentPricePerUnit, BigDecimal interestRate) {
+        String symbol,
+        BigDecimal costPerUnit,
+        BigDecimal currentPricePerUnit,
+        BigDecimal interestRate,
+        Integer termMonths,
+        LocalDate maturityDate) {
 
     /** The absence of every instrument field: what an asset in a category without them carries. */
     public static AssetInstrumentDetails none() {
-        return new AssetInstrumentDetails(null, null, null, null);
+        return new AssetInstrumentDetails(null, null, null, null, null, null);
     }
 }

@@ -3,6 +3,7 @@ export {
   PRODUCT_UTC_OFFSET_LABEL,
   PRODUCT_UTC_OFFSET_MINUTES,
   addDays,
+  addMonths,
   civilDateOf,
   daysBetween,
   formatDate,

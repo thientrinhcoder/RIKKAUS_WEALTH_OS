@@ -89,6 +89,13 @@ public record AssetResponse(
                                         + "when not recorded.",
                         example = "6.2500")
                 @Nullable BigDecimal interestRate,
+        @Schema(description = "A term deposit's term in months. Null when not recorded.", example = "12")
+                @Nullable Integer termMonths,
+        @Schema(
+                        description =
+                                "The date a term deposit matures, as the user stated it. Null when not recorded.",
+                        example = "2027-09-12")
+                @Nullable LocalDate maturityDate,
         @Schema(description = "When the server first stored this asset.", example = "2026-09-12T02:42:11.503Z")
                 Instant createdAt,
         @Schema(description = "When the server last stored a change to it.", example = "2026-09-12T02:42:11.503Z")
@@ -112,6 +119,8 @@ public record AssetResponse(
                 asset.getCostPerUnit(),
                 asset.getCurrentPricePerUnit(),
                 asset.getInterestRate(),
+                asset.getTermMonths(),
+                asset.getMaturityDate(),
                 asset.getCreatedAt(),
                 asset.getUpdatedAt());
     }

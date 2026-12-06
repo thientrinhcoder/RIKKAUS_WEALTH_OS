@@ -37,6 +37,8 @@ export const AssetResponseSchema = z.object({
   costPerUnit: optional(z.number()),
   currentPricePerUnit: optional(z.number()),
   interestRate: optional(z.number()),
+  termMonths: optional(z.number().int()),
+  maturityDate: optional(z.string()),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -101,6 +103,10 @@ export interface InstrumentFields {
   currentPricePerUnit: DecimalString | null;
   /** A percent per year: `6.25` is 6,25%. */
   interestRate: DecimalString | null;
+  /** A term deposit's term in whole months, as text: `12`. */
+  termMonths: string | null;
+  /** The date a term deposit matures, as the user stated it. */
+  maturityDate: IsoDate | null;
 }
 
 export interface Asset {
@@ -141,6 +147,8 @@ export function toAsset(response: AssetResponse): Asset {
       costPerUnit: fromApiValue(response.costPerUnit),
       currentPricePerUnit: fromApiValue(response.currentPricePerUnit),
       interestRate: fromApiValue(response.interestRate),
+      termMonths: response.termMonths === undefined ? null : String(response.termMonths),
+      maturityDate: parseIsoDate(response.maturityDate),
     },
     createdAt: parseInstant(response.createdAt),
     updatedAt: parseInstant(response.updatedAt),

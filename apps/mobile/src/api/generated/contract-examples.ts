@@ -500,6 +500,8 @@ export const contractExamples = {
             "costPerUnit": null,
             "currentPricePerUnit": null,
             "interestRate": null,
+            "termMonths": null,
+            "maturityDate": null,
             "createdAt": "2026-09-12T02:42:11.503Z",
             "updatedAt": "2026-09-12T02:42:11.503Z"
           },
@@ -520,6 +522,8 @@ export const contractExamples = {
             "costPerUnit": null,
             "currentPricePerUnit": null,
             "interestRate": null,
+            "termMonths": null,
+            "maturityDate": null,
             "createdAt": "2026-08-02T01:15:03.221Z",
             "updatedAt": "2026-08-02T01:15:03.221Z"
           }
@@ -571,6 +575,8 @@ export const contractExamples = {
           "costPerUnit": 21800,
           "currentPricePerUnit": 24150,
           "interestRate": null,
+          "termMonths": null,
+          "maturityDate": null,
           "createdAt": "2026-11-10T01:44:12.118Z",
           "updatedAt": "2026-11-10T01:44:12.118Z"
         },
@@ -583,7 +589,7 @@ export const contractExamples = {
           "valuationDate": "2026-11-10",
           "liquidity": "LOW",
           "purchaseValue": null,
-          "purchaseDate": null,
+          "purchaseDate": "2026-11-10",
           "quantity": null,
           "institution": "Ngân hàng An Tín",
           "notes": null,
@@ -591,6 +597,8 @@ export const contractExamples = {
           "costPerUnit": null,
           "currentPricePerUnit": null,
           "interestRate": 6.25,
+          "termMonths": 12,
+          "maturityDate": "2027-11-10",
           "createdAt": "2026-11-10T01:44:12.118Z",
           "updatedAt": "2026-11-10T01:44:12.118Z"
         }

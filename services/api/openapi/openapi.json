@@ -3162,6 +3162,8 @@
                       "costPerUnit" : null,
                       "currentPricePerUnit" : null,
                       "interestRate" : null,
+                      "termMonths" : null,
+                      "maturityDate" : null,
                       "createdAt" : "2026-09-12T02:42:11.503Z",
                       "updatedAt" : "2026-09-12T02:42:11.503Z"
                     }, {
@@ -3181,6 +3183,8 @@
                       "costPerUnit" : null,
                       "currentPricePerUnit" : null,
                       "interestRate" : null,
+                      "termMonths" : null,
+                      "maturityDate" : null,
                       "createdAt" : "2026-08-02T01:15:03.221Z",
                       "updatedAt" : "2026-08-02T01:15:03.221Z"
                     } ]
@@ -3306,6 +3310,8 @@
                       "costPerUnit" : 21800.0,
                       "currentPricePerUnit" : 24150.0,
                       "interestRate" : null,
+                      "termMonths" : null,
+                      "maturityDate" : null,
                       "createdAt" : "2026-11-10T01:44:12.118Z",
                       "updatedAt" : "2026-11-10T01:44:12.118Z"
                     }
@@ -3321,7 +3327,7 @@
                       "valuationDate" : "2026-11-10",
                       "liquidity" : "LOW",
                       "purchaseValue" : null,
-                      "purchaseDate" : null,
+                      "purchaseDate" : "2026-11-10",
                       "quantity" : null,
                       "institution" : "Ngân hàng An Tín",
                       "notes" : null,
@@ -3329,6 +3335,8 @@
                       "costPerUnit" : null,
                       "currentPricePerUnit" : null,
                       "interestRate" : 6.25,
+                      "termMonths" : 12,
+                      "maturityDate" : "2027-11-10",
                       "createdAt" : "2026-11-10T01:44:12.118Z",
                       "updatedAt" : "2026-11-10T01:44:12.118Z"
                     }
@@ -12482,6 +12490,20 @@
             "example" : 6.25,
             "maximum" : 100,
             "minimum" : 0
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "A term deposit's term in months, from 1 to 600. Entered by the user; nothing is accrued from it. Accepted for TERM_DEPOSIT only.",
+            "example" : 12,
+            "maximum" : 600,
+            "minimum" : 1
+          },
+          "maturityDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date a term deposit matures. Entered by the user and never derived from termMonths on the server. May be in the future; must not be earlier than purchaseDate. Accepted for TERM_DEPOSIT only.",
+            "example" : "2027-09-12"
           }
         },
         "required" : [ "liquidity", "name" ]
@@ -12575,6 +12597,18 @@
             "type" : [ "number", "null" ],
             "description" : "Interest rate or expected yield as a percent per year, so 6.2500 is 6.25%. Null when not recorded.",
             "example" : 6.25
+          },
+          "termMonths" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "A term deposit's term in months. Null when not recorded.",
+            "example" : 12
+          },
+          "maturityDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "The date a term deposit matures, as the user stated it. Null when not recorded.",
+            "example" : "2027-09-12"
           },
           "createdAt" : {
             "type" : "string",
@@ -13040,6 +13074,20 @@
             "example" : 6.25,
             "maximum" : 100,
             "minimum" : 0
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "A term deposit's term in months, from 1 to 600. Entered by the user; nothing is accrued from it. Accepted for TERM_DEPOSIT only.",
+            "example" : 12,
+            "maximum" : 600,
+            "minimum" : 1
+          },
+          "maturityDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date a term deposit matures. Entered by the user and never derived from termMonths on the server. May be in the future; must not be earlier than purchaseDate. Accepted for TERM_DEPOSIT only.",
+            "example" : "2027-09-12"
           }
         },
         "required" : [ "category", "currency", "currentValue", "liquidity", "name", "valuationDate" ]

@@ -6,13 +6,16 @@ import {
   type DecimalString,
   type ExchangeRateSnapshot,
 } from '@/money';
+import { addMonths, type IsoDate } from '@/time';
 
 import {
   DETAIL_FIELDS,
   visibleDetailFields,
+  visibleOptionalFields,
   type AssetCategory,
   type DetailField,
   type Liquidity,
+  type OptionalField,
 } from './asset-catalog';
 import type { Asset } from './asset-schema';
 
@@ -39,6 +42,8 @@ export interface AssetFormValues {
   costPerUnit: string;
   currentPricePerUnit: string;
   interestRate: string;
+  termMonths: string;
+  maturityDate: string;
 }
 
 export type AssetFieldName = keyof AssetFormValues;
@@ -61,6 +66,8 @@ export const FIELD_LABELS: Record<AssetFieldName, string> = {
   costPerUnit: 'Giá vốn mỗi đơn vị',
   currentPricePerUnit: 'Giá hiện tại mỗi đơn vị',
   interestRate: 'Lãi suất hoặc lợi suất dự kiến (%)',
+  termMonths: 'Kỳ hạn gửi',
+  maturityDate: 'Ngày đáo hạn',
 };
 
 /** Detail labels on the read-only detail, where the value already carries its `%`. */
@@ -70,6 +77,8 @@ export const DETAIL_DISPLAY_LABELS: Record<DetailField, string> = {
   costPerUnit: FIELD_LABELS.costPerUnit,
   currentPricePerUnit: FIELD_LABELS.currentPricePerUnit,
   interestRate: 'Lãi suất hoặc lợi suất dự kiến',
+  termMonths: FIELD_LABELS.termMonths,
+  maturityDate: FIELD_LABELS.maturityDate,
 };
 
 /** Visual order, so the error summary and focus follow the form top to bottom. */
@@ -85,6 +94,8 @@ const FIELD_ORDER: readonly AssetFieldName[] = [
   'costPerUnit',
   'currentPricePerUnit',
   'interestRate',
+  'termMonths',
+  'maturityDate',
   'purchaseValue',
   'purchaseDate',
   'institution',
@@ -118,6 +129,8 @@ export function emptyAssetForm(category: AssetCategory | ''): AssetFormValues {
     costPerUnit: '',
     currentPricePerUnit: '',
     interestRate: '',
+    termMonths: '',
+    maturityDate: '',
   };
 }
 
@@ -140,6 +153,8 @@ export function assetToFormValues(asset: Asset): AssetFormValues {
     costPerUnit: amount(asset.instrument.costPerUnit),
     currentPricePerUnit: amount(asset.instrument.currentPricePerUnit),
     interestRate: amount(asset.instrument.interestRate),
+    termMonths: asset.instrument.termMonths ?? '',
+    maturityDate: asset.instrument.maturityDate ?? '',
   };
 }
 
@@ -157,6 +172,35 @@ export function detailFieldsFor(
     category,
     (field) => opening[field].trim() !== '' || current[field].trim() !== '',
   );
+}
+
+/**
+ * The optional common fields a form shows, judged like `detailFieldsFor`: the category's matrix
+ * plus any field the record opened with or now holds a value in.
+ */
+export function optionalFieldsFor(
+  category: AssetCategory,
+  opening: AssetFormValues,
+  current: AssetFormValues,
+): OptionalField[] {
+  return visibleOptionalFields(
+    category,
+    (field) => opening[field].trim() !== '' || current[field].trim() !== '',
+  );
+}
+
+/**
+ * The maturity the form proposes for a term deposit: the purchase (deposit) date plus the term, or
+ * `''` when either is missing or the term is not a valid month count. The user may overwrite it.
+ */
+export function proposedMaturity(values: Pick<AssetFormValues, 'purchaseDate' | 'termMonths'>): string {
+  const months = Number(values.termMonths);
+
+  if (values.purchaseDate === '' || !/^\d+$/.test(values.termMonths) || months < 1 || months > 600) {
+    return '';
+  }
+
+  return addMonths(values.purchaseDate as IsoDate, months);
 }
 
 /** The values with every detail field emptied, for "Để trống toàn bộ chi tiết". */
@@ -285,6 +329,20 @@ export function validateField(
       if (fractionDigits(value) > 4) return 'Lãi suất tối đa 4 chữ số thập phân.';
       return undefined;
     }
+    case 'termMonths': {
+      if (values.termMonths === '') return undefined;
+      const months = Number(values.termMonths);
+      if (!/^\d+$/.test(values.termMonths) || months < 1 || months > 600) {
+        return 'Kỳ hạn gửi là số tháng nguyên, từ 1 đến 600.';
+      }
+      return undefined;
+    }
+    case 'maturityDate':
+      if (values.maturityDate === '') return undefined;
+      if (values.purchaseDate !== '' && values.maturityDate < values.purchaseDate) {
+        return 'Ngày đáo hạn không được trước ngày mua (ngày gửi).';
+      }
+      return undefined;
     case 'institution':
       return [...values.institution.trim()].length > LIMITS.institution
         ? 'Tổ chức hoặc nơi lưu giữ tối đa 160 ký tự.'
@@ -339,6 +397,8 @@ function optionalMembers(values: AssetFormValues) {
     costPerUnit: optionalNumber(values.costPerUnit),
     currentPricePerUnit: optionalNumber(values.currentPricePerUnit),
     interestRate: optionalNumber(values.interestRate),
+    termMonths: values.termMonths === '' ? undefined : Number(values.termMonths),
+    maturityDate: optionalDate(values.maturityDate),
   };
 }
 
@@ -393,6 +453,9 @@ function serverMessage(field: AssetFieldName, message: string): string {
   }
   if (text.includes('later than the valuation date')) {
     return 'Ngày mua không được sau ngày định giá đầu tiên trong lịch sử định giá.';
+  }
+  if (text.includes('earlier than the purchase date')) {
+    return 'Ngày đáo hạn không được trước ngày mua (ngày gửi).';
   }
   if (text.includes('future')) return `${FIELD_LABELS[field]} không được sau hôm nay.`;
   if (text.includes('greater than zero') || text.includes('positive')) {

@@ -21,7 +21,14 @@ import { formatDate } from '@/time';
 import { sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
-import { CATEGORY_LABELS, LIQUIDITY_LABELS, LINKED_RECORD_LABELS, groupOf } from './asset-catalog';
+import {
+  CATEGORY_LABELS,
+  LIQUIDITY_LABELS,
+  LINKED_RECORD_LABELS,
+  groupOf,
+  visibleOptionalFields,
+  type OptionalField,
+} from './asset-catalog';
 import {
   assetKeys,
   fetchDeletionImpact,
@@ -187,6 +194,17 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
   };
 
   const optional = (value: string | null) => value ?? 'Chưa ghi nhận';
+  /**
+   * The optional common fields this category offers, as the form shows them, plus any holding a
+   * stored value: an unrecorded purchase price is not listed for cash.
+   */
+  const stored: Record<OptionalField, string | null> = {
+    purchaseValue: asset.purchaseValue,
+    purchaseDate: asset.purchaseDate,
+    institution: asset.institution,
+    notes: asset.notes,
+  };
+  const shown = new Set(visibleOptionalFields(asset.category, (field) => stored[field] !== null));
 
   return (
     <View style={styles.screen} testID="asset-detail">
@@ -283,18 +301,28 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
 
       <CardShell testID="asset-detail-metadata">
         <SectionTitle>Thông tin chung</SectionTitle>
-        <DetailRow label="Tổ chức hoặc nơi lưu giữ" testID="asset-meta-institution">
-          {optional(asset.institution)}
-        </DetailRow>
-        <DetailRow label="Giá mua hoặc giá vốn" testID="asset-meta-purchase-value">
-          {asset.purchaseValue === null ? 'Chưa ghi nhận' : formatMoney(asset.purchaseValue, asset.currency)}
-        </DetailRow>
-        <DetailRow label="Ngày mua" testID="asset-meta-purchase-date">
-          {asset.purchaseDate === null ? 'Chưa ghi nhận' : formatDate(asset.purchaseDate)}
-        </DetailRow>
-        <DetailRow label="Ghi chú" testID="asset-meta-notes">
-          {optional(asset.notes)}
-        </DetailRow>
+        {shown.has('institution') ? (
+          <DetailRow label="Tổ chức hoặc nơi lưu giữ" testID="asset-meta-institution">
+            {optional(asset.institution)}
+          </DetailRow>
+        ) : null}
+        {shown.has('purchaseValue') ? (
+          <DetailRow label="Giá mua hoặc giá vốn" testID="asset-meta-purchase-value">
+            {asset.purchaseValue === null
+              ? 'Chưa ghi nhận'
+              : formatMoney(asset.purchaseValue, asset.currency)}
+          </DetailRow>
+        ) : null}
+        {shown.has('purchaseDate') ? (
+          <DetailRow label="Ngày mua" testID="asset-meta-purchase-date">
+            {asset.purchaseDate === null ? 'Chưa ghi nhận' : formatDate(asset.purchaseDate)}
+          </DetailRow>
+        ) : null}
+        {shown.has('notes') ? (
+          <DetailRow label="Ghi chú" testID="asset-meta-notes">
+            {optional(asset.notes)}
+          </DetailRow>
+        ) : null}
       </CardShell>
 
       <AssetTypeDetailsCard asset={asset} />

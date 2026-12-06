@@ -486,7 +486,7 @@ keeps in step with the first.
 |---|---|
 | Required | `name` (≤120 chars), `category`, `currentValue`, `currency`, `valuationDate`, `liquidity` |
 | Optional, every category | `purchaseValue`, `purchaseDate`, `quantity`, `institution` (≤160), `notes` (≤2000) |
-| Optional, by category | `symbol` (≤32), `costPerUnit`, `currentPricePerUnit`, `interestRate` — see the matrix below |
+| Optional, by category | `symbol` (≤32), `costPerUnit`, `currentPricePerUnit`, `interestRate`, `termMonths`, `maturityDate` — see the matrix below |
 | Enumerated | `currency` is `VND` or `USD`; `liquidity` is `HIGH`, `MEDIUM` or `LOW` |
 | Exact decimals | `currentValue` and `purchaseValue` are `NUMERIC(19, 2)`; `quantity`, `costPerUnit` and `currentPricePerUnit` are `NUMERIC(19, 6)`; `interestRate` is `NUMERIC(7, 4)`. The `@Digits` bounds in the request records mirror those columns, so an over-precise value is a named `validation-failed` rather than a 500 from PostgreSQL |
 
@@ -497,25 +497,26 @@ than a sign convention on this one. `quantity` must be strictly positive when pr
 
 ### The instrument fields, and which categories accept them
 
-Four optional fields serve the categories where an instrument position is meaningful. They arrived
+Six optional fields serve the categories where an instrument position is meaningful. The first four arrived
 with issue #56 and their columns are in `V14__asset_instrument_details.sql`. They describe the
 holding, not a valuation: they live on the asset row only, never on a valuation record, and recording
 a valuation neither reads nor changes them.
 
-| Category | `symbol` | `costPerUnit` | `currentPricePerUnit` | `interestRate` |
-|---|---|---|---|---|
-| `LISTED_SECURITIES` | accepted | accepted | accepted | refused |
-| `BOND` | accepted | accepted | accepted | accepted |
-| `INVESTMENT_FUND` | accepted | accepted | accepted | refused |
-| `TERM_DEPOSIT` | refused | refused | refused | accepted |
-| `OTHER_ASSET` | accepted | accepted | accepted | accepted |
-| `CASH`, `BANK_ACCOUNT`, `REAL_ESTATE`, `PRIVATE_BUSINESS_EQUITY`, `VEHICLE_OR_VALUABLE_ASSET`, `COLLECTIBLE` | refused | refused | refused | refused |
+| Category | `symbol` | `costPerUnit` | `currentPricePerUnit` | `interestRate` | `termMonths`, `maturityDate` |
+|---|---|---|---|---|---|
+| `LISTED_SECURITIES` | accepted | accepted | accepted | refused | refused |
+| `BOND` | accepted | accepted | accepted | accepted | refused |
+| `INVESTMENT_FUND` | accepted | accepted | accepted | refused | refused |
+| `TERM_DEPOSIT` | refused | refused | refused | accepted | accepted |
+| `OTHER_ASSET` | accepted | accepted | accepted | accepted | refused |
+| `CASH`, `BANK_ACCOUNT`, `REAL_ESTATE`, `PRIVATE_BUSINESS_EQUITY`, `VEHICLE_OR_VALUABLE_ASSET`, `COLLECTIBLE` | refused | refused | refused | refused | refused |
 
 This is the accepted design's visibility matrix, enforced rather than only drawn, cell for cell. A
 refused field returns `validation-failed` with `{"field": "<the field>", "message": "must not be set
 for this asset category"}`, and every refused field in one body arrives in one response rather than
-one per round trip. The rule lives on `AssetCategory` as `allowsInstrumentPricing()` and
-`allowsRate()`, and again as two check constraints, so a caller that is not the API is refused too.
+one per round trip. The rule lives on `AssetCategory` as `allowsInstrumentPricing()`,
+`allowsRate()` and `allowsDepositTerm()`, and again as check constraints, so a caller that is not the
+API is refused too.
 
 Three cells read oddly enough to say out loud:
 
@@ -535,6 +536,14 @@ through `100` inclusive, because a rate above that is a data-entry error — a u
 typed 625 — and the bound turns that into a named refusal rather than a figure a later report presents
 as real. The two per-unit prices accept `0` and refuse negatives: a unit price of zero is a real quote, and
 a negative one is a sign error.
+
+**The deposit term** (`V18__asset_deposit_term.sql`, issue #227) answers how long a term deposit
+runs. `termMonths` is a whole number of months from `1` to `600`; `maturityDate` is the date the
+deposit matures, may be in the future, and must not be earlier than `purchaseDate` (`must not be
+earlier than the purchase date`). Both are stored exactly as sent and neither is derived from the
+other on the server, because a bank's maturity is not always the deposit date plus the term. The
+mobile form proposes `purchaseDate` plus `termMonths` as the maturity and keeps a date the user
+entered themself; that is a client convenience, not a rule of this resource.
 
 **Nothing is derived from them.** `currentValue` is the asset's current valuation record — the figure
 the user declared, through `POST /api/v1/assets` or the valuation history — and is never `quantity ×
