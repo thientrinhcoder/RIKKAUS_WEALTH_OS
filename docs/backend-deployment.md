@@ -334,7 +334,7 @@ it; demote from the admin portal instead. An empty or absent value promotes nobo
 
 | Environment | Where the list comes from |
 |---|---|
-| Local (`local` profile) | `application-local.yml` holds the project owner's address as the default; override with the environment variable. |
+| Local (`local` profile) | The environment variable only; no address is committed, so a fresh local database has no Admin until you start the API with it, for example `RIKKAUS_BOOTSTRAP_ADMIN_EMAILS=you@example.com`. |
 | Development (Lightsail) | `RIKKAUS_BOOTSTRAP_ADMIN_EMAILS` in `/opt/rikkaus/.env`. A new instance writes it at first boot from the OpenTofu variable `bootstrap_admin_emails` in the git-ignored `development.tfvars`; an existing instance ignores that variable, because the launch script never runs again. |
 | Tests | `application-test.yml` lists two fake `example.com` addresses. |
 

@@ -5,10 +5,6 @@
 # application context was built and the profile could never start at all. Keep each top-level key
 # declared once in this file.
 rikkaus:
-  membership:
-    # The project owner's Google address, so a fresh local database has an Admin on first sign-in.
-    # Local only; every deployed environment sets RIKKAUS_BOOTSTRAP_ADMIN_EMAILS itself.
-    bootstrap-admin-emails: ${RIKKAUS_BOOTSTRAP_ADMIN_EMAILS:thien.trinh.coder@gmail.com}
   api:
     # The base configuration permits no origin at all, so cross-origin development needs this profile
     # or an explicit API_ALLOWED_ORIGINS value. The origin below was read from a running
