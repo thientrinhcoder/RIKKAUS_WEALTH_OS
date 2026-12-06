@@ -40,7 +40,7 @@ import {
 } from './asset-queries';
 import type { Asset, DeletionImpact, ValuationRecord } from './asset-schema';
 import { listHref } from './asset-list-memory';
-import { AssetTypeDetailsCard } from './asset-type-details-card';
+import { AssetTypeDetailRows } from './asset-type-detail-rows';
 import { RecentValuations, newValuationHref } from './valuation-history';
 import {
   AssetLoadFailure,
@@ -301,6 +301,7 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
 
       <CardShell testID="asset-detail-metadata">
         <SectionTitle>Thông tin chung</SectionTitle>
+        <AssetTypeDetailRows asset={asset} />
         {shown.has('institution') ? (
           <DetailRow label="Tổ chức hoặc nơi lưu giữ" testID="asset-meta-institution">
             {optional(asset.institution)}
@@ -324,8 +325,6 @@ export function AssetDetailScreen({ assetId }: { assetId: string }) {
           </DetailRow>
         ) : null}
       </CardShell>
-
-      <AssetTypeDetailsCard asset={asset} />
 
       <RecentValuations assetId={asset.id} />
 
