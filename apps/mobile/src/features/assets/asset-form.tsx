@@ -25,6 +25,8 @@ import { AssetDetailFields } from './asset-detail-fields';
 import {
   FIELD_LABELS,
   detailFieldsFor,
+  optionalFieldsFor,
+  proposedMaturity,
   withoutDetails,
   readServerErrors,
   validateAssetForm,
@@ -83,12 +85,30 @@ export function AssetForm({
    * A date typed only partway (`12/0`) is not yet a wrong date. Its parse error is held here and
    * shown on blur, never while the user is still typing (section 8).
    */
-  const typedDateError = useRef<Partial<Record<'valuationDate' | 'purchaseDate', string>>>({});
+  const typedDateError = useRef<
+    Partial<Record<'valuationDate' | 'purchaseDate' | 'maturityDate', string>>
+  >({});
 
   const context = { mode, today: todayInProductZone() };
 
+  /**
+   * The maturity a term deposit shows after a change of its deposit date or term. While the field is
+   * empty or still holds what the previous date and term gave, it is refilled from the new ones; once
+   * the user has entered a different date, theirs wins and is never overwritten.
+   */
+  const withProposedMaturity = (current: AssetFormValues, next: AssetFormValues): AssetFormValues =>
+    current.maturityDate === '' || current.maturityDate === proposedMaturity(current)
+      ? { ...next, maturityDate: proposedMaturity(next) }
+      : next;
+
   const set = <K extends AssetFieldName>(field: K, value: AssetFormValues[K]) => {
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => {
+      const next = { ...current, [field]: value };
+
+      return field === 'termMonths' || field === 'purchaseDate'
+        ? withProposedMaturity(current, next)
+        : next;
+    });
     unsaved.markChanged();
   };
 
@@ -111,6 +131,9 @@ export function AssetForm({
     set(field, value);
     judge(field, next);
     if (field === 'valuationDate' && next.purchaseDate !== '') judge('purchaseDate', next);
+    if (field === 'purchaseDate' && values.maturityDate !== '') {
+      judge('maturityDate', withProposedMaturity(values, next));
+    }
     if (field === 'currency' && next.currentValue !== '') judge('currentValue', next);
   };
 
@@ -124,6 +147,10 @@ export function AssetForm({
   /** A stored detail stays on screen while it is emptied, and anything holding a value shows. */
   const detailFields =
     values.category === '' ? [] : detailFieldsFor(values.category, opening, values);
+  /** The same rule for the optional common fields: the category's own, plus any holding a value. */
+  const optionalFields = new Set(
+    values.category === '' ? [] : optionalFieldsFor(values.category, opening, values),
+  );
 
   const clearDetails = () => {
     setValues((current) => withoutDetails(current));
@@ -301,59 +328,80 @@ export function AssetForm({
             currency={values.currency}
             errors={errors}
             fields={detailFields}
-            onBlur={(field) => judge(field)}
+            onBlur={(field) => {
+              const typed = field === 'maturityDate' ? typedDateError.current.maturityDate : undefined;
+              if (typed === undefined) judge(field);
+              else setErrors((current) => ({ ...current, maturityDate: typed }));
+            }}
             onChange={(field, next) => change(field, next)}
+            onChooseDate={(field, next) => {
+              typedDateError.current.maturityDate = undefined;
+              choose(field, next);
+            }}
+            onInvalidDate={(_field, message) => {
+              typedDateError.current.maturityDate = message;
+            }}
             onClearAll={clearDetails}
             testID={testID}
             values={values}
           />
         )}
 
-        <Text accessibilityRole="header" style={styles.section} variant="titleMedium">
-          Thông tin tùy chọn
-        </Text>
+        {optionalFields.size === 0 ? null : (
+          <Text accessibilityRole="header" style={styles.section} variant="titleMedium">
+            Thông tin tùy chọn
+          </Text>
+        )}
 
-        <CurrencyField
-          {...fieldProps('purchaseValue')}
-          {...amountOptions}
-          helperText="Cùng tiền tệ với giá trị hiện tại."
-          onBlur={() => judge('purchaseValue')}
-          onChangeValue={(next) => change('purchaseValue', next)}
-          value={values.purchaseValue}
-        />
+        {optionalFields.has('purchaseValue') ? (
+          <CurrencyField
+            {...fieldProps('purchaseValue')}
+            {...amountOptions}
+            helperText="Cùng tiền tệ với giá trị hiện tại."
+            onBlur={() => judge('purchaseValue')}
+            onChangeValue={(next) => change('purchaseValue', next)}
+            value={values.purchaseValue}
+          />
+        ) : null}
 
-        <DateField
-          {...fieldProps('purchaseDate')}
-          helperText="Không sau ngày định giá."
-          onBlur={() => {
-            const typed = typedDateError.current.purchaseDate;
-            if (typed === undefined) judge('purchaseDate');
-            else setErrors((current) => ({ ...current, purchaseDate: typed }));
-          }}
-          onChangeValue={(next) => {
-            typedDateError.current.purchaseDate = undefined;
-            choose('purchaseDate', next);
-          }}
-          onInvalid={(message) => {
-            typedDateError.current.purchaseDate = message;
-          }}
-          pickerAccessibilityLabel="Mở bộ chọn ngày mua"
-          value={values.purchaseDate}
-        />
+        {optionalFields.has('purchaseDate') ? (
+          <DateField
+            {...fieldProps('purchaseDate')}
+            helperText="Không sau ngày định giá."
+            onBlur={() => {
+              const typed = typedDateError.current.purchaseDate;
+              if (typed === undefined) judge('purchaseDate');
+              else setErrors((current) => ({ ...current, purchaseDate: typed }));
+            }}
+            onChangeValue={(next) => {
+              typedDateError.current.purchaseDate = undefined;
+              choose('purchaseDate', next);
+            }}
+            onInvalid={(message) => {
+              typedDateError.current.purchaseDate = message;
+            }}
+            pickerAccessibilityLabel="Mở bộ chọn ngày mua"
+            value={values.purchaseDate}
+          />
+        ) : null}
 
-        <TextField
-          {...fieldProps('institution')}
-          onBlur={() => judge('institution')}
-          onChangeValue={(next) => change('institution', next)}
-          value={values.institution}
-        />
+        {optionalFields.has('institution') ? (
+          <TextField
+            {...fieldProps('institution')}
+            onBlur={() => judge('institution')}
+            onChangeValue={(next) => change('institution', next)}
+            value={values.institution}
+          />
+        ) : null}
 
-        <TextareaField
-          {...fieldProps('notes')}
-          onBlur={() => judge('notes')}
-          onChangeValue={(next) => change('notes', next)}
-          value={values.notes}
-        />
+        {optionalFields.has('notes') ? (
+          <TextareaField
+            {...fieldProps('notes')}
+            onBlur={() => judge('notes')}
+            onChangeValue={(next) => change('notes', next)}
+            value={values.notes}
+          />
+        ) : null}
       </FormShell>
 
       <UnsavedChangesDialog

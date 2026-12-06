@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -109,4 +111,19 @@ public record UpdateAssetMetadataRequest(
                 @DecimalMin(value = "0", message = "must not be negative")
                 @DecimalMax(value = "100", message = "must be at most 100")
                 @Digits(integer = 3, fraction = 4, message = "must have at most 3 integer digits and 4 decimals")
-                BigDecimal interestRate) {}
+                BigDecimal interestRate,
+        @Schema(
+                        description =
+                                "A term deposit's term in months, from 1 to 600. Entered by the user; nothing "
+                                        + "is accrued from it. Accepted for TERM_DEPOSIT only.",
+                        example = "12")
+                @Min(value = 1, message = "must be at least 1")
+                @Max(value = 600, message = "must be at most 600")
+                Integer termMonths,
+        @Schema(
+                        description =
+                                "The date a term deposit matures. Entered by the user and never derived from "
+                                        + "termMonths on the server. May be in the future; must not be earlier than "
+                                        + "purchaseDate. Accepted for TERM_DEPOSIT only.",
+                        example = "2027-09-12")
+                LocalDate maturityDate) {}

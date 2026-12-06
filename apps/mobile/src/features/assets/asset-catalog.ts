@@ -146,6 +146,8 @@ export const DETAIL_FIELDS = [
   'costPerUnit',
   'currentPricePerUnit',
   'interestRate',
+  'termMonths',
+  'maturityDate',
 ] as const;
 
 export type DetailField = (typeof DETAIL_FIELDS)[number];
@@ -159,7 +161,8 @@ export type DetailField = (typeof DETAIL_FIELDS)[number];
 export const CATEGORY_DETAIL_FIELDS: Record<AssetCategory, readonly DetailField[]> = {
   CASH: [],
   BANK_ACCOUNT: [],
-  TERM_DEPOSIT: ['interestRate'],
+  /** The term and maturity answer "thời gian gửi"; the API accepts them on a term deposit only. */
+  TERM_DEPOSIT: ['interestRate', 'termMonths', 'maturityDate'],
   LISTED_SECURITIES: ['symbol', 'quantity', 'costPerUnit', 'currentPricePerUnit'],
   BOND: ['symbol', 'quantity', 'costPerUnit', 'currentPricePerUnit', 'interestRate'],
   /** A fund's expected return belongs in the notes; the API refuses a rate on a fund. */
@@ -181,6 +184,44 @@ export const CATEGORY_DETAIL_OMISSION: Partial<Record<AssetCategory, string>> = 
   COLLECTIBLE: 'Không ngụ ý có nguồn giá thị trường cho đồ sưu tầm.',
   OTHER_ASSET: 'Loại chung mặc định giữ biểu mẫu ngắn gọn.',
 };
+
+/** The optional common fields of the asset form, under "Thông tin tùy chọn". */
+export const OPTIONAL_FIELDS = ['purchaseValue', 'purchaseDate', 'institution', 'notes'] as const;
+
+export type OptionalField = (typeof OPTIONAL_FIELDS)[number];
+
+const OWNED_WITH_PROVIDER: readonly OptionalField[] = OPTIONAL_FIELDS;
+const OWNED_DIRECTLY: readonly OptionalField[] = ['purchaseValue', 'purchaseDate', 'notes'];
+
+/**
+ * Which optional common fields each category offers. The API accepts all of them on every category,
+ * so, as with the details, a value stored off the matrix is still shown: see `visibleOptionalFields`.
+ * A purchase price means nothing for cash, and a bank account's balance has no purchase; an asset
+ * held directly (a flat, a car, a company stake) has no institution keeping it.
+ */
+export const CATEGORY_OPTIONAL_FIELDS: Record<AssetCategory, readonly OptionalField[]> = {
+  CASH: ['notes'],
+  BANK_ACCOUNT: ['institution', 'notes'],
+  TERM_DEPOSIT: OWNED_WITH_PROVIDER,
+  LISTED_SECURITIES: OWNED_WITH_PROVIDER,
+  BOND: OWNED_WITH_PROVIDER,
+  INVESTMENT_FUND: OWNED_WITH_PROVIDER,
+  REAL_ESTATE: OWNED_DIRECTLY,
+  PRIVATE_BUSINESS_EQUITY: OWNED_DIRECTLY,
+  VEHICLE_OR_VALUABLE_ASSET: OWNED_DIRECTLY,
+  COLLECTIBLE: OWNED_WITH_PROVIDER,
+  OTHER_ASSET: OWNED_WITH_PROVIDER,
+};
+
+/** The optional common fields to show: the category's matrix plus any field holding a value. */
+export function visibleOptionalFields(
+  category: AssetCategory,
+  hasValue: (field: OptionalField) => boolean,
+): OptionalField[] {
+  const offered = CATEGORY_OPTIONAL_FIELDS[category];
+
+  return OPTIONAL_FIELDS.filter((field) => offered.includes(field) || hasValue(field));
+}
 
 /**
  * The details to show for a category: its matrix fields, plus any other field that already holds a

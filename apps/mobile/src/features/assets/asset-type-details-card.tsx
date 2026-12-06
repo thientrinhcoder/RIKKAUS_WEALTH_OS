@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CardShell } from '@/components/data';
 import { currencyUnit, formatDecimal, formatPercent, type DecimalString } from '@/money';
+import { formatDate, type IsoDate } from '@/time';
 import { spacing } from '@/ui/tokens';
 
 import { visibleDetailFields, type DetailField } from './asset-catalog';
@@ -29,6 +30,10 @@ function displayDetail(asset: Asset, field: DetailField, value: string): string 
       return `${units(value as DecimalString)} ${currencyUnit(asset.currency)}`;
     case 'interestRate':
       return formatPercent(value as DecimalString, 4);
+    case 'termMonths':
+      return `${value} tháng`;
+    case 'maturityDate':
+      return formatDate(value as IsoDate);
   }
 }
 

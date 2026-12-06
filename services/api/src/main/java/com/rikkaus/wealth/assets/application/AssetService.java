@@ -119,6 +119,7 @@ public class AssetService {
                 new ArrayList<>(dateErrors(valuation.effectiveDate(), normalized.purchaseDate()));
         errors.addAll(InputRules.rateSnapshotErrors(valuation, EnteredDates.today(clock)));
         errors.addAll(categoryApplicabilityErrors(category, normalizedDetails));
+        errors.addAll(maturityErrors(normalized.purchaseDate(), normalizedDetails.maturityDate()));
         if (!errors.isEmpty()) {
             throw FieldErrors.validationFailed(errors);
         }
@@ -173,6 +174,7 @@ public class AssetService {
         List<Map<String, String>> errors =
                 new ArrayList<>(dateErrors(earliestValuation, normalized.purchaseDate()));
         errors.addAll(categoryApplicabilityErrors(asset.getCategory(), normalizedDetails));
+        errors.addAll(maturityErrors(normalized.purchaseDate(), normalizedDetails.maturityDate()));
         if (!errors.isEmpty()) {
             throw FieldErrors.validationFailed(errors);
         }
@@ -324,7 +326,25 @@ public class AssetService {
         if (!category.allowsRate()) {
             refuseIfPresent(errors, "interestRate", instrumentDetails.interestRate());
         }
+        if (!category.allowsDepositTerm()) {
+            refuseIfPresent(errors, "termMonths", instrumentDetails.termMonths());
+            refuseIfPresent(errors, "maturityDate", instrumentDetails.maturityDate());
+        }
         return errors;
+    }
+
+    /**
+     * A deposit that would mature before it was made. Both dates arrive in the same request on create
+     * and on edit, so the comparison never reads a stored value. Enforced again by {@code
+     * assets_maturity_follows_purchase} in {@code V18__asset_deposit_term.sql}.
+     */
+    private static List<Map<String, String>> maturityErrors(
+            LocalDate purchaseDate, LocalDate maturityDate) {
+        if (purchaseDate != null && maturityDate != null && maturityDate.isBefore(purchaseDate)) {
+            return List.of(
+                    FieldErrors.error("maturityDate", "must not be earlier than the purchase date"));
+        }
+        return List.of();
     }
 
     private static void refuseIfPresent(List<Map<String, String>> errors, String field, Object value) {
@@ -369,6 +389,8 @@ public class AssetService {
                 TextInput.optional(instrumentDetails.symbol(), "symbol"),
                 instrumentDetails.costPerUnit(),
                 instrumentDetails.currentPricePerUnit(),
-                instrumentDetails.interestRate());
+                instrumentDetails.interestRate(),
+                instrumentDetails.termMonths(),
+                instrumentDetails.maturityDate());
     }
 }

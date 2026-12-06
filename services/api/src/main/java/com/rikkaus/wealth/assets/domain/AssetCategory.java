@@ -66,4 +66,12 @@ public enum AssetCategory {
     public boolean allowsRate() {
         return this == BOND || this == TERM_DEPOSIT || this == OTHER_ASSET;
     }
+
+    /**
+     * Whether a deposit term and a maturity date are meaningful for this category: only a term
+     * deposit, because the fields answer how long the money is deposited for.
+     */
+    public boolean allowsDepositTerm() {
+        return this == TERM_DEPOSIT;
+    }
 }

@@ -1654,6 +1654,18 @@ export interface components {
              * @example 6.25
              */
             interestRate?: number;
+            /**
+             * Format: int32
+             * @description A term deposit's term in months, from 1 to 600. Entered by the user; nothing is accrued from it. Accepted for TERM_DEPOSIT only.
+             * @example 12
+             */
+            termMonths?: number;
+            /**
+             * Format: date
+             * @description The date a term deposit matures. Entered by the user and never derived from termMonths on the server. May be in the future; must not be earlier than purchaseDate. Accepted for TERM_DEPOSIT only.
+             * @example 2027-09-12
+             */
+            maturityDate?: string;
         };
         /** @description An asset in the signed-in user's catalog. */
         AssetResponse: {
@@ -1743,6 +1755,18 @@ export interface components {
              * @example 6.25
              */
             interestRate?: number | null;
+            /**
+             * Format: int32
+             * @description A term deposit's term in months. Null when not recorded.
+             * @example 12
+             */
+            termMonths?: number | null;
+            /**
+             * Format: date
+             * @description The date a term deposit matures, as the user stated it. Null when not recorded.
+             * @example 2027-09-12
+             */
+            maturityDate?: string | null;
             /**
              * Format: date-time
              * @description When the server first stored this asset.
@@ -2112,6 +2136,18 @@ export interface components {
              * @example 6.25
              */
             interestRate?: number;
+            /**
+             * Format: int32
+             * @description A term deposit's term in months, from 1 to 600. Entered by the user; nothing is accrued from it. Accepted for TERM_DEPOSIT only.
+             * @example 12
+             */
+            termMonths?: number;
+            /**
+             * Format: date
+             * @description The date a term deposit matures. Entered by the user and never derived from termMonths on the server. May be in the future; must not be earlier than purchaseDate. Accepted for TERM_DEPOSIT only.
+             * @example 2027-09-12
+             */
+            maturityDate?: string;
         };
         /** @description Record what an asset is worth. Appended to the history; the asset's current value follows when this is the newest record. */
         RecordValuationRequest: {
