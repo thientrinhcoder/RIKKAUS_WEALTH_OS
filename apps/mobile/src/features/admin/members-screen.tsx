@@ -57,6 +57,9 @@ export function MembersScreen() {
 
   const applied = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((key) => filters[key] !== '');
   const count = members.data?.length ?? 0;
+  // While a new search or filter is in flight the previous list stays on screen as placeholder
+  // data, so its count must not be paired with the new term.
+  const searching = members.isPlaceholderData;
   const query = filters.q.trim();
 
   const summary =
@@ -109,15 +112,20 @@ export function MembersScreen() {
       </View>
 
       {query && members.data ? (
-        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-          {`${count} thành viên khớp “${query}”`}
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: theme.colors.onSurfaceVariant }}
+          testID="admin-members-search-status"
+          variant="bodyMedium"
+        >
+          {searching ? `Đang tìm “${query}”…` : `${count} thành viên khớp “${query}”`}
         </Text>
       ) : null}
 
       {applied.length > 0 && members.data ? (
         <View style={styles.chips} testID="admin-members-applied">
           <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
-            {`${applied.length} bộ lọc · ${count} thành viên`}
+            {`${applied.length} bộ lọc · ${searching ? 'Đang tải' : `${count} thành viên`}`}
           </Text>
           {applied.map((key) => (
             <ActionButton
@@ -140,7 +148,7 @@ export function MembersScreen() {
         </View>
       ) : null}
 
-      {members.isPending ? (
+      {members.isPending || (searching && count === 0) ? (
         <LoadingState accessibilityLabel="Đang tải danh sách thành viên" reservedHeight={240} />
       ) : members.isError ? (
         <QueryError

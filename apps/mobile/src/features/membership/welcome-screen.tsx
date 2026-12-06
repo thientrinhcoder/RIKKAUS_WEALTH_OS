@@ -103,6 +103,8 @@ export function WelcomeScreen() {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: consent }}
+          // react-native-web does not turn accessibilityState.checked into aria-checked.
+          aria-checked={consent}
           onPress={() => setConsent((value) => !value)}
           style={[
             styles.consent,
