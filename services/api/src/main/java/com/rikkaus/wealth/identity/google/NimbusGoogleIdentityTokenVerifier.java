@@ -61,7 +61,8 @@ class NimbusGoogleIdentityTokenVerifier implements GoogleIdentityTokenVerifier {
                 jwt.getClaimAsString("email"),
                 Boolean.TRUE.equals(jwt.getClaim("email_verified")),
                 jwt.getClaimAsString("name"),
-                authTimeOf(jwt));
+                authTimeOf(jwt),
+                jwt.getIssuedAt());
     }
 
     /** Google sends {@code auth_time} as epoch seconds; anything unreadable counts as absent. */

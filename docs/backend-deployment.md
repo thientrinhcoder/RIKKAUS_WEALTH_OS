@@ -529,6 +529,12 @@ The default plan is `medium_3_0`: 4 GB RAM, 2 vCPUs, 80 GB SSD and 4 TB of trans
 
 These are accepted for this environment, not oversights.
 
+- **The admin gate does not require Google's `auth_time`.** The Google OAuth app is still in Testing,
+  and Google sends `auth_time` only to a published, verified app with "Session age claims" enabled.
+  compose.yaml therefore sets `RIKKAUS_ADMIN_REQUIRE_GOOGLE_AUTH_TIME=false`, and the gate judges
+  freshness by the ID token's `iat`: the code was redeemed within five minutes, but nothing proves Google
+  asked for the password again beyond `prompt=login`. Remove the variable once the app is verified and
+  the setting is on.
 - **The hostname lives in two places.** `site_hostname` in OpenTofu (the outputs and this runbook)
   and the repository variable `DEV_HOST` (everything the deploys build). Moving to another name
   takes:

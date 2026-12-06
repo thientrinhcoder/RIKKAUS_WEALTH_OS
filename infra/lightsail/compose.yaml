@@ -72,6 +72,9 @@ services:
       # The member app's callback and the admin portal's; both are registered in the Google OAuth client.
       GOOGLE_OAUTH_REDIRECT_URIS: https://${SITE_HOST}/auth/callback,https://${SITE_HOST}/admin/auth/callback
       RIKKAUS_ENVIRONMENT: development
+      # The Google app is still in Testing, so Google cannot send auth_time; the admin gate falls back to
+      # the ID token's iat. Remove once the app is verified and "Session age claims" is enabled.
+      RIKKAUS_ADMIN_REQUIRE_GOOGLE_AUTH_TIME: "false"
       SERVER_PORT: "8080"
       # Caddy sets X-Forwarded-Proto and -For; the API builds absolute URLs and judges the scheme
       # from them.

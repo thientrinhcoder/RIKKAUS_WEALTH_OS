@@ -24,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>The client starts Google with {@code prompt=login}, and this service insists on the result: the ID
  * token's {@code auth_time} must be at most five minutes old, otherwise 401 {@code
- * admin-reauthentication-required}. A remembered Google session therefore cannot open the portal.
+ * admin-reauthentication-required}. A remembered Google session therefore cannot open the portal. An
+ * environment whose Google app cannot yet receive {@code auth_time} may fall back to {@code iat}; see
+ * {@link AdminGateProperties}.
  *
  * <p>Anyone who is not an active Admin — a member, a suspended Admin, a stranger with no account — gets
  * 404 {@code not-found}, the same answer the admin API gives them, and the attempt is audited as {@code
@@ -50,6 +52,7 @@ public class AdminSignInService {
     private final AccessTokenService accessTokens;
     private final AuditLog audit;
     private final Clock clock;
+    private final AdminGateProperties gate;
 
     AdminSignInService(
             IdentityService identityService,
@@ -57,13 +60,15 @@ public class AdminSignInService {
             UserAccountRepository users,
             AccessTokenService accessTokens,
             AuditLog audit,
-            Clock clock) {
+            Clock clock,
+            AdminGateProperties gate) {
         this.identityService = identityService;
         this.admission = admission;
         this.users = users;
         this.accessTokens = accessTokens;
         this.audit = audit;
         this.clock = clock;
+        this.gate = gate;
     }
 
     @Transactional
@@ -71,16 +76,29 @@ public class AdminSignInService {
         GoogleIdentity identity = identityService.verifyWithGoogle(authorizationCode, codeVerifier, redirectUri);
         UserAccount admin = requireActiveAdmin(users.findByGoogleSubject(identity.subject()), identity);
         Instant now = clock.instant();
-        if (identity.authTime() == null
-                || identity.authTime().isBefore(now.minus(MAX_AUTHENTICATION_AGE))
-                || identity.authTime().isAfter(now.plus(CLOCK_SKEW))) {
+        Instant authenticatedAt = authenticatedAt(identity);
+        if (authenticatedAt == null
+                || authenticatedAt.isBefore(now.minus(MAX_AUTHENTICATION_AGE))
+                || authenticatedAt.isAfter(now.plus(CLOCK_SKEW))) {
             log.warn("Admin sign-in refused: the Google sign-in behind it is not fresh");
             throw new ApiException(
                     ProblemType.ADMIN_REAUTHENTICATION_REQUIRED,
                     ProblemType.ADMIN_REAUTHENTICATION_REQUIRED.safeDetail());
         }
         admin.refreshProfileFromGoogle(identity.email(), identity.displayName(), now);
-        return start(admin, identity.authTime());
+        return start(admin, authenticatedAt);
+    }
+
+    /**
+     * Google's {@code auth_time}, or — only where {@link AdminGateProperties#requireGoogleAuthTime()} is off
+     * and the claim is absent — the token's {@code iat}.
+     */
+    private Instant authenticatedAt(GoogleIdentity identity) {
+        if (identity.authTime() != null || gate.requireGoogleAuthTime()) {
+            return identity.authTime();
+        }
+        log.info("Admin sign-in judged by the token's iat: auth_time is absent and not required here");
+        return identity.issuedAt();
     }
 
     /**
