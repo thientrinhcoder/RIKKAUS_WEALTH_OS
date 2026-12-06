@@ -174,17 +174,6 @@ export const CATEGORY_DETAIL_FIELDS: Record<AssetCategory, readonly DetailField[
   OTHER_ASSET: [],
 };
 
-/** Why a category shows no detail fields, in the design's words. */
-export const CATEGORY_DETAIL_OMISSION: Partial<Record<AssetCategory, string>> = {
-  CASH: 'Thông tin chung đã đủ cho tiền mặt.',
-  BANK_ACCOUNT: 'Thông tin chung đã đủ cho tài khoản ngân hàng trong MVP 1A.',
-  REAL_ESTATE: 'Không dùng đơn giá công cụ cho ước tính bất động sản.',
-  PRIVATE_BUSINESS_EQUITY: 'Không ngụ ý vốn góp tư nhân được định giá như chứng khoán.',
-  VEHICLE_OR_VALUABLE_ASSET: 'Thông tin chung đã đủ cho phương tiện hoặc tài sản có giá trị.',
-  COLLECTIBLE: 'Không ngụ ý có nguồn giá thị trường cho đồ sưu tầm.',
-  OTHER_ASSET: 'Loại chung mặc định giữ biểu mẫu ngắn gọn.',
-};
-
 /** The optional common fields of the asset form, under "Thông tin tùy chọn". */
 export const OPTIONAL_FIELDS = ['purchaseValue', 'purchaseDate', 'institution', 'notes'] as const;
 

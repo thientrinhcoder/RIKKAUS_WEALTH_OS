@@ -9,7 +9,6 @@ import {
 import { addMonths, type IsoDate } from '@/time';
 
 import {
-  DETAIL_FIELDS,
   visibleDetailFields,
   visibleOptionalFields,
   type AssetCategory,
@@ -201,11 +200,6 @@ export function proposedMaturity(values: Pick<AssetFormValues, 'purchaseDate' | 
   }
 
   return addMonths(values.purchaseDate as IsoDate, months);
-}
-
-/** The values with every detail field emptied, for "Để trống toàn bộ chi tiết". */
-export function withoutDetails(values: AssetFormValues): AssetFormValues {
-  return { ...values, ...Object.fromEntries(DETAIL_FIELDS.map((field) => [field, ''])) };
 }
 
 export interface ValidationContext {

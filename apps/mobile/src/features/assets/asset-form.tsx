@@ -20,14 +20,13 @@ import { todayInProductZone } from '@/time';
 import { spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
-import { CATEGORY_LABELS, CURRENCY_OPTIONS, DETAIL_FIELDS, LIQUIDITY_OPTIONS } from './asset-catalog';
+import { CATEGORY_LABELS, CURRENCY_OPTIONS, LIQUIDITY_OPTIONS } from './asset-catalog';
 import { AssetDetailFields } from './asset-detail-fields';
 import {
   FIELD_LABELS,
   detailFieldsFor,
   optionalFieldsFor,
   proposedMaturity,
-  withoutDetails,
   readServerErrors,
   validateAssetForm,
   validateField,
@@ -152,14 +151,6 @@ export function AssetForm({
     values.category === '' ? [] : optionalFieldsFor(values.category, opening, values),
   );
 
-  const clearDetails = () => {
-    setValues((current) => withoutDetails(current));
-    setErrors((current) => ({
-      ...current,
-      ...Object.fromEntries(DETAIL_FIELDS.map((field) => [field, undefined])),
-    }));
-    unsaved.markChanged();
-  };
   const amountOptions = currencyInputOptions(values.currency === '' ? 'VND' : values.currency);
 
   /** Every way out of a dirty form asks first: Hủy and Đổi danh mục alike (section 8). */
@@ -341,7 +332,6 @@ export function AssetForm({
             onInvalidDate={(_field, message) => {
               typedDateError.current.maturityDate = message;
             }}
-            onClearAll={clearDetails}
             testID={testID}
             values={values}
           />
