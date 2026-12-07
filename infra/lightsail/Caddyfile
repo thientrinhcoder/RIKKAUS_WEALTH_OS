@@ -69,6 +69,10 @@
 			rewrite @overviewMetric /overview/metric/[metric].html
 			@overviewDue path_regexp ^/overview/dues/[^/]+$
 			rewrite @overviewDue /overview/dues/[liabilityId].html
+			@cashFlowEntryEdit path_regexp ^/cash-flow/entries/[^/]+/edit$
+			rewrite @cashFlowEntryEdit /cash-flow/entries/[entryId]/edit.html
+			@cashFlowEntryDetail path_regexp ^/cash-flow/entries/[^/]+$
+			rewrite @cashFlowEntryDetail /cash-flow/entries/[entryId].html
 			@liabilityEdit path_regexp ^/holdings/liabilities/[^/]+/edit$
 			rewrite @liabilityEdit /holdings/liabilities/[liabilityId]/edit.html
 			@liabilityDetail path_regexp ^/holdings/liabilities/[^/]+$
