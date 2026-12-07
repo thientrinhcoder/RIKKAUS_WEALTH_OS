@@ -100,6 +100,10 @@ class CashFlowForecastController {
                                                           "closingBalance": 111500000.00,
                                                           "lowestBalance": 85000000.00,
                                                           "lowestBalanceDate": "2026-12-01",
+                                                          "days": [
+                                                            { "date": "2026-12-05", "net": 45000000.00, "closingBalance": 130000000.00 },
+                                                            { "date": "2026-12-15", "net": -18500000.00, "closingBalance": 111500000.00 }
+                                                          ],
                                                           "partial": false,
                                                           "items": [
                                                             {
@@ -139,6 +143,10 @@ class CashFlowForecastController {
                                                           "closingBalance": 138000000.00,
                                                           "lowestBalance": 111500000.00,
                                                           "lowestBalanceDate": "2027-01-01",
+                                                          "days": [
+                                                            { "date": "2027-01-05", "net": 45000000.00, "closingBalance": 156500000.00 },
+                                                            { "date": "2027-01-15", "net": -18500000.00, "closingBalance": 138000000.00 }
+                                                          ],
                                                           "partial": true,
                                                           "items": [
                                                             {
@@ -178,6 +186,10 @@ class CashFlowForecastController {
                                                           "closingBalance": 164500000.00,
                                                           "lowestBalance": 138000000.00,
                                                           "lowestBalanceDate": "2027-02-01",
+                                                          "days": [
+                                                            { "date": "2027-02-05", "net": 45000000.00, "closingBalance": 183000000.00 },
+                                                            { "date": "2027-02-15", "net": -18500000.00, "closingBalance": 164500000.00 }
+                                                          ],
                                                           "partial": false,
                                                           "items": [
                                                             {

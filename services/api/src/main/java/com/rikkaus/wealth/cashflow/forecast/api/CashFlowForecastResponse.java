@@ -122,6 +122,9 @@ public record CashFlowForecastResponse(
                                 item.cadence(),
                                 item.sequence(),
                                 item.shiftedToMonthEnd()))
+                        .toList(),
+                month.days().stream()
+                        .map(day -> new CashFlowForecastDay(day.date(), vnd(day.net()), vnd(day.closingBalance())))
                         .toList());
     }
 
@@ -202,7 +205,28 @@ public record CashFlowForecastResponse(
                                     @Schema(
                                             description =
                                                     "Ordered by date, then CASH_FLOW_ENTRY before LIABILITY, then sourceId."))
-                    List<CashFlowForecastItem> items) {}
+                    List<CashFlowForecastItem> items,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            description =
+                                                    "Every day of the month an amount lands, ordered by date, with the"
+                                                            + " balance after that day's amounts. Empty when nothing lands."
+                                                            + " The balance path of the horizon is the opening balance"
+                                                            + " followed by these days."))
+                    List<CashFlowForecastDay> days) {}
+
+    @Schema(description = "One day an amount lands and the projected cash at its end.")
+    public record CashFlowForecastDay(
+            @Schema(description = "The day.", example = "2027-01-15") LocalDate date,
+            @Schema(
+                            description =
+                                    "The VND sum of the day's INCOME items minus its EXPENSE items. Amounts of one day"
+                                            + " are netted; the forecast has no time of day.",
+                            example = "-18500000.00")
+                    BigDecimal net,
+            @Schema(description = "Projected cash at the end of the day.", example = "105765000.00")
+                    BigDecimal closingBalance) {}
 
     @Schema(description = "One projected amount and the record it comes from.")
     public record CashFlowForecastItem(

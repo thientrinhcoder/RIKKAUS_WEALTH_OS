@@ -106,6 +106,7 @@ public record CashFlowForecast(
      * @param lowestBalanceDate the earliest date that lowest balance is reached
      * @param partial whether an excluded record would have contributed to this month
      * @param items the month's projected amounts, in output order
+     * @param days the end-of-day balance of every day in the month an amount lands, in date order
      */
     public record Month(
             YearMonth month,
@@ -117,7 +118,18 @@ public record CashFlowForecast(
             BigDecimal lowestBalance,
             LocalDate lowestBalanceDate,
             boolean partial,
-            List<Item> items) {}
+            List<Item> items,
+            List<Day> days) {}
+
+    /**
+     * One day an amount lands, after every amount of that day is applied. The amounts of one day are
+     * netted, because the forecast has no time of day to order them by.
+     *
+     * @param date the day
+     * @param net the VND sum of the day's income items minus its expense items
+     * @param closingBalance the projected cash at the end of the day
+     */
+    public record Day(LocalDate date, BigDecimal net, BigDecimal closingBalance) {}
 
     /**
      * @param date the day the amount lands
