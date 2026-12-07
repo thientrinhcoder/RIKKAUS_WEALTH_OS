@@ -121,6 +121,8 @@ export function CashFlowListScreen() {
   const currentMonth = monthOf(todayInProductZone());
   const params = readParams(useLocalSearchParams(), currentMonth);
   const [queryInput, setQueryInput] = useState(params.q);
+  /** The `q` the field last showed or wrote, so its own write is not taken as navigation. */
+  const [shownQuery, setShownQuery] = useState(params.q);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const apply = (next: Partial<ScreenParams>) =>
@@ -130,15 +132,21 @@ export function CashFlowListScreen() {
     if (queryInput === params.q) return undefined;
 
     /** Only `q` is written, so a filter changed while the timer runs is kept. */
-    const timer = setTimeout(
-      () => router.setParams({ q: queryInput === '' ? undefined : queryInput } as never),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const timer = setTimeout(() => {
+      setShownQuery(queryInput);
+      router.setParams({ q: queryInput === '' ? undefined : queryInput } as never);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
     // The input alone decides when to search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryInput]);
+
+  /** The address changed from outside the field (navigation, back/forward): show its query. */
+  if (shownQuery !== params.q) {
+    setShownQuery(params.q);
+    setQueryInput(params.q);
+  }
 
   useEffect(() => {
     const query = new URLSearchParams(
@@ -150,7 +158,13 @@ export function CashFlowListScreen() {
     rememberCashFlowListHref(query === '' ? LIST_ROUTE : `${LIST_ROUTE}?${query}`);
   });
 
-  const list = useCashFlowListQuery(params);
+  const list = useCashFlowListQuery({
+    q: params.q,
+    entryType: params.entryType,
+    timing: params.timing,
+    category: params.category,
+    currency: params.currency,
+  });
   const totals = useMonthlyTotalsQuery(params.month);
   const rate = useExchangeRateQuery();
   const linkNames = useLinkNames();

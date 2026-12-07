@@ -86,6 +86,11 @@ export function useMonthlyTotalsQuery(month: MonthKey) {
       return toMonthlyTotals(data);
     },
     placeholderData: keepPreviousData,
+    /**
+     * Always refetched on mount: declaring a USD rate in settings changes these totals without a
+     * cash-flow write, so a cached report would contradict the rows' fresh conversions.
+     */
+    staleTime: 0,
   });
 }
 
@@ -114,6 +119,9 @@ function invalidateDerivedViews(queryClient: QueryClient) {
   void queryClient.invalidateQueries({
     predicate: (query) => {
       const head = query.queryKey[0];
+
+      /** Details are seeded or removed by the caller; refetching them would re-request a gone id. */
+      if (head === cashFlowKeys.all[0] && query.queryKey[1] === 'detail') return false;
 
       return (
         typeof head === 'string' &&
