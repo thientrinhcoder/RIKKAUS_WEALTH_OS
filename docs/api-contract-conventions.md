@@ -1286,7 +1286,8 @@ own is an open question for the feature contract.
 |---|---|
 | `horizon` | `from`, `to` and the three `months` as `YYYY-MM` |
 | `openingBalance` | `amount`, `appliedOn` and `sources[]` (`sourceType: ASSET`, `sourceId`, `category`, `valuationDate`, `amount`, `currency`, `amountVnd`) |
-| `months[]` | `month`, `income`, `expense`, `net`, `openingBalance`, `closingBalance`, `lowestBalance`, `lowestBalanceDate`, `partial`, `items[]` |
+| `months[]` | `month`, `income`, `expense`, `net`, `openingBalance`, `closingBalance`, `lowestBalance`, `lowestBalanceDate`, `partial`, `items[]`, `days[]` |
+| `days[]` | every day of the month an amount lands, in date order: `date`, `net` (that day's income minus expense, netted) and `closingBalance` (the balance at the end of that day). The balance path a client draws is `openingBalance.amount` followed by these days; the client never re-adds `items[]` to get it |
 | `items[]` | `date`, `direction` (`INCOME`, `EXPENSE`), `sourceType` (`CASH_FLOW_ENTRY`, `LIABILITY`), `sourceId`, `category`, `amount`, `currency`, `amountVnd`, `cadence` (`null` for a one-time entry), `sequence`, `shiftedToMonthEnd` |
 | `minimumBalance` | `date`, `month`, `amount`, `negative`, `referenceThreshold`, `status` |
 | `excludedSources[]` | `sourceType` (`CASH_FLOW_ENTRY`, `LIABILITY`, `ASSET`), `sourceId`, `reason`, `affectedMonths`, `linkedEntryIds` |

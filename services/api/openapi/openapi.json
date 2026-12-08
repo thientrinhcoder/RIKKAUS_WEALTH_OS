@@ -9032,6 +9032,15 @@
                         "closingBalance" : 1.115E8,
                         "lowestBalance" : 8.5E7,
                         "lowestBalanceDate" : "2026-12-01",
+                        "days" : [ {
+                          "date" : "2026-12-05",
+                          "net" : 4.5E7,
+                          "closingBalance" : 1.3E8
+                        }, {
+                          "date" : "2026-12-15",
+                          "net" : -1.85E7,
+                          "closingBalance" : 1.115E8
+                        } ],
                         "partial" : false,
                         "items" : [ {
                           "date" : "2026-12-05",
@@ -9067,6 +9076,15 @@
                         "closingBalance" : 1.38E8,
                         "lowestBalance" : 1.115E8,
                         "lowestBalanceDate" : "2027-01-01",
+                        "days" : [ {
+                          "date" : "2027-01-05",
+                          "net" : 4.5E7,
+                          "closingBalance" : 1.565E8
+                        }, {
+                          "date" : "2027-01-15",
+                          "net" : -1.85E7,
+                          "closingBalance" : 1.38E8
+                        } ],
                         "partial" : true,
                         "items" : [ {
                           "date" : "2027-01-05",
@@ -9102,6 +9120,15 @@
                         "closingBalance" : 1.645E8,
                         "lowestBalance" : 1.38E8,
                         "lowestBalanceDate" : "2027-02-01",
+                        "days" : [ {
+                          "date" : "2027-02-05",
+                          "net" : 4.5E7,
+                          "closingBalance" : 1.83E8
+                        }, {
+                          "date" : "2027-02-15",
+                          "net" : -1.85E7,
+                          "closingBalance" : 1.645E8
+                        } ],
                         "partial" : false,
                         "items" : [ {
                           "date" : "2027-02-05",
@@ -15624,6 +15651,28 @@
           }
         }
       },
+      "CashFlowForecastDay" : {
+        "type" : "object",
+        "description" : "One day an amount lands and the projected cash at its end.",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day.",
+            "example" : "2027-01-15"
+          },
+          "net" : {
+            "type" : "number",
+            "description" : "The VND sum of the day's INCOME items minus its EXPENSE items. Amounts of one day are netted; the forecast has no time of day.",
+            "example" : -1.85E7
+          },
+          "closingBalance" : {
+            "type" : "number",
+            "description" : "Projected cash at the end of the day.",
+            "example" : 1.05765E8
+          }
+        }
+      },
       "CashFlowForecastHorizon" : {
         "type" : "object",
         "description" : "The three whole calendar months the forecast covers.",
@@ -15774,6 +15823,13 @@
             "description" : "Ordered by date, then CASH_FLOW_ENTRY before LIABILITY, then sourceId.",
             "items" : {
               "$ref" : "#/components/schemas/CashFlowForecastItem"
+            }
+          },
+          "days" : {
+            "type" : "array",
+            "description" : "Every day of the month an amount lands, ordered by date, with the balance after that day's amounts. Empty when nothing lands. The balance path of the horizon is the opening balance followed by these days.",
+            "items" : {
+              "$ref" : "#/components/schemas/CashFlowForecastDay"
             }
           }
         }
