@@ -1,9 +1,6 @@
-import { ScreenHeading } from '@/components/shell/screen-heading';
+import { GoalListScreen } from '@/features/goals';
 
-/**
- * Destination placeholder. Domain content arrives with its own MVP slice; this phase only
- * proves the shell routes to it and moves focus to its heading.
- */
+/** `Mục tiêu`: the viewer's goals, with create, detail, edit and safe delete behind it. */
 export default function GoalsScreen() {
-  return <ScreenHeading>Mục tiêu</ScreenHeading>;
+  return <GoalListScreen />;
 }
