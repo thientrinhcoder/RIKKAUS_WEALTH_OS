@@ -48,6 +48,8 @@ import {
 } from './cash-flow-form-model';
 import { entryConversion } from './cash-flow-schema';
 import { LinkedRecordPicker, useLinkLookup } from './linked-record-picker';
+import { RecurrenceEditScope } from './recurrence-edit-scope';
+import { RecurrencePreview } from './recurrence-preview';
 
 type DateFieldName = 'effectiveDate' | 'endDate';
 
@@ -92,8 +94,9 @@ export interface CashFlowFormProps {
  * and an optional link and note. Nothing financially meaningful is preselected (section 8). Amount
  * and date fields validate on blur and on submit, never while typing; selections validate on change.
  *
- * Recurrence is the three cadences the API accepts. The occurrence preview of a recurring entry is
- * a separate slice and is not shown here.
+ * Recurrence is the three cadences the API accepts. A recurring entry shows its rule in plain
+ * language and its first occurrences as the API expands them; editing one applies to the whole
+ * series, which the edit form states before saving.
  */
 export function CashFlowForm({
   mode,
@@ -415,6 +418,25 @@ export function CashFlowForm({
             </View>
           ) : null}
         </View>
+
+        {recurring ? (
+          <>
+            <RecurrencePreview
+              draft={{
+                recurrence: values.recurrence,
+                effectiveDate: values.effectiveDate,
+                endDate: values.endDate,
+                amount: values.amount,
+                amountValid: values.amount !== '' && validateField('amount', values) === undefined,
+                currency: values.currency,
+                entryType: values.entryType,
+              }}
+              mode={mode}
+              testID={`${testID}-schedule`}
+            />
+            {mode === 'edit' ? <RecurrenceEditScope testID={`${testID}-scope`} /> : null}
+          </>
+        ) : null}
 
         <Text accessibilityRole="header" style={styles.section} variant="titleMedium">
           Liên kết và ghi chú, không bắt buộc
