@@ -1,9 +1,6 @@
-import { ScreenHeading } from '@/components/shell/screen-heading';
+import { CashFlowListScreen } from '@/features/cash-flow';
 
-/**
- * Destination placeholder. Domain content arrives with its own MVP slice; this phase only
- * proves the shell routes to it and moves focus to its heading.
- */
+/** `Dòng tiền`: the month's income, expense and net, then the entry catalog with search and filters. */
 export default function CashFlowScreen() {
-  return <ScreenHeading>Dòng tiền</ScreenHeading>;
+  return <CashFlowListScreen />;
 }
