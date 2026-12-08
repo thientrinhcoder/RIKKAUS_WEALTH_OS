@@ -8,6 +8,10 @@ Danh sách scenario gốc, viết trước khi code, ở
 [`plans/261114-1843-GH-74-recurring-schedule-expansion/phase-01-test-scenarios.md`](../plans/261114-1843-GH-74-recurring-schedule-expansion/phase-01-test-scenarios.md);
 số case ở đây là số case ở đó, và **ngày kỳ vọng của từng case nằm ở bảng đó**.
 
+Route `GET /api/v1/cash-flow-occurrences/preview` (issue #73) xem trước các kỳ đầu của một quy tắc định
+kỳ **chưa lưu**, để form nhập liệu không tự mở rộng lịch ở client. Nó dùng chung `CashFlowSchedule` với
+route trên, không đọc và không ghi dữ liệu. Case của nó ở mục L.
+
 Quy tắc biên đang được kiểm chứng ở mục "Cash-flow occurrences" của
 [`api-contract-conventions.md`](./api-contract-conventions.md).
 
@@ -190,6 +194,26 @@ Case 49: ghi `occ "$A" 2026-01-01 2026-12-31 | shasum -a 256`, dừng API, khở
 jq -c '.paths["/api/v1/cash-flow-occurrences"] | [keys, [.get.parameters[] | [.name, .required, .schema.format]]]' services/api/openapi/openapi.json   # 50
 docker exec rikkaus-pg-issue-74 psql -U rikkaus -d rikkaus -tAc "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname='wealth'; SELECT max(version::int) FROM flyway_schema_history WHERE success;"   # 51
 ```
+
+### L. Xem trước quy tắc chưa lưu (issue #73, case P1–P8)
+
+`continues` cho biết chuỗi còn kỳ sau kỳ cuối được liệt kê. `count` mặc định 6, tối đa 24.
+
+```bash
+pv() { curl -s "http://127.0.0.1:8074/api/v1/cash-flow-occurrences/preview?$2" -H "Authorization: Bearer $1"; }
+pv "$A" 'recurrence=MONTHLY&effectiveDate=2026-01-31' | jq -c '[.occurrences[] | [.occurrenceDate, .sequence, .shiftedToMonthEnd]], .continues'
+```
+
+| Case | Query | Kỳ vọng |
+|---|---|---|
+| P1 | `recurrence=MONTHLY&effectiveDate=2026-01-31` | 6 kỳ: 31/01, 28/02 (dời), 31/03, 30/04 (dời), 31/05, 30/06/2026 (dời); `continues: true` |
+| P2 | `recurrence=QUARTERLY&effectiveDate=2026-11-30&endDate=2027-08-30` | 4 kỳ: 30/11/2026, 28/02/2027 (dời), 30/05/2027, 30/08/2027 (trùng ngày kết thúc, có mặt); `continues: false` |
+| P3 | `recurrence=YEARLY&effectiveDate=2024-02-29&count=5` | 29/02/2024, 28/02/2025 (dời), 28/02/2026 (dời), 28/02/2027 (dời), 29/02/2028; `continues: true` |
+| P4 | `recurrence=MONTHLY&effectiveDate=2026-01-31&endDate=2026-01-31` | đúng 1 kỳ 31/01/2026; `continues: false` |
+| P5 | `recurrence=WEEKLY&effectiveDate=2026-02-30&endDate=x&count=25` | `400 validation-failed`, bốn lỗi cùng lúc: `recurrence`, `effectiveDate`, `endDate`, `count` |
+| P6 | `recurrence=MONTHLY&effectiveDate=2026-01-31&endDate=2025-06-30` | `400`, `endDate`: `must not be before the effective date` |
+| P7 | P1 không có token; P1 bằng `POST` | `401 unauthorized`; `405` |
+| P8 | P1 so với `occ` của một entry đã lưu cùng quy tắc trong `2026-01-01..2026-06-30` | cùng ngày, cùng `sequence`, cùng `shiftedToMonthEnd` |
 
 ## Dọn dẹp
 

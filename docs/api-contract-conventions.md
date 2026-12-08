@@ -1039,6 +1039,7 @@ occurrences on the next request. There is no migration and no table.
 | Route | Query | Success |
 |---|---|---|
 | `GET /api/v1/cash-flow-occurrences` | `from`, `to`, both required, `YYYY-MM-DD` | 200, the occurrences as an array, earliest `occurrenceDate` first, then `sourceEntryId` as text; `[]` when none |
+| `GET /api/v1/cash-flow-occurrences/preview` | `recurrence` (`MONTHLY`, `QUARTERLY`, `YEARLY`) and `effectiveDate` required; `endDate` optional, not before `effectiveDate`; `count` 1–24, default 6 | 200, `{occurrences: [{occurrenceDate, sequence, shiftedToMonthEnd}], continues}` for a rule that is not saved: the same rules as the list, nothing read or stored. The entry form uses it so the client never expands a rule (issue #73) |
 
 ### Fields
 

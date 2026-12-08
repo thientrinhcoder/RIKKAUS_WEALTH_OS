@@ -833,6 +833,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cash-flow-occurrences/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview the first occurrences of a recurring rule that is not saved yet
+         * @description Lists the first `count` dates a recurring rule falls on, with the same rules as the occurrence list: the effective date is the first occurrence, the end date is included, and a day of month the month does not have moves back to that month's last day, marked shiftedToMonthEnd, while the next month returns to the rule's own day. Nothing is read or stored: an entry form calls it so the client never expands a rule itself. continues tells whether the series goes on after the last date listed.
+         */
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cash-flow-forecast": {
         parameters: {
             query?: never;
@@ -3987,6 +4007,36 @@ export interface components {
              * @enum {string|null}
              */
             recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY" | null;
+        };
+        /** @description One date of a previewed rule. */
+        CashFlowSchedulePreviewOccurrence: {
+            /**
+             * Format: date
+             * @description The calendar date the occurrence falls on.
+             * @example 2026-02-28
+             */
+            occurrenceDate?: string;
+            /**
+             * Format: int32
+             * @description The occurrence's position in the series; 1 is the effective date.
+             * @example 2
+             */
+            sequence?: number;
+            /**
+             * @description True when the rule's day of month does not exist in this month, so the occurrence was moved back to the month's last day.
+             * @example true
+             */
+            shiftedToMonthEnd?: boolean;
+        };
+        /** @description The first occurrences of a recurring rule that is not saved yet. */
+        CashFlowSchedulePreviewResponse: {
+            /** @description The occurrences, earliest first. The first is always the effective date. */
+            occurrences?: components["schemas"]["CashFlowSchedulePreviewOccurrence"][];
+            /**
+             * @description True when the series has more occurrences after the last one listed: it has no end date, or its end date is later.
+             * @example true
+             */
+            continues?: boolean;
         };
         /** @description The three whole calendar months the forecast covers. */
         CashFlowForecastHorizon: {
@@ -8006,6 +8056,71 @@ export interface operations {
                 };
             };
             /** @description from or to is missing, blank, not a calendar date in the form YYYY-MM-DD, to is before from, or the window is 24 months or longer. Every problem is reported at once in the errors array. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No access token, or it has expired or been revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Wrong HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested media type cannot be produced */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query: {
+                /** @description MONTHLY, QUARTERLY or YEARLY. */
+                recurrence: "MONTHLY" | "QUARTERLY" | "YEARLY";
+                /** @description The first occurrence, included. */
+                effectiveDate: string;
+                /** @description The last day an occurrence may fall on, included. Not before effectiveDate. */
+                endDate?: string;
+                /** @description How many occurrences to list, 1 to 24. Defaults to 6. */
+                count?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule's first occurrences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashFlowSchedulePreviewResponse"];
+                };
+            };
+            /** @description recurrence is missing or not MONTHLY, QUARTERLY or YEARLY; effectiveDate is missing or not a calendar date; endDate is not a calendar date or is before effectiveDate; or count is not a whole number from 1 to 24. Every problem is reported at once in the errors array. */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -8833,6 +8833,149 @@
         } ]
       }
     },
+    "/api/v1/cash-flow-occurrences/preview" : {
+      "get" : {
+        "tags" : [ "cash-flow-occurrence-controller" ],
+        "summary" : "Preview the first occurrences of a recurring rule that is not saved yet",
+        "description" : "Lists the first `count` dates a recurring rule falls on, with the same rules as the occurrence list: the effective date is the first occurrence, the end date is included, and a day of month the month does not have moves back to that month's last day, marked shiftedToMonthEnd, while the next month returns to the rule's own day. Nothing is read or stored: an entry form calls it so the client never expands a rule itself. continues tells whether the series goes on after the last date listed.",
+        "operationId" : "preview",
+        "parameters" : [ {
+          "name" : "recurrence",
+          "in" : "query",
+          "description" : "MONTHLY, QUARTERLY or YEARLY.",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "example" : "MONTHLY"
+          }
+        }, {
+          "name" : "effectiveDate",
+          "in" : "query",
+          "description" : "The first occurrence, included.",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2026-01-31"
+          }
+        }, {
+          "name" : "endDate",
+          "in" : "query",
+          "description" : "The last day an occurrence may fall on, included. Not before effectiveDate.",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2026-12-31"
+          }
+        }, {
+          "name" : "count",
+          "in" : "query",
+          "description" : "How many occurrences to list, 1 to 24. Defaults to 6.",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "example" : 6,
+            "maximum" : 24,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The rule's first occurrences",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashFlowSchedulePreviewResponse"
+                },
+                "examples" : {
+                  "monthly on the 31st from 31 January 2026, three occurrences" : {
+                    "description" : "monthly on the 31st from 31 January 2026, three occurrences",
+                    "value" : {
+                      "occurrences" : [ {
+                        "occurrenceDate" : "2026-01-31",
+                        "sequence" : 1,
+                        "shiftedToMonthEnd" : false
+                      }, {
+                        "occurrenceDate" : "2026-02-28",
+                        "sequence" : 2,
+                        "shiftedToMonthEnd" : true
+                      }, {
+                        "occurrenceDate" : "2026-03-31",
+                        "sequence" : 3,
+                        "shiftedToMonthEnd" : false
+                      } ],
+                      "continues" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "recurrence is missing or not MONTHLY, QUARTERLY or YEARLY; effectiveDate is missing or not a calendar date; endDate is not a calendar date or is before effectiveDate; or count is not a whole number from 1 to 24. Every problem is reported at once in the errors array.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                },
+                "examples" : {
+                  "end date before the effective date" : {
+                    "description" : "end date before the effective date",
+                    "value" : {
+                      "type" : "urn:rikkaus:problem:validation-failed",
+                      "title" : "Request validation failed",
+                      "status" : 400,
+                      "detail" : "Request validation failed.",
+                      "instance" : "/api/v1/cash-flow-occurrences/preview",
+                      "correlationId" : "b7f4c21a-9e03-4d55-8a16-2cf09b4d7e83",
+                      "errors" : [ {
+                        "field" : "endDate",
+                        "message" : "must not be before the effective date"
+                      } ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "No access token, or it has expired or been revoked",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "405" : {
+            "description" : "Wrong HTTP method",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "406" : {
+            "description" : "The requested media type cannot be produced",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/cash-flow-forecast" : {
       "get" : {
         "tags" : [ "cash-flow-forecast-controller" ],
@@ -15437,6 +15580,47 @@
             "description" : "MONTHLY, QUARTERLY or YEARLY for a recurring entry. Null for a one-time one.",
             "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY", null ],
             "example" : "MONTHLY"
+          }
+        }
+      },
+      "CashFlowSchedulePreviewOccurrence" : {
+        "type" : "object",
+        "description" : "One date of a previewed rule.",
+        "properties" : {
+          "occurrenceDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The calendar date the occurrence falls on.",
+            "example" : "2026-02-28"
+          },
+          "sequence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The occurrence's position in the series; 1 is the effective date.",
+            "example" : 2
+          },
+          "shiftedToMonthEnd" : {
+            "type" : "boolean",
+            "description" : "True when the rule's day of month does not exist in this month, so the occurrence was moved back to the month's last day.",
+            "example" : true
+          }
+        }
+      },
+      "CashFlowSchedulePreviewResponse" : {
+        "type" : "object",
+        "description" : "The first occurrences of a recurring rule that is not saved yet.",
+        "properties" : {
+          "occurrences" : {
+            "type" : "array",
+            "description" : "The occurrences, earliest first. The first is always the effective date.",
+            "items" : {
+              "$ref" : "#/components/schemas/CashFlowSchedulePreviewOccurrence"
+            }
+          },
+          "continues" : {
+            "type" : "boolean",
+            "description" : "True when the series has more occurrences after the last one listed: it has no end date, or its end date is later.",
+            "example" : true
           }
         }
       },

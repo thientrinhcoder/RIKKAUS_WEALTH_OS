@@ -92,6 +92,7 @@ class OpenApiContractIT extends AbstractPostgresIntegrationTest {
                         "/api/v1/cash-flow-entries/{entryId}/deletion-impact",
                         "/api/v1/cash-flow-forecast",
                         "/api/v1/cash-flow-occurrences",
+                        "/api/v1/cash-flow-occurrences/preview",
                         "/api/v1/cash-flow-reports/monthly",
                         "/api/v1/feedback",
                         "/api/v1/financial-health",

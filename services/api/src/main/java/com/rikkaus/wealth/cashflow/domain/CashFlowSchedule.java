@@ -73,6 +73,60 @@ public final class CashFlowSchedule {
     }
 
     /**
+     * The first {@code count} dates of a recurring rule that is not stored, earliest first, plus
+     * whether the series goes on after the last one returned.
+     *
+     * <p>The same arithmetic as {@link #occurrencesOf}: occurrence {@code n} is the effective date plus
+     * {@code n} steps, the end date is included, and a day the month lacks moves back to its last day.
+     * A form uses it to show a rule's schedule before the entry is saved, so the client never expands a
+     * rule itself.
+     *
+     * @param recurrence the cadence
+     * @param effectiveDate the first occurrence, included
+     * @param endDate the last day an occurrence may fall on, included, or {@code null} for no end
+     * @param count how many occurrences to return at most, at least 1
+     */
+    public static Preview preview(
+            CashFlowRecurrence recurrence, LocalDate effectiveDate, LocalDate endDate, int count) {
+        Objects.requireNonNull(recurrence, "recurrence must not be null");
+        Objects.requireNonNull(effectiveDate, "effectiveDate must not be null");
+        if (count < 1) {
+            throw new IllegalArgumentException("count must be at least 1");
+        }
+
+        int step = recurrence.months();
+        List<ScheduledDate> dates = new ArrayList<>(count);
+        for (int n = 0; n <= count; n++) {
+            LocalDate date = effectiveDate.plusMonths((long) n * step);
+            if (endDate != null && date.isAfter(endDate)) {
+                return new Preview(List.copyOf(dates), false);
+            }
+            if (n == count) {
+                return new Preview(List.copyOf(dates), true);
+            }
+            dates.add(new ScheduledDate(date, n + 1, date.getDayOfMonth() != effectiveDate.getDayOfMonth()));
+        }
+        throw new IllegalStateException("unreachable");
+    }
+
+    /**
+     * One date of a previewed rule.
+     *
+     * @param date the calendar date
+     * @param sequence its position in the series, 1 for the effective date
+     * @param shiftedToMonthEnd whether the rule's day does not exist in this month
+     */
+    public record ScheduledDate(LocalDate date, int sequence, boolean shiftedToMonthEnd) {}
+
+    /**
+     * The first dates of a rule.
+     *
+     * @param dates the dates, earliest first
+     * @param continues whether at least one more occurrence follows the last date
+     */
+    public record Preview(List<ScheduledDate> dates, boolean continues) {}
+
+    /**
      * An index no later than the first occurrence on or after {@code from}.
      *
      * <p>Skips the occurrences that are certainly before the window, so an entry that started decades
