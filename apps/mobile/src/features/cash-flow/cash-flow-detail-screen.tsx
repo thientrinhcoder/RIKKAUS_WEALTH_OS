@@ -41,6 +41,7 @@ import {
 } from './cash-flow-queries';
 import { entryConversion, type CashFlowEntry } from './cash-flow-schema';
 import { linkOf, useLinkLookup } from './linked-record-picker';
+import { RecurrenceSummary } from './recurrence-timeline';
 
 /** The consequence of a delete, read from the deletion-impact preview. */
 export function describeEntryDeletion(entry: CashFlowEntry, impact: DeletionImpact): string {
@@ -189,6 +190,28 @@ export function CashFlowDetailScreen({ entryId }: { entryId: string }) {
           {cadenceLine(entry)}
         </Text>
       </CardShell>
+
+      {entry.recurrence === null ? null : (
+        <RecurrenceSummary
+          action={
+            <ActionButton
+              icon="calendar-month-outline"
+              onPress={() => router.push(`/cash-flow/entries/${entry.id}/occurrences` as never)}
+              testID="cash-flow-detail-occurrences"
+              variant="tonal"
+            >
+              Xem lịch kỳ
+            </ActionButton>
+          }
+          rule={{
+            recurrence: entry.recurrence,
+            effectiveDate: entry.effectiveDate,
+            endDate: entry.endDate,
+          }}
+          testID="cash-flow-detail-recurrence"
+          title="Lịch kỳ"
+        />
+      )}
 
       {entry.currency === 'USD' ? (
         <CardShell testID="cash-flow-detail-conversion">

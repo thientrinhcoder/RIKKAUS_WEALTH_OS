@@ -3,7 +3,7 @@
  * Do not edit: run `npm run api:generate` after the contract changes.
  */
 
-/** 73 examples, copied verbatim from the contract. */
+/** 75 examples, copied verbatim from the contract. */
 export const contractExamples = {
   "GET /api/v1/settings/exchange-rate": {
     "200": {
@@ -5050,6 +5050,52 @@ export const contractExamples = {
             {
               "field": "to",
               "message": "must be present"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "GET /api/v1/cash-flow-occurrences/preview": {
+    "200": {
+      "contentType": "application/json",
+      "examples": {
+        "monthly on the 31st from 31 January 2026, three occurrences": {
+          "occurrences": [
+            {
+              "occurrenceDate": "2026-01-31",
+              "sequence": 1,
+              "shiftedToMonthEnd": false
+            },
+            {
+              "occurrenceDate": "2026-02-28",
+              "sequence": 2,
+              "shiftedToMonthEnd": true
+            },
+            {
+              "occurrenceDate": "2026-03-31",
+              "sequence": 3,
+              "shiftedToMonthEnd": false
+            }
+          ],
+          "continues": true
+        }
+      }
+    },
+    "400": {
+      "contentType": "application/problem+json",
+      "examples": {
+        "end date before the effective date": {
+          "type": "urn:rikkaus:problem:validation-failed",
+          "title": "Request validation failed",
+          "status": 400,
+          "detail": "Request validation failed.",
+          "instance": "/api/v1/cash-flow-occurrences/preview",
+          "correlationId": "b7f4c21a-9e03-4d55-8a16-2cf09b4d7e83",
+          "errors": [
+            {
+              "field": "endDate",
+              "message": "must not be before the effective date"
             }
           ]
         }

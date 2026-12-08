@@ -2,6 +2,7 @@ package com.rikkaus.wealth.cashflow.api;
 
 import com.rikkaus.wealth.cashflow.application.CashFlowOccurrenceService;
 import com.rikkaus.wealth.cashflow.application.OccurrenceWindow;
+import com.rikkaus.wealth.cashflow.application.SchedulePreviewQuery;
 import com.rikkaus.wealth.shared.api.ApiPaths;
 import com.rikkaus.wealth.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -184,5 +185,112 @@ class CashFlowOccurrenceController {
         return service.occurrencesFor(CurrentUser.require(), window).stream()
                 .map(CashFlowOccurrenceResponse::of)
                 .toList();
+    }
+
+    @Operation(
+            summary = "Preview the first occurrences of a recurring rule that is not saved yet",
+            description =
+                    "Lists the first `count` dates a recurring rule falls on, with the same rules as the occurrence "
+                            + "list: the effective date is the first occurrence, the end date is included, and a day "
+                            + "of month the month does not have moves back to that month's last day, marked "
+                            + "shiftedToMonthEnd, while the next month returns to the rule's own day. Nothing is "
+                            + "read or stored: an entry form calls it so the client never expands a rule itself. "
+                            + "continues tells whether the series goes on after the last date listed.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponse(
+            responseCode = "200",
+            description = "The rule's first occurrences",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = CashFlowSchedulePreviewResponse.class),
+                            examples =
+                                    @ExampleObject(
+                                            name = "monthly on the 31st from 31 January 2026, three occurrences",
+                                            value =
+                                                    """
+                                                    {
+                                                      "occurrences": [
+                                                        { "occurrenceDate": "2026-01-31", "sequence": 1, "shiftedToMonthEnd": false },
+                                                        { "occurrenceDate": "2026-02-28", "sequence": 2, "shiftedToMonthEnd": true },
+                                                        { "occurrenceDate": "2026-03-31", "sequence": 3, "shiftedToMonthEnd": false }
+                                                      ],
+                                                      "continues": true
+                                                    }
+                                                    """)))
+    @ApiResponse(
+            responseCode = "400",
+            description =
+                    "recurrence is missing or not MONTHLY, QUARTERLY or YEARLY; effectiveDate is missing or not a "
+                            + "calendar date; endDate is not a calendar date or is before effectiveDate; or count is "
+                            + "not a whole number from 1 to 24. Every problem is reported at once in the errors array.",
+            content =
+                    @Content(
+                            mediaType = PROBLEM_JSON,
+                            schema = @Schema(ref = PROBLEM_SCHEMA_REF),
+                            examples =
+                                    @ExampleObject(
+                                            name = "end date before the effective date",
+                                            value =
+                                                    """
+                                                    {
+                                                      "type": "urn:rikkaus:problem:validation-failed",
+                                                      "title": "Request validation failed",
+                                                      "status": 400,
+                                                      "detail": "Request validation failed.",
+                                                      "instance": "/api/v1/cash-flow-occurrences/preview",
+                                                      "correlationId": "b7f4c21a-9e03-4d55-8a16-2cf09b4d7e83",
+                                                      "errors": [
+                                                        {
+                                                          "field": "endDate",
+                                                          "message": "must not be before the effective date"
+                                                        }
+                                                      ]
+                                                    }
+                                                    """)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "No access token, or it has expired or been revoked",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_SCHEMA_REF)))
+    @ApiResponse(
+            responseCode = "405",
+            description = "Wrong HTTP method",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_SCHEMA_REF)))
+    @ApiResponse(
+            responseCode = "406",
+            description = "The requested media type cannot be produced",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM_SCHEMA_REF)))
+    @GetMapping("/preview")
+    CashFlowSchedulePreviewResponse preview(
+            // Bound as text for the same reason as the window parameters of list.
+            @Parameter(
+                            required = true,
+                            description = "MONTHLY, QUARTERLY or YEARLY.",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"MONTHLY", "QUARTERLY", "YEARLY"},
+                                            example = "MONTHLY"))
+                    @RequestParam(name = "recurrence", required = false)
+                    String recurrence,
+            @Parameter(
+                            required = true,
+                            description = "The first occurrence, included.",
+                            schema = @Schema(type = "string", format = "date", example = "2026-01-31"))
+                    @RequestParam(name = "effectiveDate", required = false)
+                    String effectiveDate,
+            @Parameter(
+                            description = "The last day an occurrence may fall on, included. Not before effectiveDate.",
+                            schema = @Schema(type = "string", format = "date", example = "2026-12-31"))
+                    @RequestParam(name = "endDate", required = false)
+                    String endDate,
+            @Parameter(
+                            description = "How many occurrences to list, 1 to 24. Defaults to 6.",
+                            schema = @Schema(type = "integer", minimum = "1", maximum = "24", example = "6"))
+                    @RequestParam(name = "count", required = false)
+                    String count) {
+        CurrentUser.require();
+        return CashFlowSchedulePreviewResponse.of(
+                SchedulePreviewQuery.of(recurrence, effectiveDate, endDate, count).preview());
     }
 }
