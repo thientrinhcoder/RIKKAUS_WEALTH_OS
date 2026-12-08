@@ -133,6 +133,14 @@ export function assetHref(assetId: string): string {
 
 export const RATE_SETTINGS_HREF = '/settings/exchange-rate';
 
+/**
+ * `Dòng tiền` on the given month. The hub reads `?month=YYYY-MM` and leaves it out of the URL for
+ * the current month, so the link does the same.
+ */
+export function cashFlowHubHref(month: string): string {
+  return month === currentMonth() ? '/cash-flow' : `/cash-flow?month=${month}`;
+}
+
 /** A line's title: its note, or the category when the entry has none. */
 export function lineTitle(line: ReportLine): string {
   return line.notes === null || line.notes.trim() === ''

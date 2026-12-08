@@ -82,7 +82,10 @@ export function ForecastScreen({
       : view === 'assumptions'
         ? 'Giả định và nguồn'
         : 'Ba tháng tới';
-  const backControl = view === 'overview' ? undefined : { label: 'Quay lại dự báo', onPress: back };
+  const backControl =
+    view === 'overview'
+      ? { label: 'Dòng tiền', onPress: () => router.navigate(CASH_FLOW_HREF as never) }
+      : { label: 'Quay lại dự báo', onPress: back };
 
   if (query.data === undefined) {
     return (
@@ -174,6 +177,7 @@ export function ForecastScreen({
           Giả định
         </ActionButton>
       }
+      back={backControl}
       eyebrow={eyebrow}
       testID="forecast"
       title={title}
