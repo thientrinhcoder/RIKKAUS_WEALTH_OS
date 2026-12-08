@@ -24,6 +24,8 @@ import { SelectField } from '@/components/form';
 import { BottomSheet } from '@/components/overlay';
 import { ScreenHeading } from '@/components/shell/screen-heading';
 import { CURRENCY_OPTIONS } from '@/features/assets/asset-catalog';
+import { FORECAST_HREF } from '@/features/cash-flow-forecast/forecast-catalog';
+import { MONTH_REPORT_HREF } from '@/features/financial-health/financial-health-catalog';
 import { useOwnedAssets } from '@/features/liabilities/collateral-picker';
 import { useExchangeRateQuery } from '@/features/settings/exchange-rate-api';
 import { formatMoney, type ExchangeRateSnapshot } from '@/money';
@@ -350,6 +352,26 @@ export function CashFlowListScreen() {
         onRetry={() => void totals.refetch()}
         totals={totals.data?.month === params.month ? totals.data : undefined}
       />
+
+      <View style={styles.reportLinks} testID="cash-flow-report-links">
+        <ActionButton
+          accessibilityLabel={`Báo cáo tháng ${formatMonthShort(params.month)}`}
+          icon="chart-donut"
+          onPress={() => router.push(MONTH_REPORT_HREF(params.month) as never)}
+          testID="cash-flow-open-report"
+          variant="tonal"
+        >
+          Báo cáo tháng
+        </ActionButton>
+        <ActionButton
+          icon="chart-timeline-variant"
+          onPress={() => router.push(FORECAST_HREF as never)}
+          testID="cash-flow-open-forecast"
+          variant="tonal"
+        >
+          Dự báo 3 tháng
+        </ActionButton>
+      </View>
 
       <View style={styles.titleRow}>
         <View style={styles.titleText}>
@@ -736,6 +758,11 @@ const styles = StyleSheet.create({
   },
   figure: {
     fontVariant: ['tabular-nums'],
+  },
+  reportLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
   titleRow: {
     alignItems: 'center',
