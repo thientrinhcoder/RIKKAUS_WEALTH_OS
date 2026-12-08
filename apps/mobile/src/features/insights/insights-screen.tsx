@@ -81,6 +81,23 @@ export function InsightsScreen() {
           </Text>
         </View>
       )}
+      <CardShell
+        accessibilityLabel="Sức khỏe tài chính. Năm chỉ số dòng tiền của tháng và sáu quy tắc nhận định. Mở"
+        onPress={() => router.push('/insights/health')}
+        testID="insights-health-entry"
+      >
+        <View style={styles.entry}>
+          <View style={styles.entryCopy}>
+            <Text variant="titleMedium">Sức khỏe tài chính</Text>
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              Năm chỉ số dòng tiền của tháng và sáu quy tắc nhận định, mỗi chỉ số có cách tính.
+            </Text>
+          </View>
+          <Text style={{ color: theme.colors.primary }} variant="labelLarge">
+            Mở
+          </Text>
+        </View>
+      </CardShell>
       {query.isError && data !== undefined ? (
         <InsightsRefreshFailure
           error={query.error}
@@ -273,6 +290,15 @@ function InsightsReport({ data }: { data: SnapshotInsights }) {
 const styles = StyleSheet.create({
   summary: {
     gap: spacing.sm,
+  },
+  entry: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  entryCopy: {
+    flex: 1,
+    gap: spacing.xs,
   },
   body: {
     gap: spacing.xl,

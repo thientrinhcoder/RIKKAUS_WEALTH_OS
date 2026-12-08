@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useNavigationMode } from '@/ui/navigation-mode';
@@ -8,6 +8,7 @@ import { useAppTheme } from '@/ui/theme';
 import { BottomNav } from './bottom-nav';
 import { CreateAction, type CreateRecordType } from './create-action';
 import { NavRail } from './nav-rail';
+import { ShellScrollContext } from './shell-scroll';
 import { Sidebar } from './sidebar';
 import { TopAppBar } from './top-app-bar';
 import { DESTINATIONS, type Destination } from './destinations';
@@ -55,6 +56,10 @@ export function AppShell({
   const theme = useAppTheme();
   const mode = useNavigationMode();
   const { horizontalPadding } = useResponsiveLayout();
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollToTop = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   const sideChrome =
     mode === 'rail' ? (
@@ -84,6 +89,7 @@ export function AppShell({
             contentContainerStyle={styles.scrollContent}
             key={scrollKey}
             keyboardShouldPersistTaps="handled"
+            ref={scrollRef}
             style={styles.scroll}
             testID="shell-scroll"
           >
@@ -100,7 +106,9 @@ export function AppShell({
               ]}
               testID="shell-content"
             >
-              {children}
+              <ShellScrollContext.Provider value={scrollToTop}>
+                {children}
+              </ShellScrollContext.Provider>
             </View>
           </ScrollView>
 
