@@ -288,8 +288,10 @@ public class CashFlowForecastService {
             Money monthOpening = balance;
             Money monthLowest = balance;
             LocalDate monthLowestDate = month.atDay(1);
+            List<CashFlowForecast.Day> days = new ArrayList<>();
             for (Map.Entry<LocalDate, Money> day : netByDay.entrySet()) {
                 balance = balance.add(day.getValue());
+                days.add(new CashFlowForecast.Day(day.getKey(), day.getValue().amount(), balance.amount()));
                 if (balance.compareTo(monthLowest) < 0) {
                     monthLowest = balance;
                     monthLowestDate = day.getKey();
@@ -310,7 +312,8 @@ public class CashFlowForecastService {
                     monthLowest.amount(),
                     monthLowestDate,
                     acc.partialMonths.contains(month),
-                    monthItems));
+                    monthItems,
+                    List.copyOf(days)));
         }
 
         BigDecimal threshold = totalExpense

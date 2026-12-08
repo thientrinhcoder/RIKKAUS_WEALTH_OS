@@ -3988,6 +3988,25 @@ export interface components {
              */
             recurrence?: "MONTHLY" | "QUARTERLY" | "YEARLY" | null;
         };
+        /** @description One day an amount lands and the projected cash at its end. */
+        CashFlowForecastDay: {
+            /**
+             * Format: date
+             * @description The day.
+             * @example 2027-01-15
+             */
+            date?: string;
+            /**
+             * @description The VND sum of the day's INCOME items minus its EXPENSE items. Amounts of one day are netted; the forecast has no time of day.
+             * @example -18500000
+             */
+            net?: number;
+            /**
+             * @description Projected cash at the end of the day.
+             * @example 105765000
+             */
+            closingBalance?: number;
+        };
         /** @description The three whole calendar months the forecast covers. */
         CashFlowForecastHorizon: {
             /**
@@ -4115,6 +4134,8 @@ export interface components {
             partial?: boolean;
             /** @description Ordered by date, then CASH_FLOW_ENTRY before LIABILITY, then sourceId. */
             items?: components["schemas"]["CashFlowForecastItem"][];
+            /** @description Every day of the month an amount lands, ordered by date, with the balance after that day's amounts. Empty when nothing lands. The balance path of the horizon is the opening balance followed by these days. */
+            days?: components["schemas"]["CashFlowForecastDay"][];
         };
         /** @description The cash the projection starts from, applied at the start of the horizon's first day. */
         CashFlowForecastOpeningBalance: {

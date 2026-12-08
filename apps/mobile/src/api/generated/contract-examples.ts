@@ -5095,6 +5095,18 @@ export const contractExamples = {
               "closingBalance": 111500000,
               "lowestBalance": 85000000,
               "lowestBalanceDate": "2026-12-01",
+              "days": [
+                {
+                  "date": "2026-12-05",
+                  "net": 45000000,
+                  "closingBalance": 130000000
+                },
+                {
+                  "date": "2026-12-15",
+                  "net": -18500000,
+                  "closingBalance": 111500000
+                }
+              ],
               "partial": false,
               "items": [
                 {
@@ -5134,6 +5146,18 @@ export const contractExamples = {
               "closingBalance": 138000000,
               "lowestBalance": 111500000,
               "lowestBalanceDate": "2027-01-01",
+              "days": [
+                {
+                  "date": "2027-01-05",
+                  "net": 45000000,
+                  "closingBalance": 156500000
+                },
+                {
+                  "date": "2027-01-15",
+                  "net": -18500000,
+                  "closingBalance": 138000000
+                }
+              ],
               "partial": true,
               "items": [
                 {
@@ -5173,6 +5197,18 @@ export const contractExamples = {
               "closingBalance": 164500000,
               "lowestBalance": 138000000,
               "lowestBalanceDate": "2027-02-01",
+              "days": [
+                {
+                  "date": "2027-02-05",
+                  "net": 45000000,
+                  "closingBalance": 183000000
+                },
+                {
+                  "date": "2027-02-15",
+                  "net": -18500000,
+                  "closingBalance": 164500000
+                }
+              ],
               "partial": false,
               "items": [
                 {

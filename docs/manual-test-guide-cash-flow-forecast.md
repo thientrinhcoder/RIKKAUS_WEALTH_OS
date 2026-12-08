@@ -165,6 +165,20 @@ curl -s -X POST http://127.0.0.1:8180/api/v1/cash-flow-forecast -H "Authorizatio
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/xml' http://127.0.0.1:8180/api/v1/cash-flow-forecast -H "Authorization: Bearer $A"  # 53: 406
 ```
 
+### K. Số dư từng ngày (56–57, issue #79)
+
+`months[].days[]` cho biểu đồ đường số dư của frontend: mỗi ngày có ít nhất một khoản rơi vào, theo thứ tự
+ngày, với `net` là thu trừ chi của ngày đó và `closingBalance` là số dư cuối ngày.
+
+```bash
+jq -c '[.months[] | {month, n: (.days | length), last: .days[-1].closingBalance, closing: .closingBalance}]' a.json  # 56: last = closing ở mọi tháng có kỳ
+jq -c '[.months[] | [.lowestBalance, ((.days | map(.closingBalance)) + [.openingBalance] | min)]]' a.json  # 57: hai số trùng
+```
+
+Kỳ vọng 56: số phần tử `days` bằng số ngày khác nhau trong `items` của tháng đó, và `closingBalance` của
+ngày cuối bằng `closingBalance` của tháng. Kỳ vọng 57: `lowestBalance` của tháng bằng số nhỏ nhất giữa
+số dư đầu tháng và mọi `days[].closingBalance`. Tháng không có kỳ nào có `days: []`.
+
 ### J. Xác định (54–55)
 
 ```bash
