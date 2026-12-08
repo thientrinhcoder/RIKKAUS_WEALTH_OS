@@ -13,6 +13,7 @@ import { CategoryView } from './category-view';
 import { CompositionView } from './composition-view';
 import { PassiveView } from './passive-view';
 import {
+  cashFlowHubHref,
   comparisonWindow,
   currentMonth,
   monthLabel,
@@ -208,7 +209,10 @@ export function CashFlowReportScreen() {
                 label: `Quay về ${monthLabel(lastLoaded).toLowerCase()}`,
                 onPress: () => go({ month: lastLoaded }),
               }
-            : { label: 'Về Dòng tiền', onPress: () => router.navigate('/cash-flow' as never) }
+            : {
+                label: 'Về Dòng tiền',
+                onPress: () => router.navigate(cashFlowHubHref(month) as never),
+              }
         }
         testID="report-error"
       />
@@ -257,7 +261,7 @@ export function CashFlowReportScreen() {
 
   return (
     <ReportFrame
-      back={{ label: 'Dòng tiền', onPress: () => router.navigate('/cash-flow' as never) }}
+      back={{ label: 'Dòng tiền', onPress: () => router.navigate(cashFlowHubHref(month) as never) }}
       eyebrow="Dòng tiền · Báo cáo tháng"
       period={period}
       testID="report"
