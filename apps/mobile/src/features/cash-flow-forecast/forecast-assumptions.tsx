@@ -295,7 +295,12 @@ function SourceLine({
       <Text style={styles.figure} variant="bodyLarge">
         {value}
       </Text>
-      <ActionButton onPress={onOpen} testID={`${testID}-open`} variant="text">
+      <ActionButton
+        accessibilityLabel={`Mở ${title}`}
+        onPress={onOpen}
+        testID={`${testID}-open`}
+        variant="text"
+      >
         Mở
       </ActionButton>
     </View>
