@@ -5,6 +5,7 @@ import { Text } from 'react-native-paper';
 import { ActionButton } from '@/components/action';
 import { CardShell } from '@/components/data';
 import { EmptyState, PartialState, StateView, StatusIndicator } from '@/components/feedback';
+import { ADVISOR_HREF } from '@/features/advisor';
 import { formatDate } from '@/time';
 import { useBreakpoint } from '@/ui/responsive';
 import { spacing } from '@/ui/tokens';
@@ -81,6 +82,24 @@ export function InsightsScreen() {
           </Text>
         </View>
       )}
+      <CardShell
+        accessibilityLabel="Báo cáo nhận định. Hành động có thể cân nhắc, mục cần chú ý và mục đang ổn từ tài sản, sức khỏe tài chính và mục tiêu. Mở"
+        onPress={() => router.push(ADVISOR_HREF as never)}
+        testID="insights-advisor-entry"
+      >
+        <View style={styles.entry}>
+          <View style={styles.entryCopy}>
+            <Text variant="titleMedium">Báo cáo nhận định</Text>
+            <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodyMedium">
+              Hành động có thể cân nhắc, mục cần chú ý và mục đang ổn từ tài sản, sức khỏe tài chính
+              và mục tiêu, theo từng tháng.
+            </Text>
+          </View>
+          <Text style={{ color: theme.colors.primary }} variant="labelLarge">
+            Mở
+          </Text>
+        </View>
+      </CardShell>
       <CardShell
         accessibilityLabel="Sức khỏe tài chính. Năm chỉ số dòng tiền của tháng và sáu quy tắc nhận định. Mở"
         onPress={() => router.push('/insights/health')}
