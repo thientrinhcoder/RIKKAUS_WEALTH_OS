@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -251,7 +251,20 @@ export function CashFlowDetailScreen({ entryId }: { entryId: string }) {
           </DetailRow>
         ) : null}
         <DetailRow label="Liên kết" testID="cash-flow-detail-link">
-          {link.state === 'found' ? `${link.kindLabel}: ${link.name}` : link.name}
+          {link.state === 'found' ? (
+            <Link asChild href={link.href as never}>
+              <Text
+                accessibilityRole="link"
+                style={StyleSheet.flatten([styles.recordLink, { color: theme.colors.primary }])}
+                testID="cash-flow-detail-link-target"
+                variant="bodyLarge"
+              >
+                {`${link.kindLabel}: ${link.name}`}
+              </Text>
+            </Link>
+          ) : (
+            link.name
+          )}
         </DetailRow>
         <DetailRow label="Ghi chú" testID="cash-flow-detail-notes">
           {entry.notes ?? 'Chưa ghi nhận'}
@@ -313,6 +326,9 @@ export function CashFlowDetailScreen({ entryId }: { entryId: string }) {
 }
 
 const styles = StyleSheet.create({
+  recordLink: {
+    textDecorationLine: 'underline',
+  },
   screen: {
     gap: spacing.md,
     maxWidth: sizing.contentMaxWidth,
