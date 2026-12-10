@@ -106,12 +106,28 @@ export function scheduleLine(liability: Liability): string {
   ].join(' · ');
 }
 
+/**
+ * The no-results description: names the query, then says what is being kept (section 8.1), so
+ * the user knows clearing is a choice rather than something that already happened.
+ */
+function noMatchDetail(query: string, filtered: boolean): string {
+  const match =
+    query === ''
+      ? 'Không có công nợ nào khớp với bộ lọc hiện tại.'
+      : `Không có công nợ nào khớp với “${query}”${filtered ? ' và bộ lọc hiện tại' : ''}.`;
+  const kept = query !== '' && filtered ? 'Từ khóa và bộ lọc' : query !== '' ? 'Từ khóa' : 'Bộ lọc';
+
+  return `${match} ${kept} đang được giữ.`;
+}
+
 export function LiabilityListScreen() {
   const router = useRouter();
   const breakpoint = useBreakpoint();
   const wide = breakpoint !== 'phone';
   const params = readParams(useLocalSearchParams());
   const [queryInput, setQueryInput] = useState(params.q);
+  /** The `q` the field last showed or wrote, so its own write is not taken as navigation. */
+  const [shownQuery, setShownQuery] = useState(params.q);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const apply = (next: Partial<LiabilityListParams>) =>
@@ -121,15 +137,21 @@ export function LiabilityListScreen() {
     if (queryInput === params.q) return undefined;
 
     /** Only `q` is written, so a filter changed while the timer runs is kept. */
-    const timer = setTimeout(
-      () => router.setParams({ q: queryInput === '' ? undefined : queryInput } as never),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const timer = setTimeout(() => {
+      setShownQuery(queryInput);
+      router.setParams({ q: queryInput === '' ? undefined : queryInput } as never);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
     // The input alone decides when to search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryInput]);
+
+  /** The address changed from outside the field (navigation, back/forward): show its query. */
+  if (shownQuery !== params.q) {
+    setShownQuery(params.q);
+    setQueryInput(params.q);
+  }
 
   useEffect(() => {
     const query = new URLSearchParams(
@@ -284,11 +306,7 @@ export function LiabilityListScreen() {
     body = narrowed ? (
       <EmptyState
         actionLabel="Xóa từ khóa và bộ lọc"
-        detail={
-          params.q.trim() === ''
-            ? 'Không có công nợ nào khớp với bộ lọc hiện tại.'
-            : `Không có công nợ nào khớp với “${params.q.trim()}”${appliedFilters.length > 0 ? ' và bộ lọc hiện tại' : ''}.`
-        }
+        detail={noMatchDetail(params.q.trim(), appliedFilters.length > 0)}
         message="Không tìm thấy công nợ"
         onAction={clearAll}
         testID="liability-list-no-match"
@@ -308,6 +326,9 @@ export function LiabilityListScreen() {
         insights={insights.data ?? null}
         liabilities={list.data}
         narrowed={narrowed}
+        searched={
+          params.q.trim() === '' ? 'filter' : appliedFilters.length === 0 ? 'search' : 'both'
+        }
         onOpen={(liability) => router.push(`/holdings/liabilities/${liability.id}`)}
         onOpenEdit={(liability) => router.push(`/holdings/liabilities/${liability.id}/edit`)}
       />
@@ -339,6 +360,12 @@ export function LiabilityListScreen() {
     </View>
   );
 }
+
+const NARROWING_LABELS = {
+  search: 'tìm kiếm',
+  filter: 'bộ lọc',
+  both: 'tìm kiếm và bộ lọc',
+} as const;
 
 /** A background refetch failed while the loaded list is still on screen. */
 function RefreshFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
@@ -408,12 +435,15 @@ function CatalogBody({
   liabilities,
   insights,
   narrowed,
+  searched,
   onOpen,
   onOpenEdit,
 }: {
   liabilities: Liability[];
   insights: LiabilityInsights | null;
   narrowed: boolean;
+  /** Which narrowing is active, so the caption names it. */
+  searched: 'search' | 'filter' | 'both';
   onOpen: (liability: Liability) => void;
   onOpenEdit: (liability: Liability) => void;
 }) {
@@ -425,7 +455,7 @@ function CatalogBody({
 
   const caption = [
     narrowed
-      ? `${liabilities.length} công nợ khớp tìm kiếm hoặc bộ lọc`
+      ? `${liabilities.length} công nợ khớp ${NARROWING_LABELS[searched]}`
       : `${liabilities.length} công nợ`,
     totals.usdCount > 0
       ? `Gồm ${totals.usdCount} khoản USD quy đổi theo tỷ giá riêng của từng khoản`

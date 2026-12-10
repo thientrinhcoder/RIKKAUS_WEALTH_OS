@@ -115,6 +115,25 @@ function toUrlParams(
   };
 }
 
+/**
+ * The no-results description: names the query, then says what is being kept (section 8.1). The
+ * month is always kept, because clearing the search never moves the period.
+ */
+function noMatchDetail(query: string, filtered: boolean): string {
+  const match =
+    query === ''
+      ? 'Không có bản ghi nào khớp với bộ lọc hiện tại.'
+      : `Không có bản ghi nào có ghi chú khớp với “${query}”${filtered ? ' và bộ lọc hiện tại' : ''}.`;
+  const kept =
+    query !== '' && filtered
+      ? 'Tháng, từ khóa và bộ lọc'
+      : query !== ''
+        ? 'Tháng và từ khóa'
+        : 'Tháng và bộ lọc';
+
+  return `${match} ${kept} đang được giữ.`;
+}
+
 export function CashFlowListScreen() {
   const router = useRouter();
   const theme = useAppTheme();
@@ -270,14 +289,8 @@ export function CashFlowListScreen() {
     body = narrowed ? (
       <EmptyState
         actionLabel="Xóa từ khóa và bộ lọc"
-        detail={
-          query === ''
-            ? 'Không có bản ghi nào khớp với bộ lọc hiện tại. Tháng, từ khóa và bộ lọc đang được giữ.'
-            : `Không có bản ghi nào có ghi chú khớp với “${query}”${
-                params.entryType !== '' || appliedFilters.length > 0 ? ' và bộ lọc hiện tại' : ''
-              }.`
-        }
-        message="Không có kết quả phù hợp"
+        detail={noMatchDetail(query, params.entryType !== '' || appliedFilters.length > 0)}
+        message="Không tìm thấy bản ghi thu chi"
         onAction={clearAll}
         testID="cash-flow-list-no-match"
       />

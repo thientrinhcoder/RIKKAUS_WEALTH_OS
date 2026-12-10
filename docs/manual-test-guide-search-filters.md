@@ -139,6 +139,88 @@ Start the branch jar with `--logging.level.org.hibernate.SQL=DEBUG
 bound `VARCHAR` between two `%`. The statement itself reads
 `lower(translate(?, …)) escape '\'` for the pattern.
 
+### Asset search by symbol (issue #100)
+
+Since issue #100, the assets `q` also reads `symbol`, with the same case and diacritic folding and the
+same literal `%` and `_`. Add three securities for A and one for B before running these cases:
+
+| Owner | `name` | `category` | `symbol` | Value |
+|---|---|---|---|---|
+| A | `Cổ phiếu FPT` | `LISTED_SECURITIES` | `FPT` | 245.600.000 ₫ |
+| A | `Chứng chỉ quỹ E1VFVN30` | `INVESTMENT_FUND` | `E1VFVN30` | 87.350.000 ₫ |
+| A | `Cổ phiếu Hòa Phát` | `LISTED_SECURITIES` | `HPG` | 132.800.000 ₫ |
+| B | `Cổ phiếu FPT` | `LISTED_SECURITIES` | `FPT` | 61.400.000 ₫ |
+
+```bash
+curl -s -H "Authorization: Bearer $A" -H 'Content-Type: application/json' -X POST "$BASE/assets" -d '{"name":"Cổ phiếu Hòa Phát","category":"LISTED_SECURITIES","currentValue":"132800000.00","currency":"VND","valuationDate":"2026-12-09","liquidity":"HIGH","symbol":"HPG"}'
+```
+
+`Cổ phiếu Hòa Phát` is the proof: its name, institution and notes do not contain `hpg`, so only the
+symbol can match it.
+
+| # | Request (as A unless stated) | Expected |
+|---|---|---|
+| SY1 | `q=fpt` | `200`, exactly A's `Cổ phiếu FPT` |
+| SY2 | `q=e1vf` | `200`, exactly `Chứng chỉ quỹ E1VFVN30` |
+| SY3 | `q=hpg` | `200`, exactly `Cổ phiếu Hòa Phát` (matched by symbol only) |
+| SY4 | `q=HPG`, then `q= hpg ` | Same as SY3: case and surrounding spaces ignored |
+| SY5 | `q=hpg&category=BANK_ACCOUNT` | `200 []`: the symbol match still has to pass the filters |
+| SY6 | `q=thao dien` | Unchanged from AS cases: `Căn hộ Thảo Điền`; assets without a symbol are still searched by name, institution and notes |
+| SY7 | As B, `q=fpt` | `200`, exactly B's `Cổ phiếu FPT`; its `id` differs from A's |
+| SY8 | As A, `q=fpt` after SY7 | A's id only, never B's |
+| SY9 | `q=fpt&sort=name` and with no `sort` | Same single record; the order rules do not change |
+
+## Trên app
+
+The three catalog screens that already search and filter — `Tài sản` (`/holdings`), `Công nợ`
+(`/holdings/liabilities`) and `Dòng tiền` (`/cash-flow`) — share one contract with the goals screen.
+Run these on the web build against the local API, signed in through the development sign-in, at
+360px and 1440px.
+
+### Set up
+
+- API as above (`local` profile). Expo web with `EXPO_PUBLIC_API_BASE_URL` pointing at it and
+  `EXPO_PUBLIC_DEV_SIGN_IN=local`. Metro on an external volume can miss edits: restart it after every
+  change and confirm the bundle is fresh.
+- Two users through the development sign-in, `An Nguyễn` (`an.nguyen@example.com`) and
+  `Bích Trần` (`bich.tran@example.com`), then their bearer tokens for the API creates.
+- An's data: the four securities above plus `Căn hộ Thảo Điền` (6.100.000.000 ₫, `REAL_ESTATE`,
+  institution `Sổ hồng cá nhân`) and `Tài khoản Vietcombank` (`BANK_ACCOUNT`, 412.500.000 ₫);
+  liabilities `Vay mua nhà Vietcombank` (`BANK_LOAN`, 905.000.000 ₫, notes `Lãi thả nổi từ 2027`)
+  and `Thẻ tín dụng An Tín` (`CREDIT_CARD_BALANCE`, 18.400.000 ₫); cash-flow `Học phí học kỳ 1 trường Quốc tế
+  Á Châu` (`EXPENSE`, `EDUCATION`, 12.500.000 ₫, one time, this month) and `Lương tháng`
+  (`INCOME`, `SALARY`, 68.000.000 ₫, monthly). Bích has one `Cổ phiếu FPT`.
+
+### Contract the screens must show
+
+| Catalog | Search label | No-results title | Sheet title (phone) | Sort |
+|---|---|---|---|---|
+| Tài sản | `Tìm theo tên, mã, tổ chức hoặc ghi chú` | `Không tìm thấy tài sản` | `Bộ lọc và sắp xếp` | `Sắp xếp`, default newest valuation |
+| Công nợ | `Tìm theo tên hoặc ghi chú` | `Không tìm thấy công nợ` | `Bộ lọc và sắp xếp` | `Sắp xếp`, default next payment |
+| Dòng tiền | `Tìm theo ghi chú` | `Không tìm thấy bản ghi thu chi` | `Bộ lọc cơ bản` | none; the month is kept instead |
+
+Each no-results state names the query when there is one, says the query and filters are being kept,
+and offers `Xóa từ khóa và bộ lọc`, never only a create action.
+
+### Scenarios
+
+Run every row on each of the three screens unless the row names one.
+
+| # | Scenario | Expected |
+|---|---|---|
+| UI1 | Search without diacritics: `thao dien` (Tài sản), `an tin` (Công nợ), `hoc phi` (Dòng tiền) | The matching record only; the address gains `?q=…`; `1 bản ghi khớp` is announced |
+| UI2 | Tài sản: `fpt`, then `hpg` | `Cổ phiếu FPT` (An's, never Bích's), then `Cổ phiếu Hòa Phát` by its symbol |
+| UI3 | One filter, then a second | One chip, then two, e.g. `Danh mục: …` and `Tiền tệ: VND`; the phone button reads `Bộ lọc (2)`; results narrow each time |
+| UI4 | Remove one chip with its close control | That filter leaves the URL and the list widens; the other chip stays |
+| UI5 | With a non-default sort (Tài sản `Tên A–Z`, Công nợ any non-default) or a past month (Dòng tiền `Tháng trước`), press `Xóa từ khóa và bộ lọc` from the no-results state | Query and every filter cleared, search field empty; sort (or month) kept in the URL and in the control |
+| UI6 | No results: `zzz khong co` | The catalog's no-results title from the table, the query quoted in the description, `Xóa từ khóa và bộ lọc` |
+| UI7 | Reload the page with search, filters and sort in the URL | Same field text, chips, sort and results |
+| UI8 | Open a record from a filtered list, then go back | Field text, chips, sort (month) and results unchanged |
+| UI9 | Browser back after a search, then forward | The field shows the query of the address each time, not a stale one |
+| UI10 | Phone sheet: stage a filter and dismiss; stage again and apply | Dismiss changes nothing; apply narrows the list and adds the chip |
+| UI11 | Bích signs in and searches `fpt` on Tài sản | Only Bích's own `Cổ phiếu FPT` |
+| UI12 | 360px and 1440px | Phone: sheet behind the filter button, no horizontal scroll. Desktop: inline filters that apply at once |
+
 ## Clean up
 
 Stop the API, then:
