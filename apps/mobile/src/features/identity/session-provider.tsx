@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 
 import { ApiClientProvider, readApiBaseUrlFromEnv } from '@/api';
 import { useSnackbar } from '@/components/feedback';
+import { clearProjectionChanges } from '@/features/goal-projection/projection-change';
 import { createSessionStore, type SessionSnapshot, type SessionStore } from './session-store';
 import { sessionTransport } from './session-transport';
 
@@ -57,7 +58,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
       const nextViewing = next.impersonation?.sessionId ?? null;
 
       /** Starting or leaving a view-as session swaps whose data is on screen. */
-      if ((wasSignedIn && !signedIn) || viewing !== nextViewing) queryClient.clear();
+      if ((wasSignedIn && !signedIn) || viewing !== nextViewing) {
+        queryClient.clear();
+        clearProjectionChanges();
+      }
       wasSignedIn = signedIn;
       viewing = nextViewing;
     });

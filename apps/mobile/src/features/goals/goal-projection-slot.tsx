@@ -1,3 +1,5 @@
+import { ProjectionDetail, ProjectionRow } from '@/features/goal-projection';
+
 import type { Goal } from './goal-schema';
 
 export interface GoalProjectionSlotProps {
@@ -8,12 +10,9 @@ export interface GoalProjectionSlotProps {
 
 /**
  * Where a goal's projection is shown: completion, remaining amount, remaining time, required
- * monthly contribution and status, read from `GET /api/v1/goal-projections` (#88).
- *
- * The catalog (#85) owns the goal's inputs only and computes none of these, so this renders
- * nothing yet. #88 replaces the body of this component; the list row and the detail screen
- * already mount it in the place the accepted design (#84) puts the projection.
+ * monthly contribution and status, read from `GET /api/v1/goal-projections`. The catalog
+ * owns the goal's inputs only; the projection feature renders what the Backend computed.
  */
-export function GoalProjectionSlot(_props: GoalProjectionSlotProps) {
-  return null;
+export function GoalProjectionSlot({ goal, variant }: GoalProjectionSlotProps) {
+  return variant === 'row' ? <ProjectionRow goal={goal} /> : <ProjectionDetail goal={goal} />;
 }

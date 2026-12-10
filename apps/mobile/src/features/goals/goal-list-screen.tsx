@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/action';
 import { CardShell } from '@/components/data';
 import { EmptyState, ErrorState, LoadingState, StateView } from '@/components/feedback';
 import { ScreenHeading } from '@/components/shell/screen-heading';
+import { useGoalProjectionSummary } from '@/features/goal-projection';
 import { formatMoney } from '@/money';
 import { formatDate } from '@/time';
 import { useBreakpoint } from '@/ui/responsive';
@@ -123,10 +124,12 @@ function GoalRow({ goal, onPress }: { goal: Goal; onPress: () => void }) {
   const allocated = formatMoney(goal.currentAllocatedAmount, 'VND');
   const target = formatMoney(goal.targetAmount, 'VND');
   const date = formatDate(goal.targetDate);
+  /** The card's accessible name replaces its children for a screen reader, so it carries the projection too. */
+  const projection = useGoalProjectionSummary(goal);
 
   return (
     <CardShell
-      accessibilityLabel={`${goal.name}. ${GOAL_TYPE_LABELS[goal.type]}. Đã phân bổ ${allocated} trên mục tiêu ${target}. Ngày đích ${date}. ${contributionText(goal)}.`}
+      accessibilityLabel={`${goal.name}. ${GOAL_TYPE_LABELS[goal.type]}. Đã phân bổ ${allocated} trên mục tiêu ${target}. Ngày đích ${date}. ${contributionText(goal)}.${projection === null ? '' : ` ${projection}`}`}
       onPress={onPress}
       testID={`goal-row-${goal.id}`}
     >
