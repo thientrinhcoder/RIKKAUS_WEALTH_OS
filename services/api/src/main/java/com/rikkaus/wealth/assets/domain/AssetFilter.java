@@ -13,7 +13,7 @@ import java.util.Set;
  * <p>An empty set is "no filter on this field", never "match nothing": a request without the parameter
  * and a request that cleared it both mean the whole catalog.
  *
- * @param text the search, or {@code null} for none; matched against name, institution and notes
+ * @param text the search, or {@code null} for none; matched against name, symbol, institution and notes
  * @param categories the categories to keep, or empty for all
  * @param currencies the currencies to keep, or empty for all
  * @param liquidities the liquidity levels to keep, or empty for all

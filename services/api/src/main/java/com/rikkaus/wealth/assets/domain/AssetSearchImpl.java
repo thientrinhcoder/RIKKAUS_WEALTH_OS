@@ -42,6 +42,7 @@ class AssetSearchImpl implements AssetSearch {
                                 filter.text(),
                                 List.of(
                                         asset.<String>get("name"),
+                                        asset.<String>get("symbol"),
                                         asset.<String>get("institution"),
                                         asset.<String>get("notes")));
         if (match != null) {

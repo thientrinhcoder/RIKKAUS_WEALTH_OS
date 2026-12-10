@@ -6820,7 +6820,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Searches the name, institution and notes. Substring match that ignores letter case and Vietnamese diacritics, so "thao dien" finds "Căn hộ Thảo Điền". Surrounding spaces are ignored and an empty value means no search. % and _ are literal characters, not wildcards. At most 120 characters; a longer value or one containing U+0000 is rejected as validation-failed naming q.
+                 * @description Searches the name, symbol, institution and notes. Substring match that ignores letter case and Vietnamese diacritics, so "thao dien" finds "Căn hộ Thảo Điền". Surrounding spaces are ignored and an empty value means no search. % and _ are literal characters, not wildcards. At most 120 characters; a longer value or one containing U+0000 is rejected as validation-failed naming q.
                  * @example thao dien
                  */
                 q?: string;

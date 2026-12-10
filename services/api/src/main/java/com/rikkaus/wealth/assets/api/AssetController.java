@@ -199,7 +199,7 @@ class AssetController {
     List<AssetResponse> list(
             @Parameter(
                             description =
-                                    "Searches the name, institution and notes."
+                                    "Searches the name, symbol, institution and notes."
                                             + SearchText.MATCHING_RULES,
                             schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH),
                             example = "thao dien")
