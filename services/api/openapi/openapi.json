@@ -5668,7 +5668,7 @@
                         "projectedAmount" : "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
                         "requiredMonthlyContribution" : "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
                         "status" : "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
                       },
                       "disclaimer" : "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
                     } ]
@@ -5756,10 +5756,10 @@
                       "contributionCoveragePercent" : 116.98,
                       "status" : "ON_TRACK",
                       "projectedAtTargetDate" : {
-                        "fromAllocated" : 1.59458166513E9,
-                        "fromContributions" : 1.64409027139E9,
-                        "total" : 3.23867193652E9,
-                        "gapToTarget" : 2.3867193652E8
+                        "fromAllocated" : 1.594581665E9,
+                        "fromContributions" : 1.644090271E9,
+                        "total" : 3.238671936E9,
+                        "gapToTarget" : 2.38671936E8
                       },
                       "calculation" : {
                         "monthlyRatePercent" : 0.5,
@@ -5842,7 +5842,7 @@
                         "projectedAmount" : "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
                         "requiredMonthlyContribution" : "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
                         "status" : "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
                       },
                       "disclaimer" : "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
                     }
@@ -5945,7 +5945,7 @@
                         "projectedAmount" : "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
                         "requiredMonthlyContribution" : "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
                         "status" : "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+                        "rounding" : "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
                       },
                       "disclaimer" : "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
                     }
@@ -14739,23 +14739,23 @@
         "properties" : {
           "fromAllocated" : {
             "type" : "number",
-            "description" : "currentAllocatedAmount × g, rounded half up to 2 decimals.",
-            "example" : 1.59458166513E9
+            "description" : "currentAllocatedAmount × g, rounded to whole VND by dropping the fraction; written with 2 decimals.",
+            "example" : 1.594581665E9
           },
           "fromContributions" : {
             "type" : "number",
-            "description" : "plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded half up to 2 decimals.",
-            "example" : 1.64409027139E9
+            "description" : "plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded to whole VND by dropping the fraction; written with 2 decimals.",
+            "example" : 1.644090271E9
           },
           "total" : {
             "type" : "number",
             "description" : "fromAllocated + fromContributions, exactly.",
-            "example" : 3.23867193652E9
+            "example" : 3.238671936E9
           },
           "gapToTarget" : {
             "type" : "number",
             "description" : "total − targetAmount. Positive is a surplus, negative a shortfall.",
-            "example" : 2.3867193652E8
+            "example" : 2.38671936E8
           }
         }
       },

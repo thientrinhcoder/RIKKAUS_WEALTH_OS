@@ -1930,7 +1930,7 @@ export const contractExamples = {
               "projectedAmount": "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
               "requiredMonthlyContribution": "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
               "status": "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-              "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+              "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
             },
             "disclaimer": "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
           }
@@ -1957,10 +1957,10 @@ export const contractExamples = {
           "contributionCoveragePercent": 116.98,
           "status": "ON_TRACK",
           "projectedAtTargetDate": {
-            "fromAllocated": 1594581665.13,
-            "fromContributions": 1644090271.39,
-            "total": 3238671936.52,
-            "gapToTarget": 238671936.52
+            "fromAllocated": 1594581665,
+            "fromContributions": 1644090271,
+            "total": 3238671936,
+            "gapToTarget": 238671936
           },
           "calculation": {
             "monthlyRatePercent": 0.5,
@@ -2061,7 +2061,7 @@ export const contractExamples = {
             "projectedAmount": "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
             "requiredMonthlyContribution": "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
             "status": "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-            "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+            "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
           },
           "disclaimer": "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
         },
@@ -2181,7 +2181,7 @@ export const contractExamples = {
             "projectedAmount": "fromAllocated = currentAllocatedAmount × g; fromContributions = plannedMonthlyContribution × (g − 1) / r, or plannedMonthlyContribution × n when r = 0; total = fromAllocated + fromContributions; gapToTarget = total − targetAmount.",
             "requiredMonthlyContribution": "(targetAmount − currentAllocatedAmount × g) × r / (g − 1), or (targetAmount − currentAllocatedAmount) / n when r = 0; 0 when the goal is already funded or the allocated amount alone reaches the target; otherwise rounded up to the next 1,000 VND.",
             "status": "contributionCoveragePercent = plannedMonthlyContribution / requiredMonthlyContribution × 100 (100 when nothing is required). ON_TRACK at or above 100, AT_RISK at or above 80, BEHIND below; these are system reference thresholds, compared before the percentage is rounded.",
-            "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half up to 2 decimals before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
+            "rounding": "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to whole VND by keeping its integer part and dropping the fraction before they are added, so the parts add up to the total. Percentages are rounded down to 2 decimals."
           },
           "disclaimer": "The expected annual return is the user's own assumption, not a guaranteed, promised or predicted return. Projected amounts illustrate what the entered figures would produce if that return were earned every month; actual results will differ."
         }

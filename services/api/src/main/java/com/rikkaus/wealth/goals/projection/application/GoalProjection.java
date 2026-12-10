@@ -129,8 +129,8 @@ public record GoalProjection(
     /**
      * The projected amount at the target date as its two parts.
      *
-     * <p>Each part is rounded to two decimals before they are added, so the parts always add up to the
-     * total exactly. {@code gapToTarget} is the total minus the target: positive is a surplus, negative a
+     * <p>Each part is cut to whole đồng, its fraction dropped, before they are added, and kept at the
+     * two-decimal money scale, so the parts always add up to the total exactly. {@code gapToTarget} is the total minus the target: positive is a surplus, negative a
      * shortfall.
      */
     public record Breakdown(
