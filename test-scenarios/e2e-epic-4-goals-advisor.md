@@ -46,7 +46,7 @@ phải feature của Epic này.
 | # | Bước | Kỳ vọng |
 |---|---|---|
 | 0.1 | Mở `https://beta.rikkaus.capital`, đăng nhập Google bằng `ADMIN`. | Vào Tổng quan, không lỗi. |
-| 0.2 | Kiểm tra đã nhập **"1. Bộ dữ liệu chuẩn A — tỷ giá, tài sản, nợ"** (file `e2e-scenarios-261210-epic-2-wealth-snapshot.md`) và **"1. Bộ dữ liệu chuẩn B — dòng tiền"** (file `e2e-scenarios-261210-epic-3-cash-flow-health.md`). | Tổng quan: tổng tài sản `12.002.000.000 ₫`, nợ `1.532.000.000 ₫`; báo cáo tháng `12/2026`: thu `180.000.000 ₫`, chi `92.000.000 ₫`. |
+| 0.2 | Kiểm tra đã nhập **"1. Bộ dữ liệu chuẩn A — tỷ giá, tài sản, nợ"** (file `e2e-epic-2-wealth-snapshot.md`) và **"1. Bộ dữ liệu chuẩn B — dòng tiền"** (file `e2e-epic-3-cash-flow-health.md`). | Tổng quan: tổng tài sản `12.002.000.000 ₫`, nợ `1.532.000.000 ₫`; báo cáo tháng `12/2026`: thu `180.000.000 ₫`, chi `92.000.000 ₫`. |
 | 0.3 | Mở **Mục tiêu**. Nếu `ADMIN` còn mục tiêu từ lần chạy trước, xoá hết qua UI. | Danh sách trống trước khi bắt đầu mục 1. |
 | 0.4 | Ở `/admin/members`, tìm một thành viên có đồng ý hỗ trợ truy cập `Đã đồng ý` (ưu tiên người có ít hoặc không có dữ liệu). Ghi lại tên. | Dùng cho mục 4. Nếu không có ai, mục 4 ghi "Không kiểm được". |
 | 0.5 | Cách giả lập API lỗi trên Beta: DevTools → Network → chuột phải một request → **Block request URL**, sửa mẫu thành `*/api/v1/goals*`, `*/api/v1/goal-projections*` hoặc `*/api/v1/advisor-report*`. Không dùng **Offline**: tải lại khi offline thì chính trang web cũng không tải được. Xong thì bỏ chặn. | Dùng ở 1.12, 2.13, 3.10. |

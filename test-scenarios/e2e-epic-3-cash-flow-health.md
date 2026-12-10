@@ -47,7 +47,7 @@ quản trị (#200, thuộc MVP 1D), không phải feature của Epic này.
 | # | Bước | Kỳ vọng |
 |---|---|---|
 | 0.1 | Mở `https://beta.rikkaus.capital`, đăng nhập Google bằng tài khoản quản trị (gọi là `ADMIN`). Beta không có dev sign-in và không có script fixture: mọi dữ liệu nhập tay. | Vào app thành viên; menu có `Tổng quan`, `Tài sản & Nợ`, `Dòng tiền`, `Mục tiêu`, `Nhận định`; `/admin` mở được cổng quản trị. |
-| 0.2 | Xác nhận đã nhập xong mục **"1. Bộ dữ liệu chuẩn A — tỷ giá, tài sản, nợ"** của `e2e-scenarios-261210-epic-2-wealth-snapshot.md`. | Tỷ giá `1 USD = 25.100 VND`; tổng tài sản `12.002.000.000 ₫`, trong đó `Tài khoản thanh toán Vietcombank` `650.000.000 ₫` và `Tiền gửi USD` `20.000 USD` (≈ `502.000.000 ₫`) là tài khoản ngân hàng, `Tiền gửi kỳ hạn 12 tháng` `1.200.000.000 ₫`; công nợ `Vay mua nhà Vietcombank` `1.500.000.000 ₫`, trả `18.750.000 ₫` hằng tháng; một thẻ tín dụng không có số tiền trả định kỳ. |
+| 0.2 | Xác nhận đã nhập xong mục **"1. Bộ dữ liệu chuẩn A — tỷ giá, tài sản, nợ"** của `e2e-epic-2-wealth-snapshot.md`. | Tỷ giá `1 USD = 25.100 VND`; tổng tài sản `12.002.000.000 ₫`, trong đó `Tài khoản thanh toán Vietcombank` `650.000.000 ₫` và `Tiền gửi USD` `20.000 USD` (≈ `502.000.000 ₫`) là tài khoản ngân hàng, `Tiền gửi kỳ hạn 12 tháng` `1.200.000.000 ₫`; công nợ `Vay mua nhà Vietcombank` `1.500.000.000 ₫`, trả `18.750.000 ₫` hằng tháng; một thẻ tín dụng không có số tiền trả định kỳ. |
 | 0.3 | Mở DevTools (F12) → tab Network, bật **Preserve log**. Chuẩn bị chế độ thiết bị 360px và cửa sổ 1440px. | Thấy được các request `/api/v1/...` để đối chiếu. |
 | 0.4 | Dữ liệu trên Beta được giữ lại giữa các lần chạy. Mục **Dọn dữ liệu** ở cuối xoá những gì file này tạo. | — |
 
@@ -291,5 +291,5 @@ của B1 (`<id B1>`) từ mục 7.6.
 | # | Bước | Kỳ vọng |
 |---|---|---|
 | D.1 | Kiểm tra T1 `Cổ tức tiền mặt VNM`, T2 `Khám sức khỏe định kỳ`, T3 `Phí gửi xe chung cư` đã bị xoá ở 2.12, 3.10, 4.12; xoá nốt nếu còn. | Danh mục chỉ còn B1–B4. |
-| D.2 | Nếu còn chạy `e2e-scenarios-261210-epic-4-goals-advisor.md`: **giữ** B1–B4 (file đó dùng mục "1. Bộ dữ liệu chuẩn B — dòng tiền"). Nếu không: xoá lần lượt B1–B4 từ chi tiết bản ghi → `Xóa bản ghi`. | Màn **Dòng tiền** về `Chưa có dòng tiền`; khoản vay `Vay mua nhà Vietcombank` vẫn còn (xoá bản ghi dòng tiền không ảnh hưởng công nợ). |
+| D.2 | Nếu còn chạy `e2e-epic-4-goals-advisor.md`: **giữ** B1–B4 (file đó dùng mục "1. Bộ dữ liệu chuẩn B — dòng tiền"). Nếu không: xoá lần lượt B1–B4 từ chi tiết bản ghi → `Xóa bản ghi`. | Màn **Dòng tiền** về `Chưa có dòng tiền`; khoản vay `Vay mua nhà Vietcombank` vẫn còn (xoá bản ghi dòng tiền không ảnh hưởng công nợ). |
 | D.3 | Bộ dữ liệu chuẩn A thuộc file Epic 2: dọn theo mục dọn dữ liệu của file đó, không xoá ở đây. | — |
