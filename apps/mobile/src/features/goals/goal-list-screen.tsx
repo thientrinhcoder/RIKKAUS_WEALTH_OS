@@ -153,6 +153,15 @@ export function GoalListScreen() {
   });
 
   const list = useGoalListQuery({ q: state.q, type: state.type, sort: state.sort });
+  /**
+   * A new search that fails has no placeholder left, so the last list that loaded stays on screen
+   * under the refresh failure instead of being replaced by a full-screen error.
+   */
+  const [lastLoaded, setLastLoaded] = useState<Goal[] | undefined>(list.data);
+
+  if (list.data !== undefined && list.data !== lastLoaded) setLastLoaded(list.data);
+
+  const goals = list.data ?? (list.isError ? lastLoaded : undefined);
   const projections = useGoalProjectionsQuery();
 
   const appliedFilters: AppliedFilter[] = state.type.map((type) => ({
@@ -164,11 +173,11 @@ export function GoalListScreen() {
   /** Without a status every goal shows; a goal with no status, or no projection, shows only then. */
   const statusReady = state.status === '' || projections.data !== undefined;
   const shown =
-    list.data === undefined || !statusReady
+    goals === undefined || !statusReady
       ? undefined
       : state.status === ''
-        ? list.data
-        : list.data.filter(
+        ? goals
+        : goals.filter(
             (goal) =>
               projections.data?.find((projection) => projection.goalId === goal.id)?.status ===
               state.status,
@@ -203,7 +212,10 @@ export function GoalListScreen() {
 
   let body: React.ReactNode;
 
-  if (list.isPending || (list.data !== undefined && !statusReady && projections.isPending)) {
+  if (
+    (list.isPending && goals === undefined) ||
+    (goals !== undefined && !statusReady && projections.isPending)
+  ) {
     body = (
       <LoadingState
         accessibilityLabel="Đang tải danh sách mục tiêu"
@@ -213,7 +225,7 @@ export function GoalListScreen() {
         testID="goal-list-loading"
       />
     );
-  } else if (list.isError && list.data === undefined) {
+  } else if (goals === undefined) {
     const failure = classifyApiError(list.error);
 
     body = (
@@ -344,7 +356,7 @@ export function GoalListScreen() {
         </ActionButton>
       )}
 
-      {list.isError && list.data !== undefined ? (
+      {list.isError && goals !== undefined ? (
         <RefreshFailure error={list.error} onRetry={() => void list.refetch()} />
       ) : null}
 

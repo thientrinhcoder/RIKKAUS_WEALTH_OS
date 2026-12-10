@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { Chip, Text } from 'react-native-paper';
+import { Icon, Text, TouchableRipple } from 'react-native-paper';
 
-import { spacing } from '@/ui/tokens';
+import { radius, sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 import { GOAL_TYPES, GOAL_TYPE_LABELS, type GoalType } from './goal-catalog';
@@ -14,7 +14,9 @@ export interface GoalTypeFilterProps {
 
 /**
  * `Loại mục tiêu` takes several values at once (`Giáo dục` and `Mua nhà`), which the single-choice
- * select cannot express, so each type is a checkable chip. No chip selected means every type. The
+ * select cannot express, so each type is a checkbox drawn as a chip. Paper's `Chip` reports
+ * `selected` rather than `checked`, so the option is built the way the segmented control is, with
+ * the checked state on the element itself. No chip selected means every type. The
  * caller holds the value, as section 8.1 requires of a filter control.
  */
 export function GoalTypeFilter({ value, onChange, testID }: GoalTypeFilterProps) {
@@ -40,20 +42,36 @@ export function GoalTypeFilter({ value, onChange, testID }: GoalTypeFilterProps)
           const checked = value.includes(type);
 
           return (
-            <Chip
+            <TouchableRipple
               accessibilityLabel={GOAL_TYPE_LABELS[type]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked }}
               aria-checked={checked}
               key={type}
-              mode="outlined"
               onPress={() => toggle(type)}
-              selected={checked}
-              showSelectedCheck
+              style={[
+                styles.option,
+                {
+                  backgroundColor: checked ? theme.colors.primaryContainer : theme.colors.surface,
+                  borderColor: checked ? theme.colors.primary : theme.colors.outline,
+                },
+              ]}
               testID={`${testID}-${type}`}
             >
-              {GOAL_TYPE_LABELS[type]}
-            </Chip>
+              <View style={styles.optionBody}>
+                {checked ? (
+                  <Icon color={theme.colors.onPrimaryContainer} size={16} source="check" />
+                ) : null}
+                <Text
+                  style={{
+                    color: checked ? theme.colors.onPrimaryContainer : theme.colors.onSurface,
+                  }}
+                  variant="labelLarge"
+                >
+                  {GOAL_TYPE_LABELS[type]}
+                </Text>
+              </View>
+            </TouchableRipple>
           );
         })}
       </View>
@@ -68,6 +86,18 @@ const styles = StyleSheet.create({
   options: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  option: {
+    borderRadius: radius.input,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: sizing.minTouchTarget.web,
+    paddingHorizontal: spacing.sm,
+  },
+  optionBody: {
+    alignItems: 'center',
+    flexDirection: 'row',
     gap: spacing.xs,
   },
 });

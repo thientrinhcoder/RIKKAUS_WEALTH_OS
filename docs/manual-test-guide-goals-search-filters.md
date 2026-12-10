@@ -73,7 +73,7 @@ Mặc định chạy ở 1440 px; case nào cần 360 px thì ghi rõ. "Danh sá
 | G03 | Gọi thẳng API với token B: `GET /api/v1/goals?q=du phong` | Chỉ goal của B; không goal nào của A. Gọi với token A thì ngược lại. |
 | G04 | Xóa ô tìm. Chọn `Loại mục tiêu` = `Giáo dục` và `Mua nhà` | Còn `Học phí đại học cho Minh` và `Mua căn hộ Thủ Đức`. Hai chip `Loại: Giáo dục`, `Loại: Mua nhà`, mỗi chip bỏ được riêng. URL có `type=HOME_PURCHASE,EDUCATION` (dấu phẩy có thể hiện là `%2C`; thứ tự theo danh mục loại, không theo thứ tự bấm). Request gửi `type` hai giá trị. |
 | G05 | Bỏ chip `Loại: Mua nhà` | Chỉ còn `Học phí đại học cho Minh`; URL `type=EDUCATION`. |
-| G06 | Bỏ hết bộ lọc. `Sắp xếp` = `Tên A–Z` | Thứ tự theo tên: `Học phí…`, `Hưu trí…`, `Mua căn hộ…`, `Quỹ dự phòng…`, `Trả hết…` (theo collation của DB). Dòng đếm nói `xếp theo tên A–Z`. URL `sort=name`. |
+| G06 | Bỏ hết bộ lọc. `Sắp xếp` = `Tên A–Z` | Thứ tự theo tên giống hệt `GET /api/v1/goals?sort=name`, tức collation của DB. Với Postgres local (so theo code point) là `Hưu trí…`, `Học phí…`, `Mua căn hộ…`, `Quỹ dự phòng…`, `Trả hết…`: `ư` đứng trước `ọ`. Dòng đếm nói `xếp theo tên A–Z`. URL `sort=name`. |
 | G07 | `Sắp xếp` = `Ngày đích xa nhất` | Thứ tự ngược G01 (`Hưu trí an nhàn` trên cùng). URL `sort=-targetDate`. Chọn lại `Ngày đích gần nhất` thì `sort` biến mất khỏi URL. |
 | G08 | Segment `Đúng kế hoạch` | Chỉ `Quỹ dự phòng 6 tháng` và `Trả hết vay tiêu dùng`; `Hưu trí an nhàn` (không trạng thái) không có mặt. URL `status=ON_TRACK`. Không có request `/goals` mới (lọc client). |
 | G09 | Giữ `Đúng kế hoạch`, gõ `vay` | Chỉ `Trả hết vay tiêu dùng`. `1 bản ghi khớp`. |
@@ -85,7 +85,7 @@ Mặc định chạy ở 1440 px; case nào cần 360 px thì ghi rõ. "Danh sá
 | G15 | Với trạng thái G13, mở một goal, rồi bấm quay lại danh sách trong chi tiết (và thử `Sửa` → lưu → về danh sách) | Quay về đúng `/goals?q=du&type=…&sort=-name&status=ON_TRACK`, bộ lọc giữ nguyên. |
 | G16 | 360 px: bấm `Bộ lọc và sắp xếp` | Bộ lọc loại và sắp xếp nằm trong bottom sheet; chọn trong sheet chưa đổi danh sách; bấm áp dụng mới đổi; đóng sheet không áp dụng thì bộ lọc cũ giữ nguyên. Segment trạng thái và ô tìm nằm ngoài sheet. Nút ghi `Bộ lọc (n)` khi có loại được chọn. |
 | G17 | 1440 px | Bộ lọc loại và sắp xếp hiển thị inline, áp dụng ngay; không có nút mở sheet. |
-| G18 | Có từ khóa `du phong`, tắt API (dừng process) rồi reload | Error state `Không thể tải danh sách mục tiêu`, mô tả nói từ khóa và bộ lọc được giữ; ô tìm vẫn là `du phong`. Bật API, bấm `Thử lại` → có lại kết quả. |
+| G18 | Tải app khi API còn chạy. Dừng API, bấm tab `Mục tiêu` rồi gõ `du phong`. (Nếu dừng API rồi mới reload, app dừng ở màn kiểm tra phiên đăng nhập và không tới danh sách.) | Error state `Không thể tải danh sách mục tiêu`, mô tả nói từ khóa và bộ lọc được giữ; ô tìm vẫn là `du phong`. Bật API, bấm `Thử lại` → có lại kết quả. |
 | G19 | Danh sách đang hiện, dừng API rồi đổi từ khóa | Banner `Không thể cập nhật danh sách mục tiêu` báo dữ liệu bên dưới là dữ liệu cũ; từ khóa không bị xóa. |
 | G20 | Segment `Đúng kế hoạch` khi `GET /goal-projections` lỗi (dừng API sau khi danh sách đã tải, hoặc chặn request) | Thông báo không thể tải trạng thái mục tiêu, có `Thử lại`; không hiện danh sách trống giả là no-results. |
 | G21 | Đăng nhập email mới chưa có goal | Empty catalog giữ như cũ: `Chưa có mục tiêu nào` + `Chọn mẫu mục tiêu`. |
