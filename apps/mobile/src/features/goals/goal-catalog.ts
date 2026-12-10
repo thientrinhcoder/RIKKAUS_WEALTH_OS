@@ -62,3 +62,27 @@ export const GOAL_TYPE_OPTIONS = GOAL_TYPES.map((value) => ({
 export function isGoalType(value: unknown): value is GoalType {
   return typeof value === 'string' && (GOAL_TYPES as readonly string[]).includes(value);
 }
+
+/** The list orders `GET /api/v1/goals` accepts, nearest target date first by default. */
+export const GOAL_SORTS = ['targetDate', '-targetDate', 'name', '-name'] as const;
+
+export type GoalSort = (typeof GOAL_SORTS)[number];
+
+export const GOAL_SORT_LABELS: Record<GoalSort, string> = {
+  targetDate: 'Ngày đích gần nhất',
+  '-targetDate': 'Ngày đích xa nhất',
+  name: 'Tên A–Z',
+  '-name': 'Tên Z–A',
+};
+
+/** How the count line describes the order the list is in. */
+export const GOAL_SORT_PHRASES: Record<GoalSort, string> = {
+  targetDate: 'gần ngày đích nhất ở trên',
+  '-targetDate': 'xa ngày đích nhất ở trên',
+  name: 'xếp theo tên A–Z',
+  '-name': 'xếp theo tên Z–A',
+};
+
+export function isGoalSort(value: unknown): value is GoalSort {
+  return typeof value === 'string' && (GOAL_SORTS as readonly string[]).includes(value);
+}

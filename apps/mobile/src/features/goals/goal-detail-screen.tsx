@@ -23,7 +23,7 @@ import { sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 import { GOAL_TYPE_LABELS } from './goal-catalog';
-import { GOAL_LIST_ROUTE } from './goal-list-screen';
+import { goalListHref } from './goal-list-memory';
 import { GoalProjectionSlot } from './goal-projection-slot';
 import {
   fetchGoalDeletionImpact,
@@ -69,7 +69,7 @@ export function GoalDetailScreen({ goalId }: { goalId: string }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const backToList = () => router.navigate(GOAL_LIST_ROUTE);
+  const backToList = () => router.navigate(goalListHref() as never);
 
   if (query.isPending) {
     return (
@@ -88,7 +88,7 @@ export function GoalDetailScreen({ goalId }: { goalId: string }) {
     return (
       <AssetLoadFailure
         error={query.error}
-        onBackToList={() => router.replace(GOAL_LIST_ROUTE)}
+        onBackToList={() => router.replace(goalListHref() as never)}
         onRetry={() => void query.refetch()}
         testID="goal-detail"
       />
@@ -100,7 +100,7 @@ export function GoalDetailScreen({ goalId }: { goalId: string }) {
   const openEdit = () => router.push(`/goals/${goal.id}/edit`);
 
   const leaveAfterDelete = (message: string) => {
-    router.replace(GOAL_LIST_ROUTE);
+    router.replace(goalListHref() as never);
     queryClient.removeQueries({ queryKey: goalKeys.detail(goal.id) });
     snackbar.show({ message });
   };
