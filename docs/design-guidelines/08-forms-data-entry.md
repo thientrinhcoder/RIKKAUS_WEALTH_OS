@@ -68,3 +68,105 @@ Tabs and segmented controls look similar and are not interchangeable:
   as the period of a cash-flow view. A segmented control is a filter, so it follows the filter
   rules above.
 - Neither is used for primary navigation; section 6.1 owns that.
+
+### 8.2 Search and basic filters across catalogs
+
+Added for MVP 1D (design #99, feature #29). Section 8.1 sets the behaviour of the shared controls;
+this section fixes what each of the four catalogs searches, filters and sorts, and the copy and
+focus rules they share. The review board is
+[`search-basic-filters-review.html`](../search-basic-filters-review.html). The API side is the
+"Search & basic filters" section of [`api-contract-conventions.md`](../api-contract-conventions.md).
+Product Owner decisions of 2026-12-10: search stays accent-insensitive, the asset search also reads
+the security code (`symbol`), cash-flow search reads notes only, and the goal status filter runs on
+the client.
+
+#### Catalog matrix
+
+| Catalog | Search field label | `q` reads | Filters | Sort (default first) |
+|---|---|---|---|---|
+| `Tài sản` | `Tìm theo tên, mã, tổ chức hoặc ghi chú` | name, symbol, institution, notes | `Danh mục`, `Tiền tệ`, `Thanh khoản` | `Ngày định giá mới nhất`, `Ngày định giá cũ nhất`, `Tên A–Z`, `Tên Z–A` |
+| `Công nợ` | `Tìm theo tên hoặc ghi chú` | name, notes | `Danh mục`, `Tiền tệ` | `Thanh toán tiếp theo sớm nhất`, `Thanh toán tiếp theo muộn nhất`, `Tên A–Z`, `Tên Z–A` |
+| `Dòng tiền` | `Tìm theo ghi chú` | notes | `Thu nhập / Chi phí` segment, `Thời điểm`, `Danh mục`, `Tiền tệ`; the month stays in the period control | None: newest effective date first |
+| `Mục tiêu` | `Tìm theo tên mục tiêu` | name | `Loại mục tiêu`; status segment `Tất cả / Đúng kế hoạch / Có rủi ro / Chậm kế hoạch` | `Ngày đích gần nhất`, `Ngày đích xa nhất`, `Tên A–Z`, `Tên Z–A` |
+
+- The label names every field the search reads, so a user never wonders why a word they can see on
+  a row does not match. A cash-flow row's title is its category, which the search does not read;
+  categories are narrowed with the `Danh mục` filter.
+- Search ignores case and Vietnamese diacritics: `thao dien` finds `Căn hộ Thảo Điền`, `fpt` finds
+  `Cổ phiếu FPT` by its code. Leading and trailing spaces are ignored, and an empty field is no
+  search. The field accepts at most 120 characters, the API limit.
+- The goal status segment filters the projections already loaded on the screen; the server does not
+  filter by status. A goal without a projection, or whose projection failed, appears only under
+  `Tất cả`.
+- Values of different filters must all match; one filter holds one value in the MVP.
+
+#### Result order
+
+Results follow the selected sort and nothing else. There is no relevance ranking: a record that
+matches by name is not lifted above one that matches by notes, so the order the user chose stays
+predictable while they type. The asset catalog keeps its category groups and subtotals, shows only
+groups that still have a match, and applies the sort inside each group. The cash-flow catalog keeps
+its split between entries that occur in the viewed month and those that do not.
+
+#### State, reset and what is kept
+
+- Search, filters, status and sort live in the URL; a default value is left out of it. Returning
+  from a record's detail, reloading or opening a shared link restores the same view. An unknown
+  value in the URL is ignored, not reported.
+- Each applied filter is a removable chip named `{Bộ lọc}: {giá trị}`, for example
+  `Danh mục: Chứng khoán niêm yết`. Segments (`Thu nhập / Chi phí`, goal status) stay visible in
+  place and are not repeated as chips. Sort is a view setting, never a chip.
+- The chip row's `Xóa tất cả bộ lọc` removes every filter chip and keeps the search text, segments
+  and sort.
+- `Xóa từ khóa và bộ lọc`, the action of a search with no match, clears the search text, every
+  filter and every segment, and keeps the sort and, in `Dòng tiền`, the viewed month.
+- On phones the filter button reads `Bộ lọc và sắp xếp` when the sheet also holds sort, `Bộ lọc`
+  otherwise, and `Bộ lọc ({n})` while n filters are applied. The sheet takes the same title as the
+  button that opens it.
+
+#### Copy
+
+| State | Title | Body | Action |
+|---|---|---|---|
+| Match count | — | `{n} {danh từ} khớp tìm kiếm`, `… khớp bộ lọc` or `… khớp tìm kiếm và bộ lọc`; without a query or filter, `{n} {danh từ}` | — |
+| No match | `Không tìm thấy tài sản`, `Không tìm thấy công nợ`, `Không tìm thấy bản ghi dòng tiền`, `Không tìm thấy mục tiêu` | `Không có {danh từ} nào khớp với “{từ khóa}” và bộ lọc hiện tại.` Name only what is applied. In `Dòng tiền`, add `Ô tìm chỉ đọc ghi chú; để lọc theo danh mục, dùng Bộ lọc.` | `Xóa từ khóa và bộ lọc` |
+| Empty catalog | The catalog's existing empty title, such as `Chưa có tài sản` | The catalog's existing body | The create action, such as `Thêm tài sản`; the search bar is hidden because there is nothing to search |
+| Loading | — | Skeleton under `Đang tải`, with the search field and chips still showing what was asked | — |
+| Request error | `Không thể tải danh mục {tên}` | Names what is preserved: `Từ khóa và bộ lọc hiện tại được giữ nguyên.` | `Thử lại`, `Quay lại Tổng quan` |
+| Refetch failed, old list shown | `Không thể cập nhật danh mục {tên}` | `Danh sách bên dưới là dữ liệu đã tải trước đó và có thể chưa phải mới nhất.` | `Thử lại` |
+
+`{tên}` is `tài sản`, `công nợ` or `dòng tiền`; the goal screen keeps its existing
+`Không thể tải danh sách mục tiêu` and `Không thể cập nhật danh sách mục tiêu`.
+
+The no-match state never offers the create action as its only way out (section 8.1); the empty
+catalog never offers clearing, since nothing is applied.
+
+#### Phone, tablet and desktop
+
+- Below 768px the search field and the filter button sit above the list; chips wrap under them.
+  Filters and sort open in the bottom sheet, staged until `Áp dụng`; `Hủy`, the backdrop, Escape
+  and back discard the staged change. Segments stay on the screen, not in the sheet.
+  A four-option segment such as the goal status wraps to two rows of two at 360px rather than
+  scroll sideways or shorten its labels.
+- From 768px the filters and sort sit inline under the search field as selects and apply at once.
+  The chip row still shows what is applied, so a filtered view reads the same at every width.
+- At 1024px and above the bar keeps the 720px content width of section 5.3; the selects wrap to a
+  second row rather than shrink below a readable label.
+
+#### Accessibility
+
+- The search field's accessible name is its visible label. Its clear control is named
+  `Xóa từ khóa tìm kiếm` and is at least 44×44pt.
+- The match count is a polite live region, announced once after the debounce settles, not on every
+  keystroke. While a new result is on its way the list region is marked busy and the old result
+  stays readable.
+- Each chip's remove control is named `Bỏ bộ lọc {nhãn chip}`.
+- Focus after a reset never falls to the page body: removing a chip moves focus to the next chip,
+  or to the filter button (inline: the first select) when it was the last; `Xóa tất cả bộ lọc` and
+  `Xóa từ khóa và bộ lọc` move focus to the search field. Closing the sheet returns focus to the
+  filter button.
+- Segments are a group of toggle buttons with the selected one marked as pressed; the status
+  segment uses text labels, never colour alone.
+
+Out of scope: saved searches, a query builder, search across catalogs, multi-value filter controls
+and amount sorting (amounts mix VND and USD).

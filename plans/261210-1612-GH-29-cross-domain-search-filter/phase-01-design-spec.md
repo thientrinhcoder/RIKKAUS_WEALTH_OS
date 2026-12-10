@@ -1,6 +1,6 @@
 # Phase 1 — Spec design search & basic filters (#99)
 
-Status: pending · Worktree/branch riêng · PR đóng #99
+Status: review-ready (chờ PO duyệt bằng mắt) · Worktree/branch riêng · PR đóng #99
 
 ## Context
 
@@ -22,7 +22,7 @@ Mở HTML trong trình duyệt ở 360, 768, 1440; chụp screenshot từng cata
 
 ## Todo
 
-- [ ] Mục spec trong part 08
-- [ ] Review HTML + link index
-- [ ] Screenshot 360/768/1440
-- [ ] Report `plans/reports/design-261210-1612-gh-99-search-filters.md`
+- [x] Mục spec trong part 08 (mục 8.2)
+- [x] Review HTML + link index
+- [x] Screenshot 360/768/1440
+- [x] Report `plans/reports/design-261210-1612-gh-99-search-filters.md`
