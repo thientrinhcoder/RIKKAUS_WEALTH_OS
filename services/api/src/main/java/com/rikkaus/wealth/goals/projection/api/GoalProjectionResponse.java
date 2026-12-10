@@ -144,19 +144,23 @@ record GoalProjectionResponse(
 
     @Schema(name = "GoalProjectionBreakdown", description = "The projected amount at the target date, in two parts.")
     record BreakdownResponse(
-            @Schema(description = "currentAllocatedAmount × g, rounded half up to 2 decimals.", example = "1594581665.13")
+            @Schema(
+                            description =
+                                    "currentAllocatedAmount × g, rounded to whole VND by dropping the fraction; written"
+                                            + " with 2 decimals.",
+                            example = "1594581665.00")
                     BigDecimal fromAllocated,
             @Schema(
                             description =
-                                    "plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded half up to 2"
-                                            + " decimals.",
-                            example = "1644090271.39")
+                                    "plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded to whole VND by"
+                                            + " dropping the fraction; written with 2 decimals.",
+                            example = "1644090271.00")
                     BigDecimal fromContributions,
-            @Schema(description = "fromAllocated + fromContributions, exactly.", example = "3238671936.52")
+            @Schema(description = "fromAllocated + fromContributions, exactly.", example = "3238671936.00")
                     BigDecimal total,
             @Schema(
                             description = "total − targetAmount. Positive is a surplus, negative a shortfall.",
-                            example = "238671936.52")
+                            example = "238671936.00")
                     BigDecimal gapToTarget) {}
 
     @Schema(name = "GoalProjectionCalculation", description = "Intermediate figures, rounded for display only.")

@@ -43,7 +43,9 @@ import java.util.Map;
  *
  * <p>Every intermediate value is a {@link BigDecimal} at {@link MathContext#DECIMAL128}, 34 significant
  * digits, so the result is the same on every machine and every run; nothing passes through {@code
- * double}. Money is rounded once, at the end, half up to two decimals. Percentages are rounded
+ * double}. Each part of the projected amount is cut to whole đồng, its fraction dropped, before the parts
+ * are added, so the parts a client shows in whole đồng add up to the total exactly; money is still written
+ * with two decimals. Percentages are rounded
  * <em>down</em> to two decimals, so a coverage of 99.996% reads 99.99% beside its {@code AT_RISK} status
  * rather than 100.00%, and a goal is never shown as further along than it is.
  *
@@ -166,11 +168,11 @@ public final class GoalProjectionCalculator {
         }
 
         if (planned != null && rate != null) {
-            BigDecimal fromAllocated = money(allocated.multiply(growth, MC));
+            BigDecimal fromAllocated = wholeDong(allocated.multiply(growth, MC));
             BigDecimal fromContributions =
                     rate.signum() == 0
-                            ? money(planned.multiply(months, MC))
-                            : money(planned.multiply(growth.subtract(BigDecimal.ONE, MC), MC).divide(rate, MC));
+                            ? wholeDong(planned.multiply(months, MC))
+                            : wholeDong(planned.multiply(growth.subtract(BigDecimal.ONE, MC), MC).divide(rate, MC));
             BigDecimal total = fromAllocated.add(fromContributions);
             out.breakdown = new Breakdown(fromAllocated, fromContributions, total, total.subtract(target));
         }
@@ -271,13 +273,17 @@ public final class GoalProjectionCalculator {
                         + atRisk
                         + ", BEHIND below; these are system reference thresholds, compared before the percentage"
                         + " is rounded.",
-                "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded half"
-                        + " up to 2 decimals before they are added, so the parts add up to the total. Percentages"
-                        + " are rounded down to 2 decimals.");
+                "Intermediate values carry 34 significant digits. Each part of the projected amount is rounded to"
+                        + " whole VND by keeping its integer part and dropping the fraction before they are added, so"
+                        + " the parts add up to the total. Percentages are rounded down to 2 decimals.");
     }
 
-    private static BigDecimal money(BigDecimal value) {
-        return value.setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+    /**
+     * Keeps the integer part and drops the fraction, written at the money scale. Both parts are never
+     * negative, so this is the same as rounding toward zero or toward negative infinity.
+     */
+    private static BigDecimal wholeDong(BigDecimal value) {
+        return value.setScale(0, RoundingMode.DOWN).setScale(MONEY_SCALE);
     }
 
     private static String plain(BigDecimal value) {

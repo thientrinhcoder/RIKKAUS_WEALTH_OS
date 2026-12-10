@@ -3329,23 +3329,23 @@ export interface components {
         /** @description The projected amount at the target date, in two parts. */
         GoalProjectionBreakdown: {
             /**
-             * @description currentAllocatedAmount × g, rounded half up to 2 decimals.
-             * @example 1594581665.13
+             * @description currentAllocatedAmount × g, rounded to whole VND by dropping the fraction; written with 2 decimals.
+             * @example 1594581665
              */
             fromAllocated?: number;
             /**
-             * @description plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded half up to 2 decimals.
-             * @example 1644090271.39
+             * @description plannedMonthlyContribution × (g − 1) / r, or × n when r = 0, rounded to whole VND by dropping the fraction; written with 2 decimals.
+             * @example 1644090271
              */
             fromContributions?: number;
             /**
              * @description fromAllocated + fromContributions, exactly.
-             * @example 3238671936.52
+             * @example 3238671936
              */
             total?: number;
             /**
              * @description total − targetAmount. Positive is a surplus, negative a shortfall.
-             * @example 238671936.52
+             * @example 238671936
              */
             gapToTarget?: number;
         };

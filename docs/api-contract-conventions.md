@@ -1512,9 +1512,13 @@ it is not below on-track; the failure names the property.
 ### Decimals and rounding
 
 Every value is a `BigDecimal`; nothing passes through `double`. Intermediates carry 34 significant
-digits (`MathContext.DECIMAL128`). `fromAllocated` and `fromContributions` are each rounded half up to
-2 decimals **before** they are added, so `fromAllocated + fromContributions = total` and
-`total − targetAmount = gapToTarget` hold exactly. `completionPercent` and `contributionCoveragePercent`
+digits (`MathContext.DECIMAL128`). `fromAllocated` and `fromContributions` are each rounded to whole
+đồng by keeping the integer part and dropping the fraction (`RoundingMode.DOWN`; both are never
+negative) **before** they are added, so `fromAllocated + fromContributions = total` and
+`total − targetAmount = gapToTarget` hold exactly, and a client showing the parts in whole đồng shows
+figures that add up to the total. For example `2734512345.50` and `1318637849.50` become `2734512345.00`
+and `1318637849.00`, and `total` is `4053150194.00`. The four amounts keep the 2-decimal money scale on
+the wire, so they always end in `.00`. `completionPercent` and `contributionCoveragePercent`
 are rounded **down** to 2 decimals, so a goal is never shown further along than it is and a 99.996%
 coverage reads `99.99` beside `AT_RISK`. `calculation.monthlyRatePercent` (6 decimals) and
 `calculation.growthFactor` (10 decimals) are rounded half up for display only.
