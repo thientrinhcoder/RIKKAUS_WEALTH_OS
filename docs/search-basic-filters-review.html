@@ -473,11 +473,18 @@
   };
 
   /* ---------------- state ---------------- */
-  const blank = () => ({q:"",applied:"",f:{},seg:"",sort:null});
-  const S = {cat:"assets",state:"default",vp:360,views:{assets:blank(),liabilities:blank(),cashflow:blank(),goals:blank()},
+  /* Catalog keys and filter keys come from data-* attributes and the URL hash, so state is held in
+     Maps and every key is checked against an allowlist before it is used. */
+  const CAT_KEYS = ["assets","liabilities","cashflow","goals"];
+  const STATE_KEYS = ["default","typing","chips","noresults","empty","loading","error","stale","sheet"];
+  const asCat = k => CAT_KEYS.includes(k) ? k : null;
+  const isFilterKey = k => CATS[S.cat].filters.some(fl => fl.key === k);
+  const blank = () => ({q:"",applied:"",f:new Map(),seg:"",sort:null});
+  const S = {cat:"assets",state:"default",vp:360,views:new Map(CAT_KEYS.map(k => [k, blank()])),
     pending:false,sheet:null,detail:null,toast:"",focus:null};
   let timer = null;
-  const V = () => S.views[S.cat];
+  const V = () => S.views.get(S.cat);
+  const setCat = k => { const c = asCat(k); if (c) S.cat = c; return !!c; };
   const C = () => CATS[S.cat];
   const sortOf = v => v.sort || C().sortDefault;
 
@@ -485,7 +492,7 @@
     const c = CATS[cat]; const q = fold(v.applied).trim();
     const src = {assets:ASSETS,liabilities:LIABS,cashflow:CF,goals:GOALS}[cat];
     let out = src.filter(r => !q || c.fields.some(k => fold(r[k]).includes(q)));
-    out = out.filter(r => c.filters.every(fl => !v.f[fl.key] || r[fl.key] === v.f[fl.key]));
+    out = out.filter(r => c.filters.every(fl => !v.f.get(fl.key) || r[fl.key] === v.f.get(fl.key)));
     if (cat === "cashflow" && v.seg) out = out.filter(r => r.type === v.seg);
     if (cat === "goals" && v.seg) out = out.filter(r => r.status === v.seg);
     const s = c.sorts ? sortOf(v) : null;
@@ -497,14 +504,14 @@
     if (s) out.sort(by[s]); else out.sort((a,b)=>b.date.localeCompare(a.date));
     return out;
   }
-  const appliedChips = v => C().filters.filter(fl => v.f[fl.key]).map(fl => ({key:fl.key,label:`${fl.label}: ${fl.opts[v.f[fl.key]]}`}));
+  const appliedChips = v => C().filters.filter(fl => v.f.get(fl.key)).map(fl => ({key:fl.key,label:`${fl.label}: ${fl.opts[v.f.get(fl.key)]}`}));
 
   function urlOf(){
     const v = V(); const p = [];
     if (S.cat === "cashflow") p.push("month=2026-12");
     if (v.applied.trim()) p.push("q=" + encodeURIComponent(v.applied.trim()).replace(/%20/g,"+"));
     if (C().segKey && v.seg) p.push(`${C().segKey}=${v.seg}`);
-    for (const fl of C().filters) if (v.f[fl.key]) p.push(`${fl.key}=${v.f[fl.key]}`);
+    for (const fl of C().filters) if (v.f.get(fl.key)) p.push(`${fl.key}=${v.f.get(fl.key)}`);
     if (C().sorts && v.sort && v.sort !== C().sortDefault) p.push("sort=" + v.sort);
     return C().route + (S.detail ? "/" + S.detail : "") + (p.length && !S.detail ? "?" + p.join("&") : "");
   }
@@ -528,7 +535,7 @@
       h += `<div><button class="btn ${chips.length?'active':''}" type="button" id="open-sheet" aria-haspopup="dialog">${ICON.filter}<span>${btn}</span></button></div>`;
     }
     if (!phone) {
-      h += `<div class="inline">` + c.filters.map(fl => `<div class="field"><label for="f-${fl.key}">${fl.label}</label><select id="f-${fl.key}" data-inline="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${v.f[fl.key]===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
+      h += `<div class="inline">` + c.filters.map(fl => `<div class="field"><label for="f-${fl.key}">${fl.label}</label><select id="f-${fl.key}" data-inline="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${v.f.get(fl.key)===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
       if (c.sorts) h += `<div class="field"><label for="f-sort">Sắp xếp</label><select id="f-sort" data-inline="sort">${Object.entries(c.sorts).map(([k,l])=>`<option value="${k}" ${sortOf(v)===k?"selected":""}>${l}</option>`).join("")}</select></div>`;
       h += `</div>`;
     }
@@ -620,7 +627,7 @@
     const c = C(), st = S.sheet;
     const title = c.sorts ? "Bộ lọc và sắp xếp" : "Bộ lọc";
     let h = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h"><h2 id="sheet-h">${title}</h2><p class="hint">Chỉ áp dụng khi bấm Áp dụng. Hủy giữ nguyên bộ lọc đang dùng.</p>`;
-    h += c.filters.map(fl => `<div class="field"><label for="s-${fl.key}">${fl.label}</label><select id="s-${fl.key}" data-stage="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${st.f[fl.key]===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
+    h += c.filters.map(fl => `<div class="field"><label for="s-${fl.key}">${fl.label}</label><select id="s-${fl.key}" data-stage="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${st.f.get(fl.key)===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
     if (c.sorts) h += `<div class="field"><label for="s-sort">Sắp xếp</label><select id="s-sort" data-stage="sort">${Object.entries(c.sorts).map(([k,l])=>`<option value="${k}" ${(st.sort||c.sortDefault)===k?"selected":""}>${l}</option>`).join("")}</select></div>`;
     h += `<div class="acts"><button class="btn text" type="button" id="sheet-cancel">Hủy</button><button class="btn primary" type="button" id="sheet-apply">Áp dụng</button></div></div></div>`;
     return h;
@@ -701,10 +708,10 @@
     const fresh = blank(); const p = C().presets[st] || {};
     if (st === "typing") { fresh.q = p.q; fresh.applied = ""; }
     if (st === "sheet") {}
-    if (["chips","noresults","error","stale"].includes(st)) { fresh.q = fresh.applied = p.q || ""; Object.assign(fresh.f, p.f || {}); fresh.seg = p.seg || ""; }
-    S.views[S.cat] = fresh;
+    if (["chips","noresults","error","stale"].includes(st)) { fresh.q = fresh.applied = p.q || ""; for (const [k,val] of Object.entries(p.f || {})) fresh.f.set(k, val); fresh.seg = p.seg || ""; }
+    S.views.set(S.cat, fresh);
     if (st === "typing") S.pending = true;
-    if (st === "sheet") S.sheet = {f:{...fresh.f},sort:fresh.sort};
+    if (st === "sheet") S.sheet = {f:new Map(fresh.f),sort:fresh.sort};
     syncCtl(); render();
   }
   function syncCtl(){
@@ -714,8 +721,8 @@
   }
   function toast(msg){ S.toast = msg; render(); setTimeout(()=>{ if (S.toast === msg){ S.toast=""; render(); } }, 5000); }
 
-  document.getElementById("ctl-cat").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.cat = b.dataset.cat; S.detail = null; S.sheet = null; setState("default"); });
-  document.getElementById("ctl-state").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.state==="sheet" && S.vp>=768) { S.vp = 360; } setState(b.dataset.state); });
+  document.getElementById("ctl-cat").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (!setCat(b.dataset.cat)) return; S.detail = null; S.sheet = null; setState("default"); });
+  document.getElementById("ctl-state").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (!STATE_KEYS.includes(b.dataset.state)) return; if (b.dataset.state==="sheet" && S.vp>=768) { S.vp = 360; } setState(b.dataset.state); });
   document.getElementById("ctl-vp").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.vp = Number(b.dataset.vp); if (S.vp >= 768) { S.sheet = null; if (S.state==="sheet") S.state="default"; } syncCtl(); render(); });
 
   device.addEventListener("input", e => { if (e.target.id === "q") { if (S.state==="typing") S.state="default"; syncCtl(); applyQuery(e.target.value); } });
@@ -725,44 +732,44 @@
   });
   device.addEventListener("change", e => {
     const t = e.target, v = V();
-    if (t.dataset.inline) { if (t.dataset.inline === "sort") v.sort = t.value; else v.f[t.dataset.inline] = t.value; S.focus = "#" + t.id; render(); }
-    if (t.dataset.stage) { if (t.dataset.stage === "sort") S.sheet.sort = t.value; else S.sheet.f[t.dataset.stage] = t.value; }
+    if (t.dataset.inline) { if (t.dataset.inline === "sort") v.sort = t.value; else if (isFilterKey(t.dataset.inline)) v.f.set(t.dataset.inline, t.value); S.focus = "#" + t.id; render(); }
+    if (t.dataset.stage) { if (t.dataset.stage === "sort") S.sheet.sort = t.value; else if (isFilterKey(t.dataset.stage)) S.sheet.f.set(t.dataset.stage, t.value); }
   });
   device.addEventListener("click", e => {
     const t = e.target.closest("button,a"); if (!t) { if (e.target.id === "scrim") { S.sheet = null; S.focus = "#open-sheet"; render(); } return; }
     const v = V();
     if (t.id === "q-clear") { v.q = v.applied = ""; S.pending = false; S.focus = "#q"; render(); return; }
-    if (t.id === "open-sheet") { S.sheet = {f:{...v.f},sort:v.sort}; S.focus = "#sheet-h"; render(); const h = device.querySelector("#sheet-h"); if (h){h.tabIndex=-1;h.focus();} return; }
+    if (t.id === "open-sheet") { S.sheet = {f:new Map(v.f),sort:v.sort}; S.focus = "#sheet-h"; render(); const h = device.querySelector("#sheet-h"); if (h){h.tabIndex=-1;h.focus();} return; }
     if (t.id === "sheet-cancel") { S.sheet = null; S.focus = "#open-sheet"; if (S.state==="sheet"){S.state="default";syncCtl();} render(); return; }
-    if (t.id === "sheet-apply") { const f = {}; for (const [k,val] of Object.entries(S.sheet.f)) if (val) f[k]=val; v.f = f; v.sort = S.sheet.sort; S.sheet = null; S.focus = "#open-sheet"; if (S.state==="sheet"){S.state="default";syncCtl();} render(); return; }
+    if (t.id === "sheet-apply") { v.f = new Map([...S.sheet.f].filter(([,val]) => val)); v.sort = S.sheet.sort; S.sheet = null; S.focus = "#open-sheet"; if (S.state==="sheet"){S.state="default";syncCtl();} render(); return; }
     if (t.dataset.chip) {
       const keys = appliedChips(v).map(c=>c.key); const i = keys.indexOf(t.dataset.chip);
-      delete v.f[t.dataset.chip];
+      v.f.delete(t.dataset.chip);
       const rest = keys.filter(k=>k!==t.dataset.chip);
       S.focus = rest.length ? "#chip-" + (rest[i] || rest[rest.length-1]) : (S.vp < 768 ? "#open-sheet" : "#f-" + C().filters[0].key);
       render(); return;
     }
-    if (t.id === "clear-filters") { v.f = {}; S.focus = "#q"; render(); return; }
-    if (t.id === "reset-all") { v.q = v.applied = ""; v.f = {}; v.seg = ""; S.focus = "#q"; if (S.state!=="default"){S.state="default";syncCtl();} render(); return; }
+    if (t.id === "clear-filters") { v.f = new Map(); S.focus = "#q"; render(); return; }
+    if (t.id === "reset-all") { v.q = v.applied = ""; v.f = new Map(); v.seg = ""; S.focus = "#q"; if (S.state!=="default"){S.state="default";syncCtl();} render(); return; }
     if (t.dataset.seg !== undefined) { v.seg = t.dataset.seg; S.focus = `[data-seg="${t.dataset.seg}"]`; render(); return; }
-    if (t.dataset.tab) { S.cat = t.dataset.tab; S.state = "default"; syncCtl(); S.focus = `[data-tab="${t.dataset.tab}"]`; render(); return; }
+    if (t.dataset.tab) { if (!setCat(t.dataset.tab)) return; S.state = "default"; syncCtl(); S.focus = `[data-tab="${t.dataset.tab}"]`; render(); return; }
     if (t.dataset.open) { S.detail = t.dataset.open; S.focus = "#detail-h"; render(); return; }
     if (t.id === "back") { const id = S.detail; S.detail = null; S.focus = `[data-open="${id}"]`; render(); return; }
     if (t.id === "retry" || t.id === "stale-retry") { S.state = "loading"; syncCtl(); render(); setTimeout(()=>{ S.state = "default"; syncCtl(); render(); }, 600); return; }
     if (t.dataset.month) { toast("Bản review chỉ có dữ liệu tháng 12/2026."); return; }
-    if (t.dataset.nav !== undefined) { e.preventDefault(); const map = {1:"assets",2:"cashflow",3:"goals"}; if (map[t.dataset.nav]) { S.cat = map[t.dataset.nav]; S.state="default"; S.detail=null; syncCtl(); render(); } else toast("Màn này nằm trong bản review khác."); return; }
+    if (t.dataset.nav !== undefined) { e.preventDefault(); const navCat = ["", "assets", "cashflow", "goals", ""][Number(t.dataset.nav)]; if (navCat) { setCat(navCat); S.state="default"; S.detail=null; syncCtl(); render(); } else toast("Màn này nằm trong bản review khác."); return; }
   });
 
   /* ---------------- flows ---------------- */
   document.querySelectorAll("[data-flow]").forEach(b => b.addEventListener("click", () => {
     const f = b.dataset.flow;
-    const go = (cat, vp) => { S.cat = cat; S.vp = vp; S.detail = null; S.sheet = null; setState("default"); };
+    const go = (cat, vp) => { setCat(cat); S.vp = vp; S.detail = null; S.sheet = null; setState("default"); };
     if (f === "A") go("assets",360);
     if (f === "B") go("liabilities",360);
     if (f === "C") { go("cashflow",768); }
     if (f === "D") go("goals",1440);
-    if (f === "E") { go("assets",360); const v = V(); v.sort = "name"; v.q = v.applied = "kim cuong"; v.f = {currency:"VND"}; render(); }
-    if (f === "F") { go("liabilities",360); S.views.liabilities.q = S.views.liabilities.applied = "thao dien"; S.state = "error"; syncCtl(); render(); }
+    if (f === "E") { go("assets",360); const v = V(); v.sort = "name"; v.q = v.applied = "kim cuong"; v.f = new Map([["currency","VND"]]); render(); }
+    if (f === "F") { go("liabilities",360); const lv = S.views.get("liabilities"); lv.q = lv.applied = "thao dien"; S.state = "error"; syncCtl(); render(); }
     document.getElementById("screens").scrollIntoView({behavior:"smooth"});
   }));
 
@@ -781,9 +788,9 @@
 
   /* ---------------- deep link: #screens?cat=goals&state=noresults&vp=1440 ---------------- */
   const qs = new URLSearchParams(location.hash.split("?")[1] || "");
-  if (qs.get("cat") && CATS[qs.get("cat")]) S.cat = qs.get("cat");
+  setCat(qs.get("cat"));
   if (["360","768","1440"].includes(qs.get("vp"))) S.vp = Number(qs.get("vp"));
-  setState(qs.get("state") || "default");
+  setState(STATE_KEYS.includes(qs.get("state")) ? qs.get("state") : "default");
   if (qs.get("capture")) { document.body.classList.add("capture"); render(); }
   else if (location.hash.startsWith("#screens")) document.getElementById("screens").scrollIntoView();
 })();

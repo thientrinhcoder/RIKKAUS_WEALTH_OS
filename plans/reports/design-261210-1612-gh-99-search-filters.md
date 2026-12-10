@@ -72,6 +72,12 @@ Theo `AGENTS.md`, đây là artifact design-only nên bỏ qua lint, test và co
   - Select sắp xếp bị cắt chữ ở 1440px.
   - Tiêu đề lỗi Mục tiêu lặp chữ thành "danh mục mục tiêu". Giờ dùng `danh sách mục tiêu` như code, và spec đã ghi rõ.
 - Server tĩnh port 8191 đã tắt sau khi chụp.
+- CodeQL trên PR báo 18 alert trong JS của mockup: `js/remote-property-injection` và
+  `js/prototype-polluting-assignment`. Nguyên nhân là state được ghi bằng key lấy từ `data-*` và
+  hash URL. Bản sửa giữ state theo danh mục và bộ lọc trong `Map`, và kiểm tra key danh mục, trạng
+  thái và bộ lọc bằng allowlist. Chạy lại luồng A–F cho kết quả giống hệt trước. Deep link
+  `cat=__proto__&state=constructor` rơi về mặc định và không có lỗi console. UI không đổi nên không
+  chụp lại.
 
 Cổng hoàn thành là PO duyệt bằng mắt trên trang review.
 
