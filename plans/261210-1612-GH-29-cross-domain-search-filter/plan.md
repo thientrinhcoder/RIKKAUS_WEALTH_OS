@@ -65,7 +65,7 @@ Quy tắc chung mọi catalog:
 |---|---|---|---|---|---|
 | 1 | Spec design và review HTML | [phase-01-design-spec.md](phase-01-design-spec.md) | #99 | `docs/design-guidelines/08-forms-data-entry.md`, `docs/search-basic-filters-review.html`, `docs/review-index.html` | pending |
 | 2 | Goals search/filter/sort | [phase-02-goals-search-filter.md](phase-02-goals-search-filter.md) | #100 | `apps/mobile/src/features/goals/*`, `apps/mobile/src/app/(app)/goals/**` (chỉ khi cần), `docs/manual-test-guide-goals-search-filters.md` | pending |
-| 3 | Đồng bộ ba catalog + asset symbol | [phase-03-catalog-alignment-symbol.md](phase-03-catalog-alignment-symbol.md) | #100 (+ BE) | `apps/mobile/src/features/{assets,liabilities,cash-flow}/*`, `services/api/.../assets/domain/AssetSearchImpl.java`, `services/api` OpenAPI, `docs/api-contract-conventions.md`, `docs/manual-test-guide-search-filters.md` | pending |
+| 3 | Đồng bộ ba catalog + asset symbol | [phase-03-catalog-alignment-symbol.md](phase-03-catalog-alignment-symbol.md) | #100 (+ BE) | `apps/mobile/src/features/{assets,liabilities,cash-flow}/*`, `services/api/.../assets/domain/AssetSearchImpl.java`, `services/api` OpenAPI, `docs/api-contract-conventions.md`, `docs/manual-test-guide-search-filters.md` | done |
 
 Không phase nào được sửa `apps/mobile/src/components/**` (primitive #117). Nếu phát hiện lỗi primitive,
 ghi vào report và báo controller, không tự sửa. File sinh từ OpenAPI phía mobile (nếu đổi) thuộc phase 3.

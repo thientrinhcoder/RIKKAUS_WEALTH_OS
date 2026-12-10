@@ -184,12 +184,12 @@ Run these on the web build against the local API, signed in through the developm
   change and confirm the bundle is fresh.
 - Two users through the development sign-in, `An Nguyễn` (`an.nguyen@example.com`) and
   `Bích Trần` (`bich.tran@example.com`), then their bearer tokens for the API creates.
-- An's data: the four securities above plus `Căn hộ Thảo Điền` (6.100.000.000 ₫, `REAL_ESTATE`,
+- An's data: An's three securities above plus `Căn hộ Thảo Điền` (6.100.000.000 ₫, `REAL_ESTATE`,
   institution `Sổ hồng cá nhân`) and `Tài khoản Vietcombank` (`BANK_ACCOUNT`, 412.500.000 ₫);
   liabilities `Vay mua nhà Vietcombank` (`BANK_LOAN`, 905.000.000 ₫, notes `Lãi thả nổi từ 2027`)
   and `Thẻ tín dụng An Tín` (`CREDIT_CARD_BALANCE`, 18.400.000 ₫); cash-flow `Học phí học kỳ 1 trường Quốc tế
   Á Châu` (`EXPENSE`, `EDUCATION`, 12.500.000 ₫, one time, this month) and `Lương tháng`
-  (`INCOME`, `SALARY`, 68.000.000 ₫, monthly). Bích has one `Cổ phiếu FPT`.
+  (`INCOME`, `SALARY`, 68.000.000 ₫, monthly). Bích has the fourth, her own `Cổ phiếu FPT`.
 
 ### Contract the screens must show
 
