@@ -22,11 +22,13 @@ describe('semantic color roles', () => {
       focus: '#1F4E8C',
       rule: '#121A26',
       goldLight: '#C9A66B',
+      createAction: '#15803D',
+      createActionPressed: '#166534',
     });
   });
 
   it('exposes exactly the nineteen roles the contract names', () => {
-    expect(Object.keys(colors)).toHaveLength(19);
+    expect(Object.keys(colors)).toHaveLength(21);
   });
 });
 

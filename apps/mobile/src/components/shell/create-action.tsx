@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text, TouchableRipple } from 'react-native-paper';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon, Text, TouchableRipple } from 'react-native-paper';
 
-import { ActionButton } from '@/components/action';
 import { BottomSheet } from '@/components/overlay';
-import { radius, sizing, spacing } from '@/ui/tokens';
+import { elevation, surfaceElevation } from '@/ui/elevation';
+import { colors, radius, sizing, spacing } from '@/ui/tokens';
 import { useAppTheme } from '@/ui/theme';
 
 /**
@@ -46,14 +46,7 @@ export function CreateAction({ onSelectRecordType }: CreateActionProps) {
 
   return (
     <View testID="shell-create-action">
-      <ActionButton
-        icon="plus"
-        onPress={() => setOpen(true)}
-        testID="shell-create-trigger"
-        variant="primary"
-      >
-        Thêm
-      </ActionButton>
+      <CreateFab onPress={() => setOpen(true)} />
 
       <BottomSheet
         accessibilityLabel="Thêm bản ghi"
@@ -86,6 +79,32 @@ export function CreateAction({ onSelectRecordType }: CreateActionProps) {
 }
 
 /**
+ * The round green button floating over the content, showing only a plus (section 6.2, Product
+ * Owner decision 2026-12-11). The word "Thêm" left the face of the button but stays its
+ * accessible name, so a screen reader still announces it.
+ */
+function CreateFab({ onPress }: { onPress: () => void }) {
+  const shadow = surfaceElevation(elevation.raisedCard);
+
+  return (
+    <Pressable
+      accessibilityLabel="Thêm"
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.fab,
+        { backgroundColor: pressed ? colors.createActionPressed : colors.createAction },
+        { elevation: shadow.level },
+        shadow.style,
+      ]}
+      testID="shell-create-trigger"
+    >
+      <Icon color={colors.surface} size={28} source="plus" />
+    </Pressable>
+  );
+}
+
+/**
  * A record-type choice: sentence case on a bordered row, unlike the uppercase action buttons,
  * matching the design's sheet options.
  */
@@ -114,6 +133,13 @@ function OptionRow({
 }
 
 const styles = StyleSheet.create({
+  fab: {
+    alignItems: 'center',
+    borderRadius: sizing.createActionSize / 2,
+    height: sizing.createActionSize,
+    justifyContent: 'center',
+    width: sizing.createActionSize,
+  },
   options: {
     gap: spacing.sm,
     marginTop: spacing.sm,

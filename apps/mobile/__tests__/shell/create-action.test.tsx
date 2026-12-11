@@ -13,10 +13,10 @@ async function openSheet() {
 }
 
 describe('the Thêm action', () => {
-  it('carries a visible text label, not an icon alone', async () => {
+  it('is a plus-only button whose accessible name stays Thêm', async () => {
     await renderWithProviders(<CreateAction onSelectRecordType={jest.fn()} />);
 
-    expect(screen.getByText('Thêm')).toBeTruthy();
+    expect(screen.queryByText('Thêm')).toBeNull();
     expect(screen.getByRole('button', { name: 'Thêm' })).toBeTruthy();
   });
 

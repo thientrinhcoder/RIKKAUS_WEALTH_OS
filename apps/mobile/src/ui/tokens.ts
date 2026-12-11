@@ -30,6 +30,12 @@ export const colors = {
   rule: '#121A26',
   /** Decorative rule under the navy top app bar; never text on a light surface. */
   goldLight: '#C9A66B',
+  /**
+   * The round Thêm button, section 6.2 (Product Owner decision, 2026-12-11). It shares the success
+   * green's value but is its own role, so a later change to either does not move the other.
+   */
+  createAction: '#15803D',
+  createActionPressed: '#166534',
 } as const;
 
 export type ColorRole = keyof typeof colors;
@@ -83,6 +89,8 @@ export const sizing = {
   /** The navy top app bar, section 5.3.1. */
   topAppBarHeight: 64,
   avatar: 40,
+  /** The round Thêm button, section 6.2. */
+  createActionSize: 56,
 } as const;
 
 export const radius = {

@@ -36,9 +36,12 @@ a separate focusable element. No badge is required for MVP 0.
 
 ### 6.2 Global create action
 
-A labeled **Thêm** action remains reachable from the lower thumb zone. It is pinned bottom-right
-above the bottom navigation on phones, and bottom-left of the content area on tablet and desktop.
-It opens the **Thêm bản ghi** sheet, with a short description and a **Hủy** button, for:
+A floating **Thêm** action remains reachable from the lower thumb zone. It is a 56pt circle in
+`color.createAction` green that shows only a white plus icon; `Thêm` is its accessible name, not
+visible text (Product Owner decision, 2026-12-11). This is the second exception to section 5.4's
+rule that icons carry a text label: the plus is the universal create symbol and the button sits
+alone. It is pinned bottom-right above the bottom navigation on phones, and bottom-left of the
+content area on tablet and desktop. It opens the **Thêm bản ghi** sheet, with a short description and a **Hủy** button, for:
 
 - Tài sản.
 - Công nợ.

@@ -29,6 +29,7 @@ and cross-platform rendering are verified.
 | `color.focus` | `#1F4E8C` | Visible focus ring |
 | `color.rule` | `#121A26` | Section-head and table rules |
 | `color.goldLight` | `#C9A66B` | Decorative rule under the navy top app bar; never text on a light surface |
+| `color.createAction` | `#15803D` | Fill of the round **Thêm** button only (section 6.2); pressed `#166534`. Not a CTA or status colour elsewhere |
 | `color.scrim` | `rgba(10, 34, 64, 0.62)` | Modal and sheet backdrop |
 
 Light mode is the required MVP baseline. A dark theme is not implied by this document. If dark

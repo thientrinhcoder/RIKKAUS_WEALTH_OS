@@ -46,6 +46,11 @@ export function DatePicker({ value, onChange, onDismiss, testID }: DatePickerPro
     'data-testid': testID,
     max: '2100-12-31',
     min: '1900-01-01',
+    /**
+     * The picker closes on blur, never on change. iOS Safari fills an empty date input with today
+     * and reports that as a change the moment its wheel opens, so closing on change dismissed the
+     * wheel before anyone could choose. Each later turn of the wheel is a change too.
+     */
     onBlur: onDismiss,
     onChange: (event: { target: { value: string } }) => {
       if (event.target.value !== '') {

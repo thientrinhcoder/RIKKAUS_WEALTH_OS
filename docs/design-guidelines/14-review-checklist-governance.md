@@ -74,3 +74,8 @@ applicable items:
   [part 11](11-component-states.md). It is the only new shared component for membership and the
   admin portal. Product Owner acceptance is pending on the review board
   [`membership-admin-portal-review.html`](../membership-admin-portal-review.html).
+- 2026-12-11: the Product Owner replaced the labelled navy **Thêm** button with a round green
+  floating button that shows only a plus (section 6.2), because the wide labelled button read as
+  clutter in the middle of the screen. `color.createAction` (`#15803D`, pressed `#166534`) is
+  reserved for that button; white on it clears 4.5:1. It departs from part 1's navy primary
+  action rule for this one control only.
