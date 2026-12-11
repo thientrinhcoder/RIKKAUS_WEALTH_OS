@@ -8,7 +8,7 @@ import { sizing, spacing } from '@/ui/tokens';
 
 import { GoalForm } from './goal-form';
 import { goalToFormValues, toGoalBody } from './goal-form-model';
-import { GOAL_LIST_ROUTE } from './goal-list-screen';
+import { goalListHref } from './goal-list-memory';
 import { useGoalQuery, useUpdateGoalMutation } from './goal-queries';
 
 /**
@@ -39,7 +39,7 @@ export function GoalEditScreen({ goalId }: { goalId: string }) {
     return (
       <AssetLoadFailure
         error={query.error}
-        onBackToList={() => router.replace(GOAL_LIST_ROUTE)}
+        onBackToList={() => router.replace(goalListHref() as never)}
         onRetry={() => void query.refetch()}
         testID="goal-edit"
       />

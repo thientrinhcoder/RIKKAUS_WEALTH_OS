@@ -21,7 +21,8 @@ import {
 } from './goal-catalog';
 import { GoalForm } from './goal-form';
 import { toGoalBody } from './goal-form-model';
-import { GOAL_CREATE_ROUTE, GOAL_LIST_ROUTE } from './goal-list-screen';
+import { goalListHref } from './goal-list-memory';
+import { GOAL_CREATE_ROUTE } from './goal-list-screen';
 import { TemplatePrefiller } from './goal-prefill';
 import { useCreateGoalMutation, useGoalTemplatesQuery } from './goal-queries';
 import type { GoalTemplate } from './goal-schema';
@@ -116,7 +117,7 @@ export function GoalCreateScreen({ type }: { type: string | undefined }) {
   const create = useCreateGoalMutation();
   const theme = useAppTheme();
 
-  const toList = () => router.replace(GOAL_LIST_ROUTE);
+  const toList = () => router.replace(goalListHref() as never);
   const chosen = isGoalType(type) ? type : null;
 
   /** Only the picker has a back control; the form leaves through its own `Hủy`, which guards drafts. */

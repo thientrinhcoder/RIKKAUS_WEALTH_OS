@@ -1,8 +1,15 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { useApiClient, type ApiClient, type ContractSchemas } from '@/api';
 import { DeletionImpactSchema, type DeletionImpact } from '@/features/assets/asset-schema';
 
+import type { GoalSort, GoalType } from './goal-catalog';
 import {
   GoalListSchema,
   GoalResponseSchema,
@@ -14,6 +21,15 @@ import {
 
 export type GoalBody = ContractSchemas['GoalRequest'];
 
+/** What the server narrows; the projection status is narrowed on the client, not here. */
+export interface GoalListParams {
+  q: string;
+  type: readonly GoalType[];
+  sort: GoalSort;
+}
+
+export const DEFAULT_GOAL_SORT: GoalSort = 'targetDate';
+
 /**
  * Query keys. Every goal key starts with `['goals']`, so one invalidation refreshes every list and
  * detail. The projection (#88) reads `['goal-projections']`, a derived view of the same records,
@@ -22,25 +38,38 @@ export type GoalBody = ContractSchemas['GoalRequest'];
 export const goalKeys = {
   all: ['goals'] as const,
   lists: () => [...goalKeys.all, 'list'] as const,
+  list: (params: GoalListParams) => [...goalKeys.lists(), params] as const,
   detail: (goalId: string) => [...goalKeys.all, 'detail', goalId] as const,
   templates: ['goal-templates'] as const,
 };
 
 export const GOAL_PROJECTIONS_KEY = ['goal-projections'] as const;
 
-export function useGoalListQuery() {
+/** Only what differs from the default is sent, so an unnarrowed list is the plain request. */
+function listQuery(params: GoalListParams) {
+  return {
+    q: params.q.trim() === '' ? undefined : params.q.trim(),
+    type: params.type.length === 0 ? undefined : [...params.type],
+    sort: params.sort === DEFAULT_GOAL_SORT ? undefined : params.sort,
+  };
+}
+
+export function useGoalListQuery(params: GoalListParams) {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: goalKeys.lists(),
+    queryKey: goalKeys.list(params),
     queryFn: async ({ signal }) => {
       const { data } = await client.request('get', '/api/v1/goals', {
+        query: listQuery(params),
         schema: GoalListSchema,
         signal,
       });
 
       return data.map(toGoal);
     },
+    /** A new search keeps the previous result on screen instead of flashing a skeleton. */
+    placeholderData: keepPreviousData,
   });
 }
 
