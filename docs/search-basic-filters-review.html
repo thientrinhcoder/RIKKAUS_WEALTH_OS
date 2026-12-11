@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rikkaus Wealth OS | Tìm kiếm & bộ lọc cơ bản</title>
+  <meta name="theme-color" content="#0A2240">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,500&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--canvas:#F6F4EF;--surface:#FFFFFF;--subtle:#F1EEE7;--ink:#121A26;--muted:#5A6472;--border:#DDD8CD;--rule:#121A26;--control:#858992;--navy:#0A2240;--primary:#0F2E57;--pressed:#0A2240;--primary-soft:#E8EDF4;--gold:#8A6A3F;--gold-light:#C9A66B;--success:#15803D;--warning:#8A5A00;--error:#A6192E;--info:#1F4E8C;--focus:#1F4E8C;--scrim:rgba(10,34,64,.62);--font:"Inter","Segoe UI",system-ui,sans-serif;--display:"Source Serif 4","Source Serif Pro",Georgia,serif;--raised:0 1px 2px rgba(10,34,64,.06),0 8px 24px rgba(10,34,64,.08);--modal:0 24px 48px rgba(10,34,64,.28)}
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--canvas);color:var(--ink);font:400 16px/24px var(--font)}
+    body{overflow-x:hidden}
+    a{color:var(--primary)}
+    :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .fig{font-variant-numeric:tabular-nums}
+    h1,h2,h3,h4{margin:0}
+    p{margin:0}
+    .wrap{max-width:1560px;margin:0 auto;padding:0 16px}
+    /* ---- review header ---- */
+    .rv-head{background:var(--navy);color:#fff;border-bottom:2px solid var(--gold-light)}
+    .rv-head .wrap{padding-top:20px;padding-bottom:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end}
+    .rv-head .mark{font:500 13px/16px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--gold-light)}
+    .rv-head h1{font:300 28px/36px var(--display);margin-top:4px}
+    .rv-head .badge{margin-left:auto;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;border:1px solid rgba(255,255,255,.4);padding:6px 10px}
+    .rv-nav{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+    .rv-nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:6px;padding-bottom:6px}
+    .rv-nav a{white-space:nowrap;font-size:14px;line-height:20px;padding:10px 12px;text-decoration:none;color:var(--ink);border-bottom:2px solid transparent}
+    .rv-nav a:hover{border-bottom-color:var(--primary)}
+    section.rv{padding:32px 0;border-bottom:1px solid var(--border)}
+    .rv h2{font:600 20px/28px var(--font);display:flex;gap:12px;align-items:baseline}
+    .rv h2 .num{font:400 14px/20px var(--display);color:var(--gold);letter-spacing:.1em}
+    .rv .lead{color:var(--muted);font-size:14px;line-height:20px;margin-top:6px;max-width:860px}
+    .card{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--navy);border-radius:2px;padding:20px}
+    .grid{display:grid;gap:16px}
+    .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+    .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    table.mx{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;background:var(--surface)}
+    table.mx th,table.mx td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--border)}
+    table.mx th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule)}
+    .tbl{overflow-x:auto;border:1px solid var(--border)}
+    code{font-size:13px;background:var(--subtle);padding:1px 4px;border-radius:2px}
+    .muted{color:var(--muted)}
+    .small{font-size:14px;line-height:20px}
+    .tiny{font-size:12px;line-height:16px}
+    /* ---- stage controls ---- */
+    .controls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;margin:20px 0 16px}
+    .ctl-group{display:flex;flex-direction:column;gap:6px}
+    .ctl-group>span{font-size:12px;line-height:16px;font-weight:500;color:var(--muted)}
+    .seg{display:flex;flex-wrap:wrap;border:1px solid var(--control);border-radius:2px;background:var(--surface)}
+    .seg button{font:600 12px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;min-height:40px;padding:8px 12px;border:0;border-right:1px solid var(--border);background:transparent;color:var(--primary);cursor:pointer}
+    .seg button:last-child{border-right:0}
+    .seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+    .url{margin-top:12px;font:400 13px/20px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--border);padding:8px 12px;overflow-wrap:anywhere}
+    .url b{color:var(--muted);font-weight:500;font-family:var(--font)}
+    .note{margin-top:8px;font-size:14px;line-height:20px;color:var(--muted)}
+    #fit{position:relative}
+    #device{transform-origin:top left;background:var(--canvas);border:1px solid var(--control);box-shadow:var(--raised);position:relative;overflow:hidden;display:flex;flex-direction:column}
+    /* ======================= APP ======================= */
+    .app{font:400 16px/24px var(--font);color:var(--ink);display:flex;flex-direction:column;height:100%}
+    .topbar{height:64px;flex:none;background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:2px solid var(--gold-light)}
+    .topbar .wm{font:500 15px/20px var(--display);letter-spacing:.22em;text-transform:uppercase}
+    .topbar .rt{font-size:14px;line-height:20px;color:rgba(255,255,255,.8);border-left:1px solid rgba(255,255,255,.3);padding-left:12px}
+    .topbar .av{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:14px;font-weight:600;background:transparent;color:#fff}
+    .body{flex:1;display:flex;min-height:0}
+    .side{flex:none;background:var(--surface);border-right:1px solid var(--border);display:none}
+    .side ul{list-style:none;margin:0;padding:12px 0}
+    .side a{display:flex;align-items:center;gap:12px;padding:12px 20px;color:var(--ink);text-decoration:none;font-size:14px;line-height:20px;min-height:44px}
+    .side a[aria-current="page"]{background:var(--primary-soft);box-shadow:inset 2px 0 0 var(--navy);font-weight:600;color:var(--primary)}
+    .ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    .main{flex:1;overflow-y:auto;min-width:0}
+    .content{padding:16px 16px 140px;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+    .bnav{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:flex}
+    .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 10px;font-size:11px;line-height:14px;text-align:center;color:var(--muted);text-decoration:none;min-height:56px}
+    .bnav a[aria-current="page"]{color:var(--primary);font-weight:600;box-shadow:inset 0 2px 0 var(--navy)}
+    .fab{position:absolute;right:16px;bottom:76px;background:var(--primary);color:#fff;border:0;min-height:48px;padding:0 20px;font:600 12px/16px var(--font);letter-spacing:.09em;text-transform:uppercase;border-radius:2px;box-shadow:var(--raised);display:flex;gap:8px;align-items:center}
+    /* tablet / desktop modes */
+    .vp-768 .side{display:block;width:96px}
+    .vp-768 .side a{flex-direction:column;gap:4px;padding:12px 4px;font-size:11px;line-height:14px;text-align:center}
+    .vp-768 .side a[aria-current="page"]{box-shadow:inset 2px 0 0 var(--navy)}
+    .vp-1440 .side{display:block;width:240px}
+    .vp-768 .bnav,.vp-1440 .bnav{display:none}
+    .vp-768 .content,.vp-1440 .content{padding:24px 24px 96px}
+    .vp-1440 .content{padding:32px 32px 96px}
+    .vp-768 .fab,.vp-1440 .fab{bottom:24px;right:auto;left:120px}
+    .vp-1440 .fab{left:264px}
+    .screen-head h1{font:600 24px/32px var(--font)}
+    .screen-head p{font-size:14px;line-height:20px;color:var(--muted);margin-top:4px}
+    .tabs{display:flex;border-bottom:1px solid var(--border)}
+    .tabs button{flex:none;min-height:44px;padding:10px 16px;border:0;background:transparent;font:500 14px/20px var(--font);color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+    .tabs button[aria-selected="true"]{color:var(--primary);font-weight:600;border-bottom-color:var(--navy)}
+    .sum{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--navy);border-radius:2px;padding:16px 20px}
+    .sum .lbl{font-size:12px;line-height:16px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .sum .val{font:600 22px/30px var(--font);font-variant-numeric:tabular-nums;margin-top:4px}
+    .sum .meta{font-size:14px;line-height:20px;color:var(--muted);margin-top:4px}
+    .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .sum3 .val{font-size:16px;line-height:24px}
+    .vp-360 .sum3{grid-template-columns:1fr;gap:4px}
+    .vp-360 .sum3>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+    .vp-360 .sum3 .val{margin-top:0}
+    /* filter bar */
+    .fbar{display:flex;flex-direction:column;gap:8px}
+    .frow{display:flex;gap:8px;align-items:flex-end}
+    .field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+    .field label{font-size:12px;line-height:16px;font-weight:500;color:var(--muted)}
+    .sbox{position:relative}
+    .sbox .ico{position:absolute;left:12px;top:14px;color:var(--muted)}
+    .sbox input{width:100%;min-height:48px;padding:12px 48px 12px 40px;border:1px solid var(--control);border-radius:2px;background:var(--surface);font:400 16px/24px var(--font);color:var(--ink)}
+    .sbox input:focus{border-color:var(--focus);outline:2px solid var(--focus);outline-offset:0}
+    .sbox .clr{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+    .btn{min-height:48px;padding:0 16px;border:1px solid var(--primary);border-radius:2px;background:var(--surface);color:var(--primary);font:600 12px/16px var(--font);letter-spacing:.09em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+    .btn.primary{background:var(--primary);color:#fff}
+    .btn.text{border-color:transparent;background:transparent;padding:0 8px;min-height:44px}
+    .btn.active{background:var(--primary-soft)}
+    .inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
+    select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--control);border-radius:2px;background:var(--surface);font:400 16px/24px var(--font);color:var(--ink)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .chip{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 0 0 12px;border:1px solid var(--control);border-radius:2px;background:var(--primary-soft);font-size:14px;line-height:20px;color:var(--primary)}
+    .chip button{width:36px;height:36px;border:0;background:transparent;color:var(--primary);display:grid;place-items:center;cursor:pointer;position:relative}
+    .chip button::after{content:"";position:absolute;inset:-4px}
+    .count{font-size:14px;line-height:20px;color:var(--muted);min-height:20px}
+    .segc{display:flex;border:1px solid var(--control);border-radius:2px;background:var(--surface);overflow-x:auto}
+    .segc button{flex:1 0 auto;min-height:44px;padding:8px 12px;border:0;border-right:1px solid var(--border);background:transparent;font:500 14px/20px var(--font);color:var(--ink);cursor:pointer;white-space:nowrap}
+    .segc button:last-child{border-right:0}
+    .segc button[aria-pressed="true"]{background:var(--primary-soft);color:var(--primary);font-weight:600;box-shadow:inset 0 -2px 0 var(--navy)}
+    .vp-360 .segc.four{display:grid;grid-template-columns:1fr 1fr}
+    .vp-360 .segc.four button{border-bottom:1px solid var(--border)}
+    .vp-360 .segc.four button:nth-child(2n){border-right:0}
+    .vp-360 .segc.four button:nth-child(n+3){border-bottom:0}
+    .period{display:flex;align-items:center;gap:8px}
+    .period strong{flex:1;text-align:center;font-weight:600}
+    .icon-btn{width:44px;height:44px;border:1px solid var(--control);border-radius:2px;background:var(--surface);color:var(--primary);display:grid;place-items:center;cursor:pointer}
+    /* list */
+    .group{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--navy);border-radius:2px}
+    .group-h{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--border)}
+    .group-h h3{font:600 16px/24px var(--font)}
+    .group-h .gm{font-size:12px;line-height:16px;color:var(--muted)}
+    .group-h .gv{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+    .row{display:flex;gap:12px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;background:transparent;width:100%;text-align:left;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit}
+    .row:last-child{border-bottom:0}
+    .row:hover{background:var(--subtle)}
+    .row .t{font-weight:600}
+    .row .m{font-size:14px;line-height:20px;color:var(--muted)}
+    .row .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .row .v small{display:block;font-weight:400;font-size:12px;line-height:16px;color:var(--muted);white-space:normal;max-width:180px}
+    .vp-360 .row{flex-direction:column;gap:4px}
+    .vp-360 .row .v{text-align:left}
+    .vp-360 .row .v small{max-width:none}
+    mark{background:#F4E7C8;color:inherit;padding:0 1px}
+    .pill{display:inline-flex;align-items:center;gap:6px;font:600 11px/16px var(--font);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border:1px solid;border-radius:2px;white-space:nowrap}
+    .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+    .pill.ok{color:var(--success);background:#E7F4EC;border-color:#A7D7B8}
+    .pill.warn{color:var(--warning);background:#FBEFD9;border-color:#E8C98A}
+    .pill.bad{color:var(--error);background:#F9E6E9;border-color:#E3A6B0}
+    .pill.none{color:var(--info);background:var(--primary-soft);border-color:#B8C7DC}
+    .gcard .row{cursor:pointer}
+    .gline{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+    .sub-h{font-size:14px;line-height:20px;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--subtle)}
+    /* states */
+    .state{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--navy);border-radius:2px;padding:24px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+    .state h3{font:600 18px/24px var(--font)}
+    .state p{font-size:14px;line-height:20px;color:var(--muted)}
+    .state .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .state.err{border-top-color:var(--error)}
+    .state.err h3{color:var(--error);display:flex;gap:8px;align-items:center}
+    .banner{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;background:#FBEFD9;border:1px solid #E8C98A;border-left:3px solid var(--warning);border-radius:2px;font-size:14px;line-height:20px}
+    .banner strong{display:block;color:var(--warning)}
+    .banner .btn{margin-left:auto;min-height:44px;border-color:var(--warning);color:var(--warning)}
+    .vp-360 .banner{flex-wrap:wrap}
+    .vp-360 .banner .btn{margin-left:0}
+    .skel{display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--surface);border:1px solid var(--border)}
+    .skel i{display:block;height:16px;border:1px solid var(--border);background:var(--subtle)}
+    .busy .list-region{opacity:.72}
+    /* sheet */
+    .scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:4}
+    .sheet{background:var(--surface);width:100%;border-top:3px solid var(--navy);border-radius:4px 4px 0 0;box-shadow:var(--modal);padding:32px 24px 24px;display:flex;flex-direction:column;gap:16px;max-height:86%;overflow-y:auto}
+    .sheet h2{font:600 18px/24px var(--font)}
+    .sheet .acts{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);padding-top:16px}
+    .sheet .hint{font-size:14px;line-height:20px;color:var(--muted)}
+    .detail{display:flex;flex-direction:column;gap:12px}
+    .toast{position:absolute;left:16px;right:16px;bottom:140px;background:var(--ink);color:#fff;padding:12px 16px;font-size:14px;line-height:20px;border-radius:2px;z-index:6}
+    .vp-768 .toast,.vp-1440 .toast{left:auto;right:24px;bottom:24px;max-width:420px}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    /* tokens / components */
+    .sw{display:flex;gap:10px;align-items:center;font-size:13px;line-height:18px}
+    .sw i{width:28px;height:28px;border:1px solid var(--border);flex:none}
+    .flow ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:20px}
+    .flow ol li{margin-bottom:4px}
+    .flow .btn{margin-top:12px}
+    .po select{min-height:40px;padding:6px 8px;font-size:14px}
+    .cap{display:none}
+    .capture .cap{display:block;font:600 13px/20px var(--font);padding:6px 12px;background:var(--navy);color:#fff}
+    .capture .wrap{padding:0}.capture section.rv{padding:0;border:0}
+    .capture #screens>.wrap>h2,.capture #screens .lead,.capture .controls,.capture .note{display:none}
+    .capture .url{margin:0;border-width:1px 0 0}
+    .capture #device{border:0;box-shadow:none}
+    .capture #device.tall{height:auto!important;min-height:780px}
+    .capture #device.tall .main{overflow:visible}
+    .capture .rv-head,.capture .rv-nav,.capture section.rv:not(#screens),.capture .disclaimer{display:none}
+    .disclaimer{font-size:12px;line-height:16px;color:var(--muted);padding:24px 0 40px}
+  </style>
+</head>
+<body>
+<header class="rv-head">
+  <div class="wrap">
+    <div>
+      <div class="mark">Rikkaus · Design #99</div>
+      <h1>Tìm kiếm & bộ lọc cơ bản trên bốn danh mục</h1>
+    </div>
+    <span class="badge">Bản review thiết kế · dữ liệu và hành vi mô phỏng</span>
+  </div>
+</header>
+<nav class="rv-nav" aria-label="Các phần của bản review">
+  <div class="wrap">
+    <a href="#ux">1 · Cấu trúc UX</a>
+    <a href="#tokens">2 · Design system</a>
+    <a href="#components">3 · Component</a>
+    <a href="#screens">4 · Màn hình</a>
+    <a href="#flows">5 · Luồng</a>
+    <a href="#interactions">6 · Tương tác mô phỏng</a>
+    <a href="#po">Duyệt của PO</a>
+  </div>
+</nav>
+
+<main>
+<!-- ============ 1. UX structure ============ -->
+<section class="rv" id="ux"><div class="wrap">
+  <h2><span class="num">01</span>Cấu trúc UX và ma trận danh mục</h2>
+  <p class="lead">Bốn danh mục dùng chung một thanh tìm kiếm (<code>SearchField</code> + <code>FilterBar</code>) và một sheet bộ lọc (<code>FilterSheet</code>) của #117. Mỗi danh mục chỉ khác nhau ở nhãn ô tìm, trường được đọc, bộ lọc và cách sắp xếp. Nguồn: guideline mục 8.2, quyết định PO ngày 10/12/2026.</p>
+  <div class="tbl" style="margin-top:16px">
+    <table class="mx">
+      <thead><tr><th>Danh mục</th><th>Nhãn ô tìm</th><th>Tìm trong</th><th>Bộ lọc</th><th>Sắp xếp (mặc định in đậm)</th><th>Trên URL</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Tài sản</strong><br><span class="muted tiny">Tài sản &amp; Nợ › Tài sản</span></td><td>Tìm theo tên, mã, tổ chức hoặc ghi chú</td><td>tên, mã (symbol), tổ chức, ghi chú</td><td>Danh mục, Tiền tệ, Thanh khoản</td><td><strong>Ngày định giá mới nhất</strong>, Ngày định giá cũ nhất, Tên A–Z, Tên Z–A</td><td><code>q category currency liquidity sort</code></td></tr>
+        <tr><td><strong>Công nợ</strong><br><span class="muted tiny">Tài sản &amp; Nợ › Công nợ</span></td><td>Tìm theo tên hoặc ghi chú</td><td>tên, ghi chú</td><td>Danh mục, Tiền tệ</td><td><strong>Thanh toán tiếp theo sớm nhất</strong>, Thanh toán tiếp theo muộn nhất, Tên A–Z, Tên Z–A</td><td><code>q category currency sort</code></td></tr>
+        <tr><td><strong>Dòng tiền</strong></td><td>Tìm theo ghi chú</td><td>ghi chú</td><td>Segment Thu nhập / Chi phí, Thời điểm, Danh mục, Tiền tệ; tháng nằm ở điều khiển kỳ</td><td><strong>Ngày hiệu lực mới nhất</strong> (không có điều khiển sắp xếp)</td><td><code>month q entryType timing category currency</code></td></tr>
+        <tr><td><strong>Mục tiêu</strong></td><td>Tìm theo tên mục tiêu</td><td>tên</td><td>Loại mục tiêu; segment trạng thái lọc phía client</td><td><strong>Ngày đích gần nhất</strong>, Ngày đích xa nhất, Tên A–Z, Tên Z–A</td><td><code>q type status sort</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3 class="small" style="font-weight:600">Điểm vào và đường quay lại</h3><p class="small muted" style="margin-top:6px">Mỗi danh mục là một màn trong điều hướng chính. Bấm một dòng mở chi tiết; <em>Quay lại</em> trả về đúng từ khóa, bộ lọc, trạng thái và sắp xếp vì tất cả nằm trên URL.</p></div>
+    <div class="card"><h3 class="small" style="font-weight:600">Ranh giới modal</h3><p class="small muted" style="margin-top:6px">Dưới 768px bộ lọc nằm trong bottom sheet, chỉ áp dụng khi bấm <strong>Áp dụng</strong>. Hủy, chạm nền, Escape hoặc back đều bỏ thay đổi đang chọn. Segment luôn nằm trên màn, không vào sheet.</p></div>
+    <div class="card"><h3 class="small" style="font-weight:600">Thứ tự kết quả</h3><p class="small muted" style="margin-top:6px">Kết quả theo đúng thứ tự sắp xếp đã chọn, không xếp hạng theo độ khớp. Tài sản giữ nhóm và tổng nhóm, ẩn nhóm không còn kết quả. Dòng tiền giữ phần “phát sinh trong tháng” và “không phát sinh trong tháng”.</p></div>
+  </div>
+</div></section>
+
+<!-- ============ 2. Design system ============ -->
+<section class="rv" id="tokens"><div class="wrap">
+  <h2><span class="num">02</span>Design system dùng trong bản này</h2>
+  <p class="lead">Chỉ dùng token đã duyệt ở guideline mục 5. Không có giá trị riêng cho trang. Vàng đồng chỉ xuất hiện ở số thứ tự phần và vạch dưới thanh điều hướng.</p>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><div class="grid" style="gap:8px">
+      <div class="sw"><i style="background:#F6F4EF"></i><span><code>color.canvas</code> nền ứng dụng</span></div>
+      <div class="sw"><i style="background:#FFFFFF"></i><span><code>color.surface</code> thẻ, sheet</span></div>
+      <div class="sw"><i style="background:#0A2240"></i><span><code>color.brandNavy</code> thanh trên, vạch thẻ</span></div>
+      <div class="sw"><i style="background:#0F2E57"></i><span><code>color.primary</code> nút, chip</span></div>
+      <div class="sw"><i style="background:#E8EDF4"></i><span><code>color.primaryContainer</code> chip, segment chọn</span></div>
+      <div class="sw"><i style="background:#858992"></i><span><code>color.controlBorder</code> viền ô tìm, select</span></div>
+    </div></div>
+    <div class="card"><div class="grid" style="gap:8px">
+      <div class="sw"><i style="background:#15803D"></i><span><code>color.success</code> Đúng kế hoạch</span></div>
+      <div class="sw"><i style="background:#8A5A00"></i><span><code>color.warning</code> Có rủi ro, dữ liệu cũ</span></div>
+      <div class="sw"><i style="background:#A6192E"></i><span><code>color.error</code> Chậm kế hoạch, lỗi tải</span></div>
+      <div class="sw"><i style="background:#1F4E8C"></i><span><code>color.focus</code> vòng focus 3px</span></div>
+      <div class="sw"><i style="background:rgba(10,34,64,.62)"></i><span><code>color.scrim</code> nền sau sheet</span></div>
+    </div></div>
+    <div class="card small">
+      <p><strong>Chữ:</strong> Inter 16/24 cho nội dung, 14/20 cho đếm kết quả và metadata, 12/16 chữ hoa cho nút. Số tiền dùng chữ số tabular.</p>
+      <p style="margin-top:8px"><strong>Kích thước:</strong> ô tìm và select cao 48pt, nút xóa trong ô 44×44pt, chip cao 36pt với vùng chạm mở rộng 44pt, khoảng cách 8pt. Bo góc 2pt, sheet 4pt.</p>
+      <p style="margin-top:8px"><strong>Chuyển động:</strong> debounce 280ms, không animate số tiền.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============ 3. Components ============ -->
+<section class="rv" id="components"><div class="wrap">
+  <h2><span class="num">03</span>Component dùng lại</h2>
+  <p class="lead">Không có component mới. Bản này chỉ dùng primitive của #117 và trạng thái chung của mục 11.</p>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card small">
+      <h3 class="small" style="font-weight:600">SearchField trong FilterBar</h3>
+      <div class="sbox" style="margin-top:12px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input aria-label="Ví dụ: Tìm theo tên, mã, tổ chức hoặc ghi chú" value="thao dien" readonly><button class="clr" type="button" aria-label="Xóa từ khóa tìm kiếm" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <p class="muted" style="margin-top:8px">Nhãn luôn hiện phía trên ô. Áp dụng khi gõ (debounce), phím return chỉ đóng bàn phím. Tối đa 120 ký tự.</p>
+    </div>
+    <div class="card small">
+      <h3 class="small" style="font-weight:600">Chip đang áp dụng + Xóa tất cả bộ lọc</h3>
+      <div class="chips" style="margin-top:12px"><span class="chip">Danh mục: Chứng khoán niêm yết<button type="button" aria-label="Bỏ bộ lọc Danh mục: Chứng khoán niêm yết" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span><span class="chip">Thanh khoản: Cao<button type="button" aria-label="Bỏ bộ lọc Thanh khoản: Cao" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span><button class="btn text" type="button" tabindex="-1">Xóa tất cả bộ lọc</button></div>
+      <p class="muted" style="margin-top:8px"><strong>Xóa tất cả bộ lọc</strong> chỉ bỏ chip, giữ từ khóa, segment và sắp xếp. Khác với <strong>Xóa từ khóa và bộ lọc</strong> ở trạng thái không có kết quả.</p>
+    </div>
+    <div class="card small">
+      <h3 class="small" style="font-weight:600">Segment (bộ lọc luôn hiện)</h3>
+      <div class="segc" style="margin-top:12px" role="group" aria-label="Ví dụ trạng thái mục tiêu"><button type="button" aria-pressed="false" tabindex="-1">Tất cả</button><button type="button" aria-pressed="false" tabindex="-1">Đúng kế hoạch</button><button type="button" aria-pressed="true" tabindex="-1">Có rủi ro</button><button type="button" aria-pressed="false" tabindex="-1">Chậm kế hoạch</button></div>
+      <p class="muted" style="margin-top:8px">Không lặp lại thành chip. Bị xóa bởi <strong>Xóa từ khóa và bộ lọc</strong>, không bị xóa bởi <strong>Xóa tất cả bộ lọc</strong>.</p>
+    </div>
+    <div class="card small">
+      <h3 class="small" style="font-weight:600">Trạng thái (mục 11)</h3>
+      <div class="gline" style="margin-top:12px"><span class="pill ok">Đúng kế hoạch</span><span class="pill warn">Có rủi ro</span><span class="pill bad">Chậm kế hoạch</span><span class="pill none">Chưa có dự phóng</span></div>
+      <p class="muted" style="margin-top:8px">Không có kết quả, danh mục trống, đang tải, lỗi tải và dữ liệu cũ xem trực tiếp trong phần 4 bằng ma trận trạng thái.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============ 4. Screens ============ -->
+<section class="rv" id="screens"><div class="wrap">
+  <h2><span class="num">04</span>Màn hình: nguyên mẫu bấm được</h2>
+  <p class="lead">Chọn danh mục, trạng thái và chiều rộng. Gõ vào ô tìm, mở bộ lọc, bỏ chip, bấm một dòng rồi quay lại để thấy trạng thái được giữ. Dữ liệu khớp fixture mục 16.3: tổng tài sản 12.002.000.000 ₫, tổng công nợ 1.532.000.000 ₫, thu 180.000.000 ₫ và chi 92.000.000 ₫ trong tháng 12/2026, tỷ giá 1 USD = 25.100 ₫ cập nhật 12/09/2026.</p>
+  <div class="controls">
+    <div class="ctl-group"><span id="lbl-cat">Danh mục</span><div class="seg" role="group" aria-labelledby="lbl-cat" id="ctl-cat">
+      <button type="button" data-cat="assets" aria-pressed="true">Tài sản</button><button type="button" data-cat="liabilities" aria-pressed="false">Công nợ</button><button type="button" data-cat="cashflow" aria-pressed="false">Dòng tiền</button><button type="button" data-cat="goals" aria-pressed="false">Mục tiêu</button></div></div>
+    <div class="ctl-group"><span id="lbl-state">Trạng thái</span><div class="seg" role="group" aria-labelledby="lbl-state" id="ctl-state">
+      <button type="button" data-state="default" aria-pressed="true">Mặc định</button><button type="button" data-state="typing" aria-pressed="false">Đang gõ</button><button type="button" data-state="chips" aria-pressed="false">Có chip</button><button type="button" data-state="noresults" aria-pressed="false">Không có kết quả</button><button type="button" data-state="empty" aria-pressed="false">Danh mục trống</button><button type="button" data-state="loading" aria-pressed="false">Đang tải</button><button type="button" data-state="error" aria-pressed="false">Lỗi tải</button><button type="button" data-state="stale" aria-pressed="false">Dữ liệu cũ</button><button type="button" data-state="sheet" aria-pressed="false">Sheet bộ lọc</button></div></div>
+    <div class="ctl-group"><span id="lbl-vp">Chiều rộng</span><div class="seg" role="group" aria-labelledby="lbl-vp" id="ctl-vp">
+      <button type="button" data-vp="360" aria-pressed="true">360</button><button type="button" data-vp="768" aria-pressed="false">768</button><button type="button" data-vp="1440" aria-pressed="false">1440</button></div></div>
+  </div>
+  <p class="cap" id="cap"></p>
+  <div id="fit"><div id="device"></div></div>
+  <div class="url" aria-live="off"><b>URL mô phỏng:</b> <span id="url"></span></div>
+  <p class="note" id="vp-note"></p>
+</div></section>
+
+<!-- ============ 5. Flows ============ -->
+<section class="rv" id="flows"><div class="wrap">
+  <h2><span class="num">05</span>Luồng người dùng</h2>
+  <p class="lead">Mỗi luồng có điểm bắt đầu, thao tác, điểm quyết định, kết thúc và đường quay lại an toàn. Nút “Chạy” dựng điểm bắt đầu trong phần 4.</p>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card flow"><h3 class="small" style="font-weight:600">A. Tìm cổ phiếu theo mã</h3><ol>
+      <li>Bắt đầu: Tài sản, 360px, không lọc.</li><li>Gõ <code>fpt</code>. Sau 280ms còn <em>Cổ phiếu FPT</em>; đếm “1 tài sản khớp tìm kiếm”.</li><li>Bấm dòng, rồi <em>Quay lại</em>: ô tìm vẫn là <code>fpt</code>.</li><li>Kết thúc: bấm nút xóa trong ô; focus ở lại ô tìm, đủ 7 tài sản.</li></ol>
+      <button class="btn" type="button" data-flow="A">Chạy luồng A</button></div>
+    <div class="card flow"><h3 class="small" style="font-weight:600">B. Lọc trên phone bằng sheet</h3><ol>
+      <li>Bắt đầu: Công nợ, 360px.</li><li>Bấm <em>Bộ lọc và sắp xếp</em>, chọn Danh mục “Vay ngân hàng”.</li><li>Quyết định: <em>Hủy</em> thì không gì thay đổi; <em>Áp dụng</em> thì chip “Danh mục: Vay ngân hàng” xuất hiện, nút thành “Bộ lọc (1)”.</li><li>Kết thúc: bỏ chip; focus về nút bộ lọc.</li></ol>
+      <button class="btn" type="button" data-flow="B">Chạy luồng B</button></div>
+    <div class="card flow"><h3 class="small" style="font-weight:600">C. Ghi chú không dấu, đúng tháng</h3><ol>
+      <li>Bắt đầu: Dòng tiền, tháng 12/2026, 768px.</li><li>Chọn segment <em>Chi phí</em>, gõ <code>hoc phi</code>.</li><li>Còn <em>Giáo dục</em> 15.000.000 ₫ với ghi chú “Học phí trường quốc tế cho Minh”. Tổng tháng không đổi vì nó là báo cáo tháng.</li><li>Kết thúc: <em>Xóa từ khóa và bộ lọc</em> nếu không có kết quả; tháng vẫn là 12/2026.</li></ol>
+      <button class="btn" type="button" data-flow="C">Chạy luồng C</button></div>
+    <div class="card flow"><h3 class="small" style="font-weight:600">D. Mục tiêu có rủi ro</h3><ol>
+      <li>Bắt đầu: Mục tiêu, 1440px.</li><li>Gõ <code>quy</code>: còn <em>Quỹ dự phòng 6 tháng</em> và <em>Quỹ hưu trí 55 tuổi</em>.</li><li>Chọn segment <em>Có rủi ro</em>: còn <em>Quỹ hưu trí 55 tuổi</em>. <em>Du lịch Nhật Bản</em> chưa có dự phóng nên chỉ hiện ở <em>Tất cả</em>.</li><li>Kết thúc: chọn <em>Tất cả</em> rồi xóa từ khóa.</li></ol>
+      <button class="btn" type="button" data-flow="D">Chạy luồng D</button></div>
+    <div class="card flow"><h3 class="small" style="font-weight:600">E. Không có kết quả rồi phục hồi</h3><ol>
+      <li>Bắt đầu: Tài sản, sắp xếp “Tên A–Z”, gõ <code>kim cuong</code>, lọc Tiền tệ VND.</li><li>Thấy “Không tìm thấy tài sản”, mô tả nêu từ khóa và bộ lọc.</li><li>Bấm <em>Xóa từ khóa và bộ lọc</em>: từ khóa và chip mất, sắp xếp “Tên A–Z” còn nguyên, focus vào ô tìm.</li></ol>
+      <button class="btn" type="button" data-flow="E">Chạy luồng E</button></div>
+    <div class="card flow"><h3 class="small" style="font-weight:600">F. Lỗi tải giữ từ khóa</h3><ol>
+      <li>Bắt đầu: Công nợ, đã gõ <code>thao dien</code>, mạng lỗi.</li><li>Thấy “Không thể tải danh mục công nợ” và câu nói rõ từ khóa, bộ lọc được giữ.</li><li><em>Thử lại</em> trả về danh sách lọc theo đúng <code>thao dien</code>; <em>Quay lại Tổng quan</em> là đường thoát an toàn.</li></ol>
+      <button class="btn" type="button" data-flow="F">Chạy luồng F</button></div>
+  </div>
+</div></section>
+
+<!-- ============ 6. Interactions ============ -->
+<section class="rv" id="interactions"><div class="wrap">
+  <h2><span class="num">06</span>Tương tác mô phỏng và a11y</h2>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card small"><ul style="margin:0;padding-left:20px">
+      <li>Tìm không phân biệt hoa thường và dấu: <code>thao dien</code>, <code>THẢO ĐIỀN</code> đều khớp “Thảo Điền”; <code>đ</code> khớp <code>d</code>. Phần khớp được tô nền nhạt chỉ trong bản review để dễ đối chiếu; app thật không tô.</li>
+      <li>Đếm kết quả là live region polite, chỉ đọc một lần khi debounce xong. Trong lúc chờ, vùng danh sách mang <code>aria-busy</code> và kết quả cũ vẫn đọc được.</li>
+      <li>Bỏ chip: focus sang chip kế tiếp, hết chip thì về nút bộ lọc (inline: select đầu tiên). Hai nút xóa đưa focus về ô tìm. Đóng sheet trả focus về nút mở.</li>
+      <li>Escape hoặc chạm nền đóng sheet và bỏ thay đổi đang chọn.</li>
+    </ul></div>
+    <div class="card small"><ul style="margin:0;padding-left:20px">
+      <li>Từ 768px bộ lọc là select inline, áp dụng ngay. Ở 1440px nội dung giữ rộng 720px theo mục 5.3.</li>
+      <li>Trạng thái “Đang tải”, “Lỗi tải”, “Dữ liệu cũ” là cố định để chụp; trong luồng F, <em>Thử lại</em> trả về kết quả sau 600ms.</li>
+      <li>Mở chi tiết chỉ là màn tối giản để kiểm tra việc quay lại giữ trạng thái; chi tiết thật thuộc review riêng của từng danh mục.</li>
+      <li>Không có: tìm đã lưu, trình dựng truy vấn, tìm xuyên danh mục, chọn nhiều giá trị trong một bộ lọc, sắp xếp theo số tiền.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<!-- ============ PO review ============ -->
+<section class="rv po" id="po"><div class="wrap">
+  <h2><span class="num">PO</span>Ghi nhận duyệt theo màn và theo luồng</h2>
+  <p class="lead">Lựa chọn lưu trên trình duyệt này. Duyệt bản này chỉ chốt hướng UX/UI, không xác nhận code production.</p>
+  <div class="tbl" style="margin-top:16px"><table class="mx" id="po-table"><thead><tr><th>Hạng mục</th><th>Kết luận</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+<p class="disclaimer wrap">Bản review thiết kế cho issue #99. Mọi tên, số tiền và ngày là dữ liệu hư cấu; không gọi API, không lưu dữ liệu ngoài lựa chọn duyệt trên trình duyệt này.</p>
+</main>
+
+<script>
+(() => {
+  /* ---------------- data ---------------- */
+  const RATE = 25100;
+  const ASSET_CAT = {CASH:"Tiền mặt",BANK_ACCOUNT:"Tài khoản ngân hàng",TERM_DEPOSIT:"Tiền gửi có kỳ hạn",LISTED_SECURITIES:"Chứng khoán niêm yết",BOND:"Trái phiếu",INVESTMENT_FUND:"Quỹ đầu tư",REAL_ESTATE:"Bất động sản",PRIVATE_BUSINESS_EQUITY:"Vốn góp doanh nghiệp tư nhân",VEHICLE_OR_VALUABLE_ASSET:"Phương tiện hoặc tài sản có giá trị",COLLECTIBLE:"Đồ sưu tầm",OTHER_ASSET:"Tài sản khác"};
+  const LIQ = {HIGH:"Cao",MEDIUM:"Trung bình",LOW:"Thấp"};
+  const GROUPS = [
+    {label:"Tiền và tương đương tiền",cats:["CASH","BANK_ACCOUNT","TERM_DEPOSIT"]},
+    {label:"Đầu tư tài chính",cats:["LISTED_SECURITIES","BOND","INVESTMENT_FUND"]},
+    {label:"Bất động sản",cats:["REAL_ESTATE"]},
+    {label:"Đầu tư tư nhân",cats:["PRIVATE_BUSINESS_EQUITY"]},
+    {label:"Tài sản cá nhân và khác",cats:["VEHICLE_OR_VALUABLE_ASSET","COLLECTIBLE","OTHER_ASSET"]}];
+  const ASSETS = [
+    {id:"a1",name:"Tài khoản thanh toán Vietcombank",symbol:"",institution:"Vietcombank",notes:"Tài khoản nhận lương",category:"BANK_ACCOUNT",currency:"VND",liquidity:"HIGH",vnd:650000000,date:"2026-12-01"},
+    {id:"a2",name:"Tiền gửi kỳ hạn 12 tháng",symbol:"",institution:"ACB",notes:"Lãi suất 5,2%/năm, đáo hạn 15/10/2027",category:"TERM_DEPOSIT",currency:"VND",liquidity:"MEDIUM",vnd:1200000000,date:"2026-10-15"},
+    {id:"a3",name:"Tiền gửi USD",symbol:"",institution:"Techcombank",notes:"Dự phòng học phí du học",category:"BANK_ACCOUNT",currency:"USD",liquidity:"HIGH",usd:20000,vnd:502000000,date:"2026-09-12"},
+    {id:"a4",name:"Cổ phiếu FPT",symbol:"FPT",institution:"Chứng khoán SSI",notes:"12.000 cổ phiếu",category:"LISTED_SECURITIES",currency:"VND",liquidity:"HIGH",vnd:1380000000,date:"2026-12-05"},
+    {id:"a5",name:"Chứng chỉ quỹ ETF VN30",symbol:"E1VFVN30",institution:"Chứng khoán VNDirect",notes:"Tích lũy hằng tháng",category:"LISTED_SECURITIES",currency:"VND",liquidity:"HIGH",vnd:770000000,date:"2026-12-05"},
+    {id:"a6",name:"Căn hộ Thảo Điền",symbol:"",institution:"",notes:"Căn hộ 2 phòng ngủ, đang thế chấp tại Vietcombank",category:"REAL_ESTATE",currency:"VND",liquidity:"LOW",vnd:6100000000,date:"2026-06-30"},
+    {id:"a7",name:"Đất nền Long Thành",symbol:"",institution:"",notes:"Lô 120 m², sổ riêng",category:"REAL_ESTATE",currency:"VND",liquidity:"LOW",vnd:1400000000,date:"2026-03-15"}];
+  const LIAB_CAT = {BANK_LOAN:"Vay ngân hàng",PERSONAL_LOAN:"Vay cá nhân",MARGIN_LOAN:"Vay ký quỹ",CREDIT_CARD_BALANCE:"Dư nợ thẻ tín dụng",GUARANTEE_OBLIGATION:"Nghĩa vụ bảo lãnh",OTHER_LIABILITY:"Công nợ khác"};
+  const LIABS = [
+    {id:"l1",name:"Vay mua căn hộ Thảo Điền",notes:"Vietcombank, thế chấp căn hộ Thảo Điền, lãi thả nổi từ 2027",category:"BANK_LOAN",currency:"VND",vnd:1500000000,next:"2026-12-20",maturity:"20/06/2038"},
+    {id:"l2",name:"Dư nợ thẻ Techcombank Visa",notes:"Thanh toán toàn bộ mỗi kỳ sao kê",category:"CREDIT_CARD_BALANCE",currency:"VND",vnd:32000000,next:"2026-12-15",maturity:null}];
+  const CF_CAT = {SALARY:"Lương",BUSINESS_INCOME:"Thu nhập kinh doanh",RENTAL_INCOME:"Thu nhập cho thuê",DIVIDEND:"Cổ tức",DEPOSIT_INTEREST:"Lãi tiền gửi",BOND_OR_FUND_INCOME:"Thu nhập trái phiếu hoặc quỹ",OTHER_INCOME:"Thu nhập khác",LIVING_COSTS:"Chi phí sinh hoạt",HOUSING:"Nhà ở",EDUCATION:"Giáo dục",HEALTHCARE:"Y tế",INSURANCE:"Bảo hiểm",TAX_AND_FEES:"Thuế và phí",DEBT_PRINCIPAL_PAYMENT:"Thanh toán gốc công nợ",INTEREST_PAYMENT:"Thanh toán lãi",OTHER_EXPENSE:"Chi phí khác"};
+  const TIMING = {ONE_TIME:"Một lần",RECURRING:"Định kỳ"};
+  const CF = [
+    {id:"c1",type:"INCOME",category:"SALARY",notes:"Lương Công ty Cổ phần Phần mềm Sao Bắc",timing:"RECURRING",cadence:"Hằng tháng, từ 01/2026",currency:"VND",vnd:150000000,date:"2026-01-05",inMonth:true},
+    {id:"c2",type:"INCOME",category:"RENTAL_INCOME",notes:"Cho thuê căn hộ Quận 7, hợp đồng đến 06/2027",timing:"RECURRING",cadence:"Hằng tháng, từ 07/2025",currency:"VND",vnd:25000000,date:"2025-07-10",inMonth:true},
+    {id:"c3",type:"INCOME",category:"DEPOSIT_INTEREST",notes:"Lãi tiền gửi ACB",timing:"RECURRING",cadence:"Hằng tháng, từ 10/2026",currency:"VND",vnd:5000000,date:"2026-10-15",inMonth:true},
+    {id:"c4",type:"EXPENSE",category:"DEBT_PRINCIPAL_PAYMENT",notes:"Trả góp vay căn hộ Thảo Điền",timing:"RECURRING",cadence:"Hằng tháng, từ 06/2023",currency:"VND",vnd:38000000,date:"2023-06-20",inMonth:true},
+    {id:"c5",type:"EXPENSE",category:"LIVING_COSTS",notes:"Chi tiêu gia đình, đi chợ và điện nước",timing:"RECURRING",cadence:"Hằng tháng, từ 01/2026",currency:"VND",vnd:32000000,date:"2026-01-01",inMonth:true},
+    {id:"c6",type:"EXPENSE",category:"EDUCATION",notes:"Học phí trường quốc tế cho Minh",timing:"RECURRING",cadence:"Hằng tháng, từ 08/2026",currency:"VND",vnd:15000000,date:"2026-08-05",inMonth:true},
+    {id:"c7",type:"EXPENSE",category:"INSURANCE",notes:"Bảo hiểm sức khỏe gia đình năm 2027",timing:"ONE_TIME",cadence:"Một lần, 18/12/2026",currency:"VND",vnd:7000000,date:"2026-12-18",inMonth:true},
+    {id:"c8",type:"INCOME",category:"OTHER_INCOME",notes:"Thưởng Tết Bính Ngọ",timing:"ONE_TIME",cadence:"Một lần, 25/01/2027",currency:"VND",vnd:60000000,date:"2027-01-25",inMonth:false}];
+  const GOAL_TYPE = {EMERGENCY_FUND:"Quỹ dự phòng",HOME_PURCHASE:"Mua nhà",EDUCATION:"Giáo dục",RETIREMENT:"Hưu trí",NET_WORTH_GROWTH:"Tăng trưởng tài sản ròng",DEBT_REDUCTION:"Giảm nợ",OTHER_GOAL:"Mục tiêu khác"};
+  const STATUS = {ON_TRACK:["ok","Đúng kế hoạch"],AT_RISK:["warn","Có rủi ro"],BEHIND:["bad","Chậm kế hoạch"]};
+  const GOALS = [
+    {id:"g1",name:"Trả hết dư nợ thẻ tín dụng",type:"DEBT_REDUCTION",target:32000000,alloc:8000000,date:"2027-03-31",contrib:8000000,status:"ON_TRACK"},
+    {id:"g2",name:"Quỹ dự phòng 6 tháng",type:"EMERGENCY_FUND",target:552000000,alloc:430000000,date:"2027-06-30",contrib:20000000,status:"ON_TRACK"},
+    {id:"g3",name:"Du lịch Nhật Bản cùng gia đình",type:"OTHER_GOAL",target:180000000,alloc:0,date:"2028-04-15",contrib:null,status:null},
+    {id:"g4",name:"Mua căn hộ Thủ Đức",type:"HOME_PURCHASE",target:4200000000,alloc:1200000000,date:"2029-12-31",contrib:30000000,status:"BEHIND"},
+    {id:"g5",name:"Học phí đại học cho Minh",type:"EDUCATION",target:1800000000,alloc:420000000,date:"2032-08-31",contrib:15000000,status:"AT_RISK"},
+    {id:"g6",name:"Quỹ hưu trí 55 tuổi",type:"RETIREMENT",target:15000000000,alloc:2150000000,date:"2041-12-31",contrib:15000000,status:"AT_RISK"}];
+
+  /* ---------------- catalog configs ---------------- */
+  const CATS = {
+    assets:{route:"/assets",title:"Tài sản",noun:"tài sản",searchLabel:"Tìm theo tên, mã, tổ chức hoặc ghi chú",fields:["name","symbol","institution","notes"],
+      filters:[{key:"category",label:"Danh mục",all:"Tất cả danh mục",opts:ASSET_CAT},{key:"currency",label:"Tiền tệ",all:"Tất cả tiền tệ",opts:{VND:"VND",USD:"USD"}},{key:"liquidity",label:"Thanh khoản",all:"Mọi mức thanh khoản",opts:LIQ}],
+      sorts:{"-valuationDate":"Ngày định giá mới nhất",valuationDate:"Ngày định giá cũ nhất",name:"Tên A–Z","-name":"Tên Z–A"},sortDefault:"-valuationDate",
+      empty:["Chưa có tài sản","Chưa có tài sản. Dùng Thêm để bắt đầu với danh mục phù hợp; giá trị và ngày định giá là do bạn nhập.","Thêm tài sản"],
+      presets:{typing:{q:"thao dien"},chips:{f:{category:"LISTED_SECURITIES",liquidity:"HIGH"}},noresults:{q:"kim cương"},error:{q:"fpt"},stale:{q:"tiền gửi"}}},
+    liabilities:{route:"/liabilities",title:"Công nợ",noun:"công nợ",searchLabel:"Tìm theo tên hoặc ghi chú",fields:["name","notes"],
+      filters:[{key:"category",label:"Danh mục",all:"Tất cả danh mục",opts:LIAB_CAT},{key:"currency",label:"Tiền tệ",all:"Tất cả tiền tệ",opts:{VND:"VND",USD:"USD"}}],
+      sorts:{nextPaymentDate:"Thanh toán tiếp theo sớm nhất","-nextPaymentDate":"Thanh toán tiếp theo muộn nhất",name:"Tên A–Z","-name":"Tên Z–A"},sortDefault:"nextPaymentDate",
+      empty:["Chưa có công nợ","Danh mục vẫn hiện hữu. Dùng Thêm để ghi nhận nghĩa vụ đầu tiên; dư nợ và lịch thanh toán là do bạn nhập.","Thêm công nợ"],
+      presets:{typing:{q:"thao dien"},chips:{f:{category:"BANK_LOAN"}},noresults:{q:"vay mua ô tô"},error:{q:"thao dien"},stale:{}}},
+    cashflow:{route:"/cash-flow",title:"Dòng tiền",noun:"bản ghi dòng tiền",countNoun:"bản ghi",searchLabel:"Tìm theo ghi chú",fields:["notes"],segKey:"entryType",
+      filters:[{key:"timing",label:"Thời điểm",all:"Tất cả",opts:TIMING},{key:"category",label:"Danh mục",all:"Tất cả danh mục",opts:CF_CAT},{key:"currency",label:"Tiền tệ",all:"Tất cả tiền tệ",opts:{VND:"VND",USD:"USD"}}],
+      sorts:null,
+      empty:["Chưa có dòng tiền","Danh mục vẫn hiện hữu. Dùng Thêm thu nhập hoặc Thêm chi phí để ghi nhận bản ghi đầu tiên; số tiền và lịch là do bạn nhập.","Thêm thu nhập"],
+      presets:{typing:{q:"hoc phi"},chips:{seg:"EXPENSE",f:{timing:"RECURRING"}},noresults:{q:"học bổng"},error:{q:"lương"},stale:{seg:"INCOME"}}},
+    goals:{route:"/goals",title:"Mục tiêu",noun:"mục tiêu",searchLabel:"Tìm theo tên mục tiêu",fields:["name"],segKey:"status",
+      filters:[{key:"type",label:"Loại mục tiêu",all:"Tất cả loại mục tiêu",opts:GOAL_TYPE}],
+      sorts:{targetDate:"Ngày đích gần nhất","-targetDate":"Ngày đích xa nhất",name:"Tên A–Z","-name":"Tên Z–A"},sortDefault:"targetDate",
+      empty:["Chưa có mục tiêu nào","Tạo mục tiêu đầu tiên từ một trong bảy mẫu, hoặc bắt đầu bằng Mục tiêu khác.","Chọn mẫu mục tiêu"],
+      presets:{typing:{q:"quy"},chips:{f:{type:"EDUCATION"}},noresults:{q:"xe điện"},error:{q:"quy"},stale:{seg:"AT_RISK"}}}
+  };
+
+  /* ---------------- helpers ---------------- */
+  const fold = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+  const money = n => new Intl.NumberFormat("vi-VN").format(n).replace(/,/g,".") + "\u00a0₫";
+  const usd = n => new Intl.NumberFormat("vi-VN").format(n).replace(/,/g,".") + "\u00a0USD";
+  const dmy = iso => iso.split("-").reverse().join("/");
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function hl(text, q){
+    const t = String(text||""); const fq = fold(q).trim();
+    if (!fq) return esc(t);
+    const ft = fold(t); const i = ft.indexOf(fq);
+    if (i < 0) return esc(t);
+    return esc(t.slice(0,i)) + "<mark>" + esc(t.slice(i,i+fq.length)) + "</mark>" + esc(t.slice(i+fq.length));
+  }
+  const ICON = {
+    search:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    x:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    filter:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+    home:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/></svg>',
+    wallet:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M16 12h2"/></svg>',
+    flow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
+    goal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+    insight:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"/></svg>',
+    alert:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.5"/></svg>',
+    left:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>',
+    right:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>',
+    plus:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+  };
+
+  /* ---------------- state ---------------- */
+  /* Catalog keys and filter keys come from data-* attributes and the URL hash, so state is held in
+     Maps and every key is checked against an allowlist before it is used. */
+  const CAT_KEYS = ["assets","liabilities","cashflow","goals"];
+  const STATE_KEYS = ["default","typing","chips","noresults","empty","loading","error","stale","sheet"];
+  const asCat = k => CAT_KEYS.includes(k) ? k : null;
+  const isFilterKey = k => CATS[S.cat].filters.some(fl => fl.key === k);
+  const blank = () => ({q:"",applied:"",f:new Map(),seg:"",sort:null});
+  const S = {cat:"assets",state:"default",vp:360,views:new Map(CAT_KEYS.map(k => [k, blank()])),
+    pending:false,sheet:null,detail:null,toast:"",focus:null};
+  let timer = null;
+  const V = () => S.views.get(S.cat);
+  const setCat = k => { const c = asCat(k); if (c) S.cat = c; return !!c; };
+  const C = () => CATS[S.cat];
+  const sortOf = v => v.sort || C().sortDefault;
+
+  function matches(cat, v){
+    const c = CATS[cat]; const q = fold(v.applied).trim();
+    const src = {assets:ASSETS,liabilities:LIABS,cashflow:CF,goals:GOALS}[cat];
+    let out = src.filter(r => !q || c.fields.some(k => fold(r[k]).includes(q)));
+    out = out.filter(r => c.filters.every(fl => !v.f.get(fl.key) || r[fl.key] === v.f.get(fl.key)));
+    if (cat === "cashflow" && v.seg) out = out.filter(r => r.type === v.seg);
+    if (cat === "goals" && v.seg) out = out.filter(r => r.status === v.seg);
+    const s = c.sorts ? sortOf(v) : null;
+    const by = {
+      "-valuationDate":(a,b)=>b.date.localeCompare(a.date), valuationDate:(a,b)=>a.date.localeCompare(b.date),
+      nextPaymentDate:(a,b)=>a.next.localeCompare(b.next), "-nextPaymentDate":(a,b)=>b.next.localeCompare(a.next),
+      targetDate:(a,b)=>a.date.localeCompare(b.date), "-targetDate":(a,b)=>b.date.localeCompare(a.date),
+      name:(a,b)=>a.name.localeCompare(b.name,"vi"), "-name":(a,b)=>b.name.localeCompare(a.name,"vi")};
+    if (s) out.sort(by[s]); else out.sort((a,b)=>b.date.localeCompare(a.date));
+    return out;
+  }
+  const appliedChips = v => C().filters.filter(fl => v.f.get(fl.key)).map(fl => ({key:fl.key,label:`${fl.label}: ${fl.opts[v.f.get(fl.key)]}`}));
+
+  function urlOf(){
+    const v = V(); const p = [];
+    if (S.cat === "cashflow") p.push("month=2026-12");
+    if (v.applied.trim()) p.push("q=" + encodeURIComponent(v.applied.trim()).replace(/%20/g,"+"));
+    if (C().segKey && v.seg) p.push(`${C().segKey}=${v.seg}`);
+    for (const fl of C().filters) if (v.f.get(fl.key)) p.push(`${fl.key}=${v.f.get(fl.key)}`);
+    if (C().sorts && v.sort && v.sort !== C().sortDefault) p.push("sort=" + v.sort);
+    return C().route + (S.detail ? "/" + S.detail : "") + (p.length && !S.detail ? "?" + p.join("&") : "");
+  }
+
+  /* ---------------- render pieces ---------------- */
+  function navHTML(mode){
+    const dest = [["Tổng quan","home"],["Tài sản & Nợ","wallet"],["Dòng tiền","flow"],["Mục tiêu","goal"],["Nhận định","insight"]];
+    const active = {assets:1,liabilities:1,cashflow:2,goals:3}[S.cat];
+    const items = dest.map(([l,i],k)=>`<a href="#screens" data-nav="${k}" ${k===active?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join("");
+    return mode === "bottom" ? `<nav class="bnav" aria-label="Điều hướng chính">${items}</nav>` : `<nav class="side" aria-label="Điều hướng chính"><ul style="list-style:none;margin:0;padding:12px 0">${items.replace(/<a /g,"<li><a ").replace(/<\/a>/g,"</a></li>")}</ul></nav>`;
+  }
+
+  function filterBarHTML(rows){
+    const v = V(), c = C(), phone = S.vp < 768, chips = appliedChips(v);
+    const q = v.q;
+    let h = `<div class="fbar" role="search" aria-label="Tìm và lọc ${c.title.toLowerCase()}">`;
+    h += `<div class="frow"><div class="field"><label for="q">${c.searchLabel}</label><div class="sbox">${ICON.search}<input id="q" type="search" enterkeyhint="search" maxlength="120" autocomplete="off" value="${esc(q)}">${q?`<button class="clr" type="button" id="q-clear" aria-label="Xóa từ khóa tìm kiếm">${ICON.x}</button>`:""}</div></div>`;
+    h += `</div>`;
+    if (phone) {
+      const btn = chips.length ? `Bộ lọc (${chips.length})` : (c.sorts ? "Bộ lọc và sắp xếp" : "Bộ lọc");
+      h += `<div><button class="btn ${chips.length?'active':''}" type="button" id="open-sheet" aria-haspopup="dialog">${ICON.filter}<span>${btn}</span></button></div>`;
+    }
+    if (!phone) {
+      h += `<div class="inline">` + c.filters.map(fl => `<div class="field"><label for="f-${fl.key}">${fl.label}</label><select id="f-${fl.key}" data-inline="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${v.f.get(fl.key)===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
+      if (c.sorts) h += `<div class="field"><label for="f-sort">Sắp xếp</label><select id="f-sort" data-inline="sort">${Object.entries(c.sorts).map(([k,l])=>`<option value="${k}" ${sortOf(v)===k?"selected":""}>${l}</option>`).join("")}</select></div>`;
+      h += `</div>`;
+    }
+    if (chips.length) h += `<div class="chips" aria-label="Bộ lọc đang áp dụng">` + chips.map(ch => `<span class="chip">${esc(ch.label)}<button type="button" data-chip="${ch.key}" id="chip-${ch.key}" aria-label="Bỏ bộ lọc ${esc(ch.label)}">${ICON.x}</button></span>`).join("") + `<button class="btn text" type="button" id="clear-filters">Xóa tất cả bộ lọc</button></div>`;
+    h += `<p class="count" role="status" aria-live="polite" id="count">${countText(rows)}</p></div>`;
+    return h;
+  }
+
+  function countText(rows){
+    if (S.pending) return "Đang cập nhật kết quả…";
+    if (rows === null) return "";
+    const v = V(), c = C(); const noun = c.countNoun || c.noun;
+    const searched = !!v.applied.trim(); const filtered = appliedChips(v).length > 0 || !!v.seg;
+    if (!searched && !filtered) return `${rows.length} ${noun}`;
+    if (rows.length === 0) return `Không có ${noun} nào khớp`;
+    return `${rows.length} ${noun} khớp ${searched && filtered ? "tìm kiếm và bộ lọc" : searched ? "tìm kiếm" : "bộ lọc"}`;
+  }
+
+  function segHTML(){
+    const v = V();
+    if (S.cat === "cashflow") {
+      const o = [["","Tất cả"],["INCOME","Thu nhập"],["EXPENSE","Chi phí"]];
+      return `<div class="segc" role="group" aria-label="Loại bản ghi">${o.map(([k,l])=>`<button type="button" data-seg="${k}" aria-pressed="${v.seg===k}">${l}</button>`).join("")}</div>`;
+    }
+    if (S.cat === "goals") {
+      const o = [["","Tất cả"],["ON_TRACK","Đúng kế hoạch"],["AT_RISK","Có rủi ro"],["BEHIND","Chậm kế hoạch"]];
+      return `<div class="segc four" role="group" aria-label="Lọc theo trạng thái">${o.map(([k,l])=>`<button type="button" data-seg="${k}" aria-pressed="${v.seg===k}">${l}</button>`).join("")}</div>`;
+    }
+    return "";
+  }
+
+  function noResultsHTML(){
+    const v = V(), c = C(); const q = v.applied.trim(); const fil = appliedChips(v).length > 0 || !!v.seg;
+    const noun = c.countNoun || c.noun;
+    let body = q ? `Không có ${noun} nào khớp với “${esc(q)}”${fil?" và bộ lọc hiện tại":""}.` : `Không có ${noun} nào khớp với bộ lọc hiện tại.`;
+    if (S.cat === "cashflow") body += " Tháng 12/2026 vẫn được giữ. Ô tìm chỉ đọc ghi chú; để lọc theo danh mục, dùng Bộ lọc.";
+    if (S.cat === "goals" && v.seg) body += " Mục tiêu chưa có dự phóng chỉ hiện ở Tất cả.";
+    return `<div class="state"><h3>Không tìm thấy ${c.noun}</h3><p>${body}</p><div class="acts"><button class="btn" type="button" id="reset-all">Xóa từ khóa và bộ lọc</button></div></div>`;
+  }
+
+  function listHTML(rows){
+    const v = V(), q = v.applied;
+    if (S.cat === "assets") {
+      return GROUPS.map(g => {
+        const m = rows.filter(r => g.cats.includes(r.category)); if (!m.length) return "";
+        const sub = m.reduce((s,r)=>s+r.vnd,0);
+        return `<section class="group"><div class="group-h"><div><h3>${g.label}</h3><p class="gm">${new Set(m.map(r=>r.category)).size} danh mục · ${m.length} bản ghi</p></div><div class="gv fig">${money(sub)}</div></div>` +
+          m.map(r => `<button class="row" type="button" data-open="${r.id}"><div><div class="t">${hl(r.name,q)}${r.symbol?` <span class="m">· mã ${hl(r.symbol,q)}</span>`:""}</div><div class="m">${ASSET_CAT[r.category]} · Thanh khoản ${LIQ[r.liquidity]}${r.institution?` · ${hl(r.institution,q)}`:""}</div><div class="m">${hl(r.notes,q)}</div><div class="m">Ngày định giá ${dmy(r.date)}</div></div><div class="v fig">${money(r.vnd)}${r.usd?`<small>Giá trị gốc ${usd(r.usd)} · tỷ giá 25.100 ₫, cập nhật 12/09/2026</small>`:""}</div></button>`).join("") + `</section>`;
+      }).join("");
+    }
+    if (S.cat === "liabilities") {
+      return `<section class="group">` + rows.map(r => `<button class="row" type="button" data-open="${r.id}"><div><div class="t">${hl(r.name,q)}</div><div class="m">${LIAB_CAT[r.category]} · ${r.currency}</div><div class="m">${hl(r.notes,q)}</div><div class="m">Thanh toán tiếp theo ${dmy(r.next)} · Đáo hạn ${r.maturity || "không áp dụng"}</div></div><div class="v fig">${money(r.vnd)}</div></button>`).join("") + `</section>`;
+    }
+    if (S.cat === "cashflow") {
+      const row = r => `<button class="row" type="button" data-open="${r.id}"><div><div class="t">${CF_CAT[r.category]}</div><div class="m">${r.type==="INCOME"?"Thu nhập":"Chi phí"} · ${hl(r.notes,q)}</div><div class="m">${r.cadence}</div></div><div class="v fig">${r.type==="INCOME"?"+":"−"}${money(r.vnd)}</div></button>`;
+      const inM = rows.filter(r=>r.inMonth), out = rows.filter(r=>!r.inMonth);
+      return `<section class="group"><div class="sub-h">Phát sinh trong tháng 12/2026 (${inM.length})</div>${inM.length?inM.map(row).join(""):`<p class="m" style="padding:12px 16px">Không có bản ghi nào khớp bộ lọc và phát sinh trong tháng này.</p>`}${out.length?`<div class="sub-h">Không phát sinh trong tháng này (${out.length})</div>${out.map(row).join("")}`:""}</section>`;
+    }
+    return `<section class="group gcard">` + rows.map(r => {
+      const st = r.status ? STATUS[r.status] : ["none","Chưa có dự phóng"];
+      return `<button class="row" type="button" data-open="${r.id}"><div><div class="t">${hl(r.name,q)}</div><div class="m">${GOAL_TYPE[r.type]} · Ngày đích ${dmy(r.date)}</div><div class="m">${r.contrib?`Dự kiến góp ${money(r.contrib)}/tháng`:"Chưa nhập đóng góp dự kiến"}</div><div class="gline" style="margin-top:6px"><span class="pill ${st[0]}">${st[1]}</span></div></div><div class="v fig">${money(r.alloc)}<small>đã phân bổ trên ${money(r.target)}</small></div></button>`;
+    }).join("") + `</section>`;
+  }
+
+  function summaryHTML(rows){
+    const v = V();
+    if (S.cat === "cashflow") {
+      return `<div class="period"><button class="icon-btn" type="button" data-month="prev" aria-label="Tháng trước">${ICON.left}</button><strong>Tháng 12/2026</strong><button class="icon-btn" type="button" data-month="next" aria-label="Tháng sau">${ICON.right}</button></div>
+      <div class="sum"><div class="sum3"><div><div class="lbl">Thu nhập</div><div class="val">${money(180000000)}</div></div><div><div class="lbl">Chi phí</div><div class="val">${money(92000000)}</div></div><div><div class="lbl">Dòng tiền ròng</div><div class="val">${money(88000000)}</div></div></div><p class="meta">Theo báo cáo tháng 12/2026, quy đổi VND. Tổng tháng không đổi theo từ khóa hay bộ lọc.</p></div>`;
+    }
+    if (S.cat === "goals") {
+      return `<p class="small muted">${GOALS.length} mục tiêu đang theo dõi, gần ngày đích nhất ở trên. Tổng đóng góp dự kiến <span class="fig">${money(88000000)}</span>/tháng.</p>`;
+    }
+    if (rows === null) return "";
+    const total = rows.reduce((s,r)=>s+r.vnd,0);
+    const lbl = S.cat === "assets" ? "Tổng giá trị báo cáo" : "Tổng công nợ quy đổi";
+    return `<div class="sum"><div class="lbl">${lbl}</div><div class="val">${money(total)}</div><p class="meta">${countText(rows)}${S.cat==="assets"&&rows.some(r=>r.usd)?" · Gồm khoản USD quy đổi theo 1 USD = 25.100 ₫, cập nhật 12/09/2026":""}</p></div>`;
+  }
+
+  function detailHTML(){
+    const id = S.detail;
+    const r = [...ASSETS,...LIABS,...CF,...GOALS].find(x=>x.id===id);
+    const name = r.name || CF_CAT[r.category];
+    const val = r.vnd ?? r.alloc;
+    return `<div class="detail"><div><button class="btn text" type="button" id="back">${ICON.left}<span>Quay lại</span></button></div><div class="screen-head"><h1 tabindex="-1" id="detail-h">${esc(name)}</h1><p>Chi tiết tối giản để kiểm tra đường quay lại</p></div><div class="sum"><div class="lbl">Giá trị</div><div class="val">${money(val)}</div><p class="meta">Màn chi tiết thật nằm trong bản review riêng của danh mục này. Bấm Quay lại: từ khóa, bộ lọc, trạng thái và sắp xếp phải còn nguyên.</p></div></div>`;
+  }
+
+  function sheetHTML(){
+    const c = C(), st = S.sheet;
+    const title = c.sorts ? "Bộ lọc và sắp xếp" : "Bộ lọc";
+    let h = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h"><h2 id="sheet-h">${title}</h2><p class="hint">Chỉ áp dụng khi bấm Áp dụng. Hủy giữ nguyên bộ lọc đang dùng.</p>`;
+    h += c.filters.map(fl => `<div class="field"><label for="s-${fl.key}">${fl.label}</label><select id="s-${fl.key}" data-stage="${fl.key}"><option value="">${fl.all}</option>${Object.entries(fl.opts).map(([k,l])=>`<option value="${k}" ${st.f.get(fl.key)===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("");
+    if (c.sorts) h += `<div class="field"><label for="s-sort">Sắp xếp</label><select id="s-sort" data-stage="sort">${Object.entries(c.sorts).map(([k,l])=>`<option value="${k}" ${(st.sort||c.sortDefault)===k?"selected":""}>${l}</option>`).join("")}</select></div>`;
+    h += `<div class="acts"><button class="btn text" type="button" id="sheet-cancel">Hủy</button><button class="btn primary" type="button" id="sheet-apply">Áp dụng</button></div></div></div>`;
+    return h;
+  }
+
+  function contentHTML(){
+    const c = C(), v = V(), st = S.state;
+    let h = "";
+    if (S.cat === "assets" || S.cat === "liabilities") h += `<div class="tabs" role="tablist" aria-label="Tài sản & Nợ"><button role="tab" type="button" data-tab="assets" aria-selected="${S.cat==="assets"}">Tài sản</button><button role="tab" type="button" data-tab="liabilities" aria-selected="${S.cat==="liabilities"}">Công nợ</button></div>`;
+    h += `<div class="screen-head"><h1 tabindex="-1" id="screen-h">${S.cat==="assets"||S.cat==="liabilities"?"Tài sản & Nợ":c.title}</h1><p>Dữ liệu nhập thủ công · tỷ giá 1 USD = 25.100 ₫, cập nhật 12/09/2026</p></div>`;
+    if (st === "empty") {
+      if (S.cat === "cashflow") h += `<div class="period"><button class="icon-btn" type="button" aria-label="Tháng trước">${ICON.left}</button><strong>Tháng 12/2026</strong><button class="icon-btn" type="button" aria-label="Tháng sau">${ICON.right}</button></div>`;
+      return h + `<div class="state"><h3>${c.empty[0]}</h3><p>${c.empty[1]}</p><div class="acts"><button class="btn primary" type="button">${ICON.plus}<span>${c.empty[2]}</span></button></div></div>`;
+    }
+    if (st === "loading") {
+      return h + segHTML() + filterBarHTML(null).replace('id="count">','id="count">Đang tải') + `<div class="skel" aria-busy="true" aria-label="Đang tải danh mục ${c.noun}"><span class="tiny muted">Đang tải</span><i style="width:70%"></i><i style="width:45%"></i><i style="width:85%"></i><i style="width:60%"></i><i style="width:75%"></i></div>`;
+    }
+    if (st === "error") {
+      return h + segHTML() + filterBarHTML(null) + `<div class="state err" role="alert"><h3>${ICON.alert}<span>Không thể tải ${S.cat==="goals"?"danh sách mục tiêu":"danh mục "+(S.cat==="cashflow"?"dòng tiền":c.noun)}</span></h3><p>Máy chủ không phản hồi. ${S.cat==="cashflow"?"Tháng đang xem, từ khóa và bộ lọc hiện tại được giữ nguyên.":"Từ khóa và bộ lọc hiện tại được giữ nguyên."} Chưa có bản ghi nào bị thay đổi.</p><p class="tiny">Mã tham chiếu: REQ-7F3A-1210</p><div class="acts"><button class="btn primary" type="button" id="retry">Thử lại</button><button class="btn" type="button">Quay lại Tổng quan</button></div></div>`;
+    }
+    const rows = matches(S.cat, v);
+    h += summaryHTML(rows);
+    h += segHTML();
+    h += filterBarHTML(rows);
+    if (st === "stale") h += `<div class="banner" role="status">${ICON.alert}<div><strong>Không thể cập nhật ${S.cat==="goals"?"danh sách mục tiêu":"danh mục "+(S.cat==="cashflow"?"dòng tiền":c.noun)}</strong>Danh sách bên dưới là dữ liệu đã tải trước đó, lúc 09:42 ngày 10/12/2026, và có thể chưa phải mới nhất.</div><button class="btn" type="button" id="stale-retry">Thử lại</button></div>`;
+    h += `<div class="list-region" aria-busy="${S.pending}">` + (rows.length ? listHTML(rows) : noResultsHTML()) + `</div>`;
+    return h;
+  }
+
+  /* ---------------- main render ---------------- */
+  const device = document.getElementById("device");
+  function render(){
+    const vp = S.vp, phone = vp < 768;
+    device.style.width = vp + "px";
+    device.style.height = (phone ? 780 : 860) + "px";
+    let h = `<div class="app vp-${vp} ${S.pending?"busy":""}"><header class="topbar"><span class="wm">Rikkaus</span><span class="rt">${S.cat==="assets"||S.cat==="liabilities"?"Tài sản & Nợ":C().title}</span><button class="av" type="button" aria-label="Mở hồ sơ và cài đặt">NA</button></header><div class="body">`;
+    if (!phone) h += navHTML("side");
+    h += `<div class="main" id="main"><div class="content">${S.detail ? detailHTML() : contentHTML()}</div></div></div>`;
+    if (phone) h += navHTML("bottom");
+    if (!S.detail && S.state !== "empty") h += `<button class="fab" type="button">${ICON.plus}<span>Thêm</span></button>`;
+    if (S.sheet) h += sheetHTML();
+    if (S.toast) h += `<div class="toast" role="status">${S.toast}</div>`;
+    h += `</div>`;
+    device.innerHTML = h;
+    device.classList.toggle("tall", document.body.classList.contains("capture") && !S.sheet);
+    document.getElementById("url").textContent = urlOf();
+    const stLabel = document.querySelector(`#ctl-state [data-state="${S.state}"]`);
+    document.getElementById("cap").textContent = `${{assets:"Tài sản",liabilities:"Công nợ",cashflow:"Dòng tiền",goals:"Mục tiêu"}[S.cat]} · ${stLabel ? stLabel.textContent : S.state} · ${vp}px`;
+    document.getElementById("vp-note").textContent = {360:"360px: điều hướng dưới, một cột. Bộ lọc và sắp xếp nằm trong bottom sheet, áp dụng khi bấm Áp dụng. Segment nằm ngoài sheet.",768:"768px: rail 96px. Bộ lọc là select inline, áp dụng ngay; chip vẫn hiện để bỏ từng cái.",1440:"1440px: sidebar 240px, nội dung giữ rộng 720px. Select xuống dòng thay vì co nhãn."}[vp];
+    fit();
+    if (S.focus) { const el = device.querySelector(S.focus); S.focus = null; if (el) { el.focus(); if (el.id === "q") { const n = el.value.length; el.setSelectionRange(n,n); } } }
+  }
+  function fit(){
+    const box = document.getElementById("fit"); const avail = box.clientWidth;
+    const scale = Math.min(1, avail / S.vp);
+    device.style.transform = `scale(${scale})`;
+    box.style.height = scale === 1 ? "auto" : (device.offsetHeight * scale) + "px";
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener("resize", fit);
+
+  /* ---------------- actions ---------------- */
+  function applyQuery(val){
+    const v = V(); v.q = val;
+    clearTimeout(timer);
+    S.pending = true;
+    timer = setTimeout(() => { v.applied = v.q; S.pending = false; S.focus = document.activeElement && document.activeElement.id ? "#" + document.activeElement.id : null; render(); }, 280);
+    // light update without stealing the caret
+    const count = device.querySelector("#count"); if (count) count.textContent = "Đang cập nhật kết quả…";
+    const reg = device.querySelector(".list-region"); if (reg) reg.setAttribute("aria-busy","true");
+    const app = device.querySelector(".app"); if (app) app.classList.add("busy");
+    const sbox = device.querySelector(".sbox");
+    if (sbox && val && !sbox.querySelector(".clr")) { S.focus = "#q"; render(); }
+    if (sbox && !val && sbox.querySelector(".clr")) { S.focus = "#q"; render(); }
+  }
+  function setState(st){
+    S.state = st; S.sheet = null; S.detail = null; S.pending = false; S.toast = ""; clearTimeout(timer);
+    const fresh = blank(); const p = C().presets[st] || {};
+    if (st === "typing") { fresh.q = p.q; fresh.applied = ""; }
+    if (st === "sheet") {}
+    if (["chips","noresults","error","stale"].includes(st)) { fresh.q = fresh.applied = p.q || ""; for (const [k,val] of Object.entries(p.f || {})) fresh.f.set(k, val); fresh.seg = p.seg || ""; }
+    S.views.set(S.cat, fresh);
+    if (st === "typing") S.pending = true;
+    if (st === "sheet") S.sheet = {f:new Map(fresh.f),sort:fresh.sort};
+    syncCtl(); render();
+  }
+  function syncCtl(){
+    document.querySelectorAll("#ctl-cat button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.cat===S.cat)));
+    document.querySelectorAll("#ctl-state button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.state===S.state)));
+    document.querySelectorAll("#ctl-vp button").forEach(b=>b.setAttribute("aria-pressed", String(Number(b.dataset.vp)===S.vp)));
+  }
+  function toast(msg){ S.toast = msg; render(); setTimeout(()=>{ if (S.toast === msg){ S.toast=""; render(); } }, 5000); }
+
+  document.getElementById("ctl-cat").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (!setCat(b.dataset.cat)) return; S.detail = null; S.sheet = null; setState("default"); });
+  document.getElementById("ctl-state").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (!STATE_KEYS.includes(b.dataset.state)) return; if (b.dataset.state==="sheet" && S.vp>=768) { S.vp = 360; } setState(b.dataset.state); });
+  document.getElementById("ctl-vp").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.vp = Number(b.dataset.vp); if (S.vp >= 768) { S.sheet = null; if (S.state==="sheet") S.state="default"; } syncCtl(); render(); });
+
+  device.addEventListener("input", e => { if (e.target.id === "q") { if (S.state==="typing") S.state="default"; syncCtl(); applyQuery(e.target.value); } });
+  device.addEventListener("keydown", e => {
+    if (e.key === "Escape" && S.sheet) { S.sheet = null; S.focus = "#open-sheet"; render(); }
+    if (e.key === "Enter" && e.target.id === "q") e.target.blur();
+  });
+  device.addEventListener("change", e => {
+    const t = e.target, v = V();
+    if (t.dataset.inline) { if (t.dataset.inline === "sort") v.sort = t.value; else if (isFilterKey(t.dataset.inline)) v.f.set(t.dataset.inline, t.value); S.focus = "#" + t.id; render(); }
+    if (t.dataset.stage) { if (t.dataset.stage === "sort") S.sheet.sort = t.value; else if (isFilterKey(t.dataset.stage)) S.sheet.f.set(t.dataset.stage, t.value); }
+  });
+  device.addEventListener("click", e => {
+    const t = e.target.closest("button,a"); if (!t) { if (e.target.id === "scrim") { S.sheet = null; S.focus = "#open-sheet"; render(); } return; }
+    const v = V();
+    if (t.id === "q-clear") { v.q = v.applied = ""; S.pending = false; S.focus = "#q"; render(); return; }
+    if (t.id === "open-sheet") { S.sheet = {f:new Map(v.f),sort:v.sort}; S.focus = "#sheet-h"; render(); const h = device.querySelector("#sheet-h"); if (h){h.tabIndex=-1;h.focus();} return; }
+    if (t.id === "sheet-cancel") { S.sheet = null; S.focus = "#open-sheet"; if (S.state==="sheet"){S.state="default";syncCtl();} render(); return; }
+    if (t.id === "sheet-apply") { v.f = new Map([...S.sheet.f].filter(([,val]) => val)); v.sort = S.sheet.sort; S.sheet = null; S.focus = "#open-sheet"; if (S.state==="sheet"){S.state="default";syncCtl();} render(); return; }
+    if (t.dataset.chip) {
+      const keys = appliedChips(v).map(c=>c.key); const i = keys.indexOf(t.dataset.chip);
+      v.f.delete(t.dataset.chip);
+      const rest = keys.filter(k=>k!==t.dataset.chip);
+      S.focus = rest.length ? "#chip-" + (rest[i] || rest[rest.length-1]) : (S.vp < 768 ? "#open-sheet" : "#f-" + C().filters[0].key);
+      render(); return;
+    }
+    if (t.id === "clear-filters") { v.f = new Map(); S.focus = "#q"; render(); return; }
+    if (t.id === "reset-all") { v.q = v.applied = ""; v.f = new Map(); v.seg = ""; S.focus = "#q"; if (S.state!=="default"){S.state="default";syncCtl();} render(); return; }
+    if (t.dataset.seg !== undefined) { v.seg = t.dataset.seg; S.focus = `[data-seg="${t.dataset.seg}"]`; render(); return; }
+    if (t.dataset.tab) { if (!setCat(t.dataset.tab)) return; S.state = "default"; syncCtl(); S.focus = `[data-tab="${t.dataset.tab}"]`; render(); return; }
+    if (t.dataset.open) { S.detail = t.dataset.open; S.focus = "#detail-h"; render(); return; }
+    if (t.id === "back") { const id = S.detail; S.detail = null; S.focus = `[data-open="${id}"]`; render(); return; }
+    if (t.id === "retry" || t.id === "stale-retry") { S.state = "loading"; syncCtl(); render(); setTimeout(()=>{ S.state = "default"; syncCtl(); render(); }, 600); return; }
+    if (t.dataset.month) { toast("Bản review chỉ có dữ liệu tháng 12/2026."); return; }
+    if (t.dataset.nav !== undefined) { e.preventDefault(); const navCat = ["", "assets", "cashflow", "goals", ""][Number(t.dataset.nav)]; if (navCat) { setCat(navCat); S.state="default"; S.detail=null; syncCtl(); render(); } else toast("Màn này nằm trong bản review khác."); return; }
+  });
+
+  /* ---------------- flows ---------------- */
+  document.querySelectorAll("[data-flow]").forEach(b => b.addEventListener("click", () => {
+    const f = b.dataset.flow;
+    const go = (cat, vp) => { setCat(cat); S.vp = vp; S.detail = null; S.sheet = null; setState("default"); };
+    if (f === "A") go("assets",360);
+    if (f === "B") go("liabilities",360);
+    if (f === "C") { go("cashflow",768); }
+    if (f === "D") go("goals",1440);
+    if (f === "E") { go("assets",360); const v = V(); v.sort = "name"; v.q = v.applied = "kim cuong"; v.f = new Map([["currency","VND"]]); render(); }
+    if (f === "F") { go("liabilities",360); const lv = S.views.get("liabilities"); lv.q = lv.applied = "thao dien"; S.state = "error"; syncCtl(); render(); }
+    document.getElementById("screens").scrollIntoView({behavior:"smooth"});
+  }));
+
+  /* ---------------- PO review ---------------- */
+  const PO_ITEMS = ["Màn Tài sản: tìm, lọc, sắp xếp","Màn Công nợ: tìm, lọc, sắp xếp","Màn Dòng tiền: tìm ghi chú, segment, tháng","Màn Mục tiêu: tìm tên, loại, segment trạng thái","Sheet bộ lọc trên phone","Không có kết quả và hai nút xóa","Danh mục trống, đang tải, lỗi tải, dữ liệu cũ","Luồng A–F","Spec guideline mục 8.2"];
+  const KEY = "rikkaus-review-gh99";
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) {}
+  const tb = document.querySelector("#po-table tbody");
+  PO_ITEMS.forEach((it,i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${it}</td><td><label class="sr" for="po-${i}">Kết luận cho ${it}</label><select id="po-${i}"><option value="">Chưa xem</option><option value="ok">Duyệt</option><option value="change">Cần sửa</option><option value="reject">Từ chối</option></select></td>`;
+    const sel = tr.querySelector("select"); sel.value = saved[i] || "";
+    sel.addEventListener("change", () => { saved[i] = sel.value; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (_) {} });
+    tb.appendChild(tr);
+  });
+
+  /* ---------------- deep link: #screens?cat=goals&state=noresults&vp=1440 ---------------- */
+  const qs = new URLSearchParams(location.hash.split("?")[1] || "");
+  setCat(qs.get("cat"));
+  if (["360","768","1440"].includes(qs.get("vp"))) S.vp = Number(qs.get("vp"));
+  setState(STATE_KEYS.includes(qs.get("state")) ? qs.get("state") : "default");
+  if (qs.get("capture")) { document.body.classList.add("capture"); render(); }
+  else if (location.hash.startsWith("#screens")) document.getElementById("screens").scrollIntoView();
+})();
+</script>
+</body>
+</html>
