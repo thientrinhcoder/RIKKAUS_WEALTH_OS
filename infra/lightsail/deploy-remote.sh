@@ -11,17 +11,28 @@
 # lock around installing the staged configuration and running Compose, which is why the
 # configuration is staged rather than copied into place by the runner. Both paths end by reloading
 # Caddy, so a Caddyfile change ships with either workflow.
+#
+# The instance's public ports belong to the shared edge (infra/edge, at /opt/edge), which other
+# applications on this VPS use too. This script installs the edge's own files, because Rikkaus owns
+# the instance, and hands the edge the beta.rikkaus.capital site block through edge-site.sh.
 set -euo pipefail
 
 home=/opt/rikkaus
+edge=/opt/edge
 staging="$(cd "$(dirname "$0")" && pwd)"
 
 exec 9> "${home}/.deploy.lock"
 flock --wait 900 9 || { echo "another deployment held the lock for 15 minutes" >&2; exit 1; }
 
+# A Docker configuration of this run's own. Another application's deploy on this instance runs as the
+# same user under a different lock, and with a shared ~/.docker/config.json its login or logout would
+# replace or remove this run's GHCR credential halfway through a pull.
+DOCKER_CONFIG="$(mktemp -d)"
+export DOCKER_CONFIG
+
 # shellcheck disable=SC2329 # invoked by the EXIT trap below
 cleanup() {
-  if [ "${logged_in:-}" = yes ]; then docker logout ghcr.io > /dev/null || true; fi
+  rm -rf "${DOCKER_CONFIG}"
   if [ "${staging}" != "${home}" ]; then rm -rf "${staging}"; fi
 }
 trap cleanup EXIT
@@ -33,6 +44,31 @@ cd "${home}"
 install -m 640 "${staging}/compose.yaml" compose.yaml
 install -m 640 "${staging}/Caddyfile" caddy/Caddyfile
 if [ "${staging}" != "${home}" ]; then install -m 750 "${staging}/deploy-remote.sh" deploy-remote.sh; fi
+
+# The shared edge. /opt is root's, so the directory is created once with sudo; everything after
+# that belongs to ubuntu. The edge's files are installed under its own lock, which edge-site.sh
+# takes as well, so another application's deploy never reloads a half-copied configuration.
+if [ ! -d "${edge}" ]; then sudo install -d -m 755 -o "$(id -un)" -g "$(id -gn)" "${edge}"; fi
+install -d -m 755 "${edge}/caddy" "${edge}/caddy/sites"
+if [ -d "${staging}/edge" ]; then
+  (
+    flock --wait 300 8 || { echo "another deployment held the edge lock for 5 minutes" >&2; exit 1; }
+    install -m 644 "${staging}/edge/compose.yaml" "${edge}/compose.yaml"
+    install -m 644 "${staging}/edge/Caddyfile" "${edge}/caddy/Caddyfile"
+    install -m 755 "${staging}/edge/edge-site.sh" "${edge}/edge-site.sh"
+  ) 8> "${edge}/.lock"
+fi
+# compose.yaml declares `edge` as external, so it has to exist before Compose runs.
+docker network inspect edge > /dev/null 2>&1 || docker network create edge > /dev/null
+
+# Once, at the cutover: seed the edge's certificate store from the one this project's Caddy used while
+# it owned 443, so the edge serves beta.rikkaus.capital from its first second instead of waiting on a
+# fresh Let's Encrypt issue. Skipped from then on, because the edge volume exists.
+if ! docker volume inspect edge_caddy-data > /dev/null 2>&1 && docker volume inspect rikkaus_caddy-data > /dev/null 2>&1; then
+  docker volume create --label com.docker.compose.project=edge --label com.docker.compose.volume=caddy-data \
+    edge_caddy-data > /dev/null
+  docker run --rm -v rikkaus_caddy-data:/from:ro -v edge_caddy-data:/to caddy:2.10.2-alpine cp -a /from/. /to/
+fi
 
 : "${SITE_HOST:?SITE_HOST must be set}"
 printf 'SITE_HOST=%s\n' "${SITE_HOST}" > site.env
@@ -46,13 +82,12 @@ case "${1:-}" in
   api)
     image="${2:?usage: deploy-remote.sh api <image@digest>}"
 
-    # The token is the workflow's own GITHUB_TOKEN, valid for that run only, and it is logged out
-    # again straight after the pull, so no registry credential stays on the instance.
+    # The token is the workflow's own GITHUB_TOKEN, valid for that run only. It is logged out again
+    # straight after the pull, and the run's Docker configuration is deleted on exit, so no registry
+    # credential stays on the instance.
     docker login ghcr.io --username "${GHCR_USER:?GHCR_USER must be set}" --password-stdin > /dev/null
-    logged_in=yes
     docker pull --quiet "${image}"
     docker logout ghcr.io > /dev/null
-    logged_in=
 
     printf 'API_IMAGE=%s\n' "${image}" > api-image.env
     compose up --detach --remove-orphans
@@ -81,6 +116,12 @@ case "${1:-}" in
     exit 2
     ;;
 esac
+
+# The public hostname, straight after Compose. The first deploy after the edge was introduced is the
+# one that moves 80 and 443 from this project's Caddy (recreated above without them) to the edge, and
+# nothing may stand between the two: if anything after this fails, the site is still answered.
+printf '%s {\n\treverse_proxy rikkaus-caddy:80\n}\n' "${SITE_HOST}" > edge-site.caddy
+"${edge}/edge-site.sh" rikkaus edge-site.caddy
 
 # A container that has just been created needs a moment before its admin endpoint answers. Reloading
 # an unchanged configuration is a no-op, so this is safe on every deploy.

@@ -45,6 +45,8 @@ chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
 chmod 600 /home/ubuntu/.ssh/authorized_keys
 
 install -d -m 750 -o ubuntu -g ubuntu /opt/rikkaus /opt/rikkaus/caddy /opt/rikkaus/web /opt/rikkaus/web/releases
+# The shared edge (infra/edge) that owns ports 80 and 443 for every application on the instance.
+install -d -m 755 -o ubuntu -g ubuntu /opt/edge /opt/edge/caddy /opt/edge/caddy/sites
 
 # Secrets are generated here, on the instance, and never leave it: not through GitHub, not through
 # the OpenTofu state. Losing this file means resetting the database password inside PostgreSQL and

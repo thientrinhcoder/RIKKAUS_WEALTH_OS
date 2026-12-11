@@ -18,6 +18,7 @@ on:
       - "services/api/**"
       - ".github/workflows/backend.yml"
       - "infra/lightsail/**"
+      - "infra/edge/**"
       - ".github/actions/dev-vps-connect/**"
   push:
     branches:
@@ -26,6 +27,7 @@ on:
       - "services/api/**"
       - ".github/workflows/backend.yml"
       - "infra/lightsail/**"
+      - "infra/edge/**"
       - ".github/actions/dev-vps-connect/**"
   workflow_dispatch:
 

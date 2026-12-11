@@ -1,4 +1,5 @@
-# The Development environment: one Lightsail VPS running Caddy, the API and PostgreSQL.
+# The Development environment: one Lightsail VPS running Caddy, the API and PostgreSQL, behind the
+# shared edge proxy in infra/edge.
 #
 # This is the Production shape from ARCHITECTURE_TECHNOLOGY_DECISIONS.md at Development size. The
 # same API image runs here, so nothing ECS- or Lightsail-specific reaches the application.
@@ -35,14 +36,16 @@ services:
     image: caddy:2.10.2-alpine
     restart: unless-stopped
     logging: *logging
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    # No published port. The shared edge (infra/edge) owns 80 and 443 for every application on the
+    # instance, terminates TLS for SITE_HOST and forwards it here over the `edge` network, where this
+    # container answers as rikkaus-caddy. It still serves the web build and routes /api/* and
+    # /actuator/* to the API, so the Caddyfile and its CI route check are unchanged.
     environment:
-      SITE_HOST: ${SITE_HOST:?set SITE_HOST in site.env}
+      # The Caddyfile's site address. Plain HTTP on :80, behind the edge; not the hostname, which is
+      # the edge's to answer.
+      SITE_HOST: ":80"
       # Go's collector does not see the cgroup limit; this makes it collect before the OOM killer
-      # would act, on a burst of compressed chunk requests or a certificate renewal.
+      # would act, on a burst of compressed chunk requests.
       GOMEMLIMIT: 100MiB
     volumes:
       # Directories, not single files. A bind-mounted file keeps the inode it had when the container
@@ -50,10 +53,11 @@ services:
       # same reason the web root is web/current inside the mount, a symlink each web deploy moves.
       - ./caddy:/etc/caddy:ro
       - ./web:/srv/web:ro
-      # The certificate lives here. Losing it means a fresh Let's Encrypt issue, which is rate
-      # limited per domain.
-      - caddy-data:/data
-      - caddy-config:/config
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - rikkaus-caddy
     mem_limit: 128m
     depends_on:
       - api
@@ -85,9 +89,14 @@ services:
       # vCPUs are available to it.
       JAVA_OPTS: -Xms256m -Xmx1g -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
     mem_limit: 1536m
-    # Not published. Only Caddy reaches it, on the Compose network.
+    # Not published. Only Caddy reaches it, on the Compose network, by the alias below: the Caddyfile
+    # never uses the bare service name, which other applications on the shared `edge` network could own.
     expose:
       - "8080"
+    networks:
+      default:
+        aliases:
+          - rikkaus-api
     depends_on:
       postgres:
         condition: service_healthy
@@ -126,7 +135,12 @@ services:
       retries: 12
       start_period: 10s
 
+networks:
+  default: {}
+  # Created by deploy-remote.sh before Compose runs; shared with the edge and other applications.
+  edge:
+    external: true
+    name: edge
+
 volumes:
-  caddy-data:
-  caddy-config:
   postgres-data:

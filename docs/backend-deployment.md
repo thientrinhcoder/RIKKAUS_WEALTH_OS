@@ -22,6 +22,7 @@ The web build shares this VPS and hostname; its pipeline is in
 | First-boot script: Docker, swap, deploy key, secrets | [`infra/lightsail/bootstrap.sh`](../infra/lightsail/bootstrap.sh) |
 | What runs on the VPS | [`infra/lightsail/compose.yaml`](../infra/lightsail/compose.yaml), [`infra/lightsail/Caddyfile`](../infra/lightsail/Caddyfile) |
 | What a deploy does on the VPS | [`infra/lightsail/deploy-remote.sh`](../infra/lightsail/deploy-remote.sh) |
+| Shared edge proxy that owns 80/443 for every app on the VPS | [`infra/edge/compose.yaml`](../infra/edge/compose.yaml), [`infra/edge/Caddyfile`](../infra/edge/Caddyfile), [`infra/edge/edge-site.sh`](../infra/edge/edge-site.sh) |
 | SSH and configuration sync, shared with the Frontend workflow | [`.github/actions/dev-vps-connect/action.yml`](../.github/actions/dev-vps-connect/action.yml) |
 | Formatting, test and coverage gates | [`services/api/pom.xml`](../services/api/pom.xml) |
 | Secret-scanning rules | [`.gitleaks.toml`](../.gitleaks.toml) |
@@ -143,14 +144,26 @@ secret in the same file is still caught; keep new ones that tight.
 ## How a request reaches the API
 
 ```
-browser ──HTTPS──> Caddy :443 on the VPS ─┬─ /api/*, /actuator/* ──HTTP──> api:8080 ──> postgres:5432
-   (beta.rikkaus.capital)                  └─ everything else ──> /srv/web/current (the web build)
+browser ──HTTPS──> edge Caddy :443 (/opt/edge) ─┬─ beta.rikkaus.capital ──HTTP──> rikkaus-caddy:80 ─┬─ /api/*, /actuator/* ──> api:8080 ──> postgres:5432
+                                                │                                                  └─ everything else ──> /srv/web/current (the web build)
+                                                └─ kinetiq.rikkaus.capital ──> the Kinetiq beta (its own repo and Compose project)
 ```
 
-- **Caddy** terminates TLS with a Let's Encrypt certificate it obtains and renews itself, for
-  `beta.rikkaus.capital`. That name is the `site_hostname` variable, and its DNS A record points at
-  the static IP. Caddy proves control of the name over port 80, so the record has to resolve before
-  the first deploy.
+- **The edge Caddy** is the only container that publishes 80 and 443. It terminates TLS with Let's
+  Encrypt certificates it obtains and renews itself, for every hostname on the instance, and forwards
+  each over the external Docker network `edge`. `beta.rikkaus.capital` is the `site_hostname`
+  variable, and its DNS A record points at the static IP. Caddy proves control of the name over port
+  80, so the record has to resolve before the first deploy.
+- **The edge belongs to this repository** (`infra/edge`), because Rikkaus owns the instance. Every
+  Rikkaus deploy installs its files at `/opt/edge`, creates the `edge` network if it is missing, and
+  hands it the Rikkaus site block through `/opt/edge/edge-site.sh rikkaus <file>`. Another
+  application on the VPS does the same with its own name. `edge-site.sh` validates the whole
+  configuration and puts the previous block back if the new one is rejected, so one application's
+  bad block cannot take another's site down.
+- **The Rikkaus Caddy** no longer publishes a port. It listens on plain HTTP `:80` (compose.yaml sets
+  `SITE_HOST=:80` for it), answers on the `edge` network as `rikkaus-caddy`, and still serves the web
+  build and routes the API exactly as before, so the Caddyfile and its CI route check are unchanged.
+  It trusts private addresses as proxies, so the API still sees the client's address and `https`.
 - **API and PostgreSQL** publish no port. They are reachable only on the Compose network.
 - **Firewall.** The Lightsail firewall admits 22, 80, 443/tcp and 443/udp and nothing else.
 - **Same origin.** The web build is served from the same origin, so the `SameSite=Strict` refresh
@@ -393,6 +406,17 @@ This also reinstalls that commit's Caddyfile and compose.yaml, which can drop a 
 newer web build needs, so prefer the two commands above. GitHub keeps re-runs available for about
 30 days.
 
+**Do not re-run a deploy from before the shared edge.** A commit older than `infra/edge` stages a
+compose.yaml in which this project's Caddy publishes 80 and 443. The edge holds them now, so that
+Caddy fails to start, and the edge keeps proxying to a `rikkaus-caddy` that no longer exists: the site
+answers 502. To go back to the old layout on purpose, release the ports first, then deploy the old
+commit:
+
+```bash
+cd /opt/edge && docker compose down     # the Kinetiq site goes down with it
+gh run rerun <run-id of the pre-edge commit>
+```
+
 **Back up.** Lightsail snapshots the whole disk daily and keeps the last seven. To restore one:
 1. Create an instance from it.
 2. Move the static IP to that instance.
@@ -499,10 +523,15 @@ steps 4 and 5 for `DEV_SSH_KNOWN_HOSTS`.
 or the job lacks `packages: read`. The first push from the workflow links it; a package created any
 other way needs **Package settings → Manage Actions access** to grant this repository read access.
 
-**The browser shows a certificate error.** Caddy has not obtained a certificate yet. Read
-`dc logs caddy`: port 80 must be reachable for the ACME challenge, and Let's Encrypt limits how
-many certificates a registered domain can receive per week. Caddy keeps its certificate in the
-`caddy-data` volume, so this only matters for a new instance.
+**The browser shows a certificate error.** The edge has not obtained a certificate yet. Read
+`cd /opt/edge && docker compose logs caddy`: port 80 must be reachable for the ACME challenge, and
+Let's Encrypt limits how many certificates a registered domain can receive per week. The edge keeps
+its certificates in its `caddy-data` volume, so this matters only for a new instance and for the
+first deploy that introduced the edge, which issues `beta.rikkaus.capital` once more.
+
+**The site answers 502.** The edge cannot reach `rikkaus-caddy`: check `dc ps` shows Caddy running
+and `docker network inspect edge` lists it. `ls /opt/edge/caddy/sites` shows which hostnames the
+edge serves.
 
 **Flyway fails to validate.** A migration was edited after it had been applied. Checksums are
 compared on every start-up and `clean-disabled` is true, so the fix is a new migration, never an
