@@ -4,9 +4,23 @@
 # browser never sends cross-site, so the API has to be same-origin with the pages. Caddy serves
 # both: /api/* and /actuator/* go to the API container, everything else is the Expo web export.
 #
-# SITE_HOST is the environment's hostname, beta.rikkaus.capital for Development, and Caddy obtains
-# and renews its Let's Encrypt certificate on its own once the name's A record points at the VPS. The frontend workflow's route check runs this
-# same file with SITE_HOST=:8080, which serves plain HTTP and needs no certificate.
+# On the VPS this Caddy sits behind the shared edge (infra/edge), which owns ports 80 and 443,
+# obtains the Let's Encrypt certificate for beta.rikkaus.capital and forwards that hostname here.
+# compose.yaml therefore sets SITE_HOST to :80, plain HTTP. The frontend workflow's route check runs
+# this same file with SITE_HOST=:8080.
+
+{
+	servers {
+		# The edge is a private address on the Docker network. Trusting it keeps the client's
+		# X-Forwarded-For and X-Forwarded-Proto (https) on the way to the API instead of replacing
+		# them with the edge's address and plain http.
+		trusted_proxies static private_ranges
+	}
+}
+
+# The API is reached as rikkaus-api, an alias compose.yaml gives it on this project's own network, never
+# as `api`: this Caddy also sits on the shared `edge` network, where Compose registers every attached
+# service under its bare name, and another application's `api` would answer there.
 
 {$SITE_HOST} {
 	encode zstd gzip
@@ -20,11 +34,11 @@
 	}
 
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy rikkaus-api:8080
 	}
 
 	handle /actuator/* {
-		reverse_proxy api:8080
+		reverse_proxy rikkaus-api:8080
 	}
 
 	handle {

@@ -18,6 +18,7 @@ on:
     paths:
       - "apps/mobile/**"
       - "infra/lightsail/**"
+      - "infra/edge/**"
       - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"
@@ -27,6 +28,7 @@ on:
     paths:
       - "apps/mobile/**"
       - "infra/lightsail/**"
+      - "infra/edge/**"
       - ".github/actions/dev-vps-connect/**"
       - "services/api/openapi/openapi.json"
       - ".github/workflows/frontend.yml"

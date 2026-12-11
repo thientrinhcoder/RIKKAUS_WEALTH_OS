@@ -1,0 +1,57 @@
+# The shared edge of the Development VPS: the only container that publishes 80 and 443.
+#
+# More than one application lives on this instance (Rikkaus at beta.rikkaus.capital, Kinetiq at
+# kinetiq.rikkaus.capital), and only one process can own the public ports. This Caddy terminates
+# TLS for every hostname and forwards each to its application over the external Docker network
+# `edge`. Each application keeps its own Compose project, its own database and its own deploy; what
+# they share is this file, the root Caddyfile beside it and edge-site.sh.
+#
+# Lives at /opt/edge. The Rikkaus deploy (infra/lightsail/deploy-remote.sh) installs these three
+# files on every run, because Rikkaus owns the instance (infra/lightsail/main.tf). The contract an
+# application relies on:
+#
+#   - attach the containers Caddy should reach to the external network `edge`, under an alias
+#     that names the application (rikkaus-caddy, kinetiq-api, ...);
+#   - hand its site block to `/opt/edge/edge-site.sh <name> <file>`, which installs it as
+#     /opt/edge/caddy/sites/<name>.caddy, reloads Caddy, and puts the previous block back if the
+#     new one is rejected, so one application cannot take another's site down.
+
+name: edge
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      GOMEMLIMIT: 100MiB
+    volumes:
+      # A directory, not single files: a bind-mounted file keeps the inode it had at start, so a
+      # replaced Caddyfile or site block would go unseen.
+      - ./caddy:/etc/caddy:ro
+      # Every hostname's certificate. Losing it means fresh Let's Encrypt issues, which are rate
+      # limited per registered domain.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - edge
+    mem_limit: 128m
+
+networks:
+  edge:
+    external: true
+    name: edge
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -3,7 +3,8 @@
 # Shared by the Backend and Frontend deploy jobs. Afterwards `ssh dev-vps` and `rsync ... dev-vps:`
 # work, and this commit's compose.yaml, Caddyfile and deploy-remote.sh wait in a staging directory
 # on the VPS, named by the `staging` output. The caller runs `<staging>/deploy-remote.sh`, which
-# installs them under a lock and deletes the directory. Shipping all three on every deploy, from
+# installs them under a lock and deletes the directory. The shared edge's files (infra/edge) travel
+# with them. Shipping all three on every deploy, from
 # either workflow, is what keeps the running configuration equal to the configuration in git.
 #
 # The host key is pinned from a repository variable rather than learnt on first contact, so a
@@ -68,4 +69,7 @@ runs:
         rsync -a --mkpath --chmod=D750,F640 \
           infra/lightsail/compose.yaml infra/lightsail/Caddyfile "dev-vps:${staging}/"
         rsync -a --chmod=F750 infra/lightsail/deploy-remote.sh "dev-vps:${staging}/"
+        # The shared edge's files (infra/edge); deploy-remote.sh installs them at /opt/edge.
+        rsync -a --mkpath --chmod=D750,F640 infra/edge/compose.yaml infra/edge/Caddyfile "dev-vps:${staging}/edge/"
+        rsync -a --chmod=F750 infra/edge/edge-site.sh "dev-vps:${staging}/edge/"
         echo "staging=${staging}" >> "${GITHUB_OUTPUT}"

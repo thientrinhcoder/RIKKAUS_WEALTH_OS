@@ -1,0 +1,7 @@
+# Root configuration of the shared edge (infra/edge/compose.yaml). Installed at
+# /opt/edge/caddy/Caddyfile; each application's site block sits beside it in sites/.
+#
+# Nothing application-specific belongs here. A hostname is added by an application's deploy through
+# edge-site.sh, never by editing this file on the instance.
+
+import sites/*.caddy
