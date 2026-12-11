@@ -23,7 +23,11 @@ export function DatePicker({ value, onChange, onDismiss, testID }: DatePickerPro
       return;
     }
 
-    node.focus();
+    /**
+     * preventScroll: iOS Safari otherwise scrolls the page to bring the collapsed input into
+     * view, which throws the reader away from the field they were filling in.
+     */
+    node.focus({ preventScroll: true });
 
     if (typeof node.showPicker !== 'function') {
       /** Older browsers: the focused input still opens on tap, so nothing is lost. */
@@ -51,6 +55,11 @@ export function DatePicker({ value, onChange, onDismiss, testID }: DatePickerPro
     ref: openOnMount,
     style: {
       border: 0,
+      /**
+       * iOS Safari zooms the page into any focused input whose text is smaller than 16px. The
+       * input is invisible, but its font size still decides whether the page zooms.
+       */
+      fontSize: 16,
       height: 1,
       opacity: 0,
       padding: 0,
