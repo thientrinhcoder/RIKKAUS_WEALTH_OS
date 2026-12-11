@@ -95,6 +95,20 @@ function toUrlParams(params: AssetListParams): Record<string, string | undefined
   };
 }
 
+/**
+ * The no-results description: names the query, then says what is being kept (section 8.1), so
+ * the user knows clearing is a choice rather than something that already happened.
+ */
+function noMatchDetail(query: string, filtered: boolean): string {
+  const match =
+    query === ''
+      ? 'Không có tài sản nào khớp với bộ lọc hiện tại.'
+      : `Không có tài sản nào khớp với “${query}”${filtered ? ' và bộ lọc hiện tại' : ''}.`;
+  const kept = query !== '' && filtered ? 'Từ khóa và bộ lọc' : query !== '' ? 'Từ khóa' : 'Bộ lọc';
+
+  return `${match} ${kept} đang được giữ.`;
+}
+
 export function AssetListScreen() {
   const router = useRouter();
   const theme = useAppTheme();
@@ -102,6 +116,8 @@ export function AssetListScreen() {
   const wide = breakpoint !== 'phone';
   const params = readParams(useLocalSearchParams());
   const [queryInput, setQueryInput] = useState(params.q);
+  /** The `q` the field last showed or wrote, so its own write is not taken as navigation. */
+  const [shownQuery, setShownQuery] = useState(params.q);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
@@ -115,15 +131,21 @@ export function AssetListScreen() {
      * Only `q` is written: setParams merges, so a filter changed while the timer runs is kept
      * instead of being overwritten by the filters this render saw.
      */
-    const timer = setTimeout(
-      () => router.setParams({ q: queryInput === '' ? undefined : queryInput } as never),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const timer = setTimeout(() => {
+      setShownQuery(queryInput);
+      router.setParams({ q: queryInput === '' ? undefined : queryInput } as never);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
     // The input alone decides when to search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryInput]);
+
+  /** The address changed from outside the field (navigation, back/forward): show its query. */
+  if (shownQuery !== params.q) {
+    setShownQuery(params.q);
+    setQueryInput(params.q);
+  }
 
   useEffect(() => {
     const query = new URLSearchParams(
@@ -227,7 +249,7 @@ export function AssetListScreen() {
         onQueryChange={setQueryInput}
         onRemoveFilter={(key) => apply({ [key]: '' } as Partial<AssetListParams>)}
         query={queryInput}
-        searchLabel="Tìm theo tên, tổ chức hoặc ghi chú"
+        searchLabel="Tìm theo tên, mã, tổ chức hoặc ghi chú"
         testID="asset-list-filter-bar"
       />
 
@@ -283,11 +305,7 @@ export function AssetListScreen() {
     body = narrowed ? (
       <EmptyState
         actionLabel="Xóa từ khóa và bộ lọc"
-        detail={
-          params.q.trim() === ''
-            ? 'Không có tài sản nào khớp với bộ lọc hiện tại.'
-            : `Không có tài sản nào khớp với “${params.q.trim()}”${appliedFilters.length > 0 ? ' và bộ lọc hiện tại' : ''}.`
-        }
+        detail={noMatchDetail(params.q.trim(), appliedFilters.length > 0)}
         message="Không tìm thấy tài sản"
         onAction={clearAll}
         testID="asset-list-no-match"

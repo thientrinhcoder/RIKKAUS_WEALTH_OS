@@ -1,6 +1,6 @@
 # Phase 3 — Đồng bộ ba catalog đã có + tìm tài sản theo mã (#100-B, backend nhỏ)
 
-Status: pending · Worktree/branch riêng · PR tham chiếu #100
+Status: done · Worktree/branch riêng · PR tham chiếu #100
 
 ## Context
 
@@ -48,7 +48,7 @@ Thêm các case API symbol và ownership ở trên.
 
 ## Todo
 
-- [ ] Test scenarios
-- [ ] BE symbol + OpenAPI + docs
-- [ ] FE đồng bộ ba màn
-- [ ] Gates + manual run + screenshots + report
+- [x] Test scenarios
+- [x] BE symbol + OpenAPI + docs
+- [x] FE đồng bộ ba màn
+- [x] Gates + manual run + screenshots + report

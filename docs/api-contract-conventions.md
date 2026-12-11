@@ -1727,7 +1727,7 @@ before — the same array, byte for byte, in the same order. Issue #101 shipped 
 
 | Route | Search `q` reads | Enum filters | Other | `sort` (default first) |
 |---|---|---|---|---|
-| `GET /api/v1/assets` | `name`, `institution`, `notes` | `category`, `currency`, `liquidity` | — | `-valuationDate`, `valuationDate`, `name`, `-name` |
+| `GET /api/v1/assets` | `name`, `symbol`, `institution`, `notes` | `category`, `currency`, `liquidity` | — | `-valuationDate`, `valuationDate`, `name`, `-name` |
 | `GET /api/v1/liabilities` | `name`, `notes` | `category`, `currency` | — | `nextPaymentDate`, `-nextPaymentDate`, `name`, `-name` |
 | `GET /api/v1/cash-flow-entries` | `notes` | `entryType`, `category`, `timing`, `recurrence`, `currency` | `effectiveFrom`, `effectiveTo` | `-effectiveDate`, `effectiveDate` |
 | `GET /api/v1/goals` | `name` | `type` | — | `targetDate`, `-targetDate`, `name`, `-name` |
@@ -1748,6 +1748,9 @@ The response shape does not change: still the plain array of the resource, possi
 - The search text is always a bound parameter; it never appears in the SQL statement.
 - A record whose searched columns are all empty is never matched by `q`, but is still kept by the enum
   filters.
+- Assets also read `symbol` (issue #100), so a holding is found by its ticker: `fpt` finds
+  `Cổ phiếu FPT`, and `hpg` finds `Cổ phiếu Hòa Phát`, whose name does not contain the ticker. An asset
+  without a symbol is searched by its other three columns as before.
 
 ### Filters
 
