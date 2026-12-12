@@ -135,8 +135,8 @@ export function AppShell({
   );
 }
 
-/** The create action's 52pt height plus the gap above and below it. */
-const CREATE_CLEARANCE = sizing.primaryButtonHeight + spacing.lg + spacing.md;
+/** The create action's 56pt height plus the gap above and below it. */
+const CREATE_CLEARANCE = sizing.createActionSize + spacing.lg + spacing.md;
 
 const styles = StyleSheet.create({
   root: {

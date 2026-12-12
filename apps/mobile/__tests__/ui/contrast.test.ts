@@ -38,6 +38,8 @@ describe('required normal-text pairs meet WCAG 2.2 AA', () => {
     ['surface on primaryPressed', colors.surface, colors.primaryPressed],
     ['surface on error', colors.surface, colors.error],
     ['surface on brandNavy', colors.surface, colors.brandNavy],
+    ['surface on createAction', colors.surface, colors.createAction],
+    ['surface on createActionPressed', colors.surface, colors.createActionPressed],
     ['success on surface', colors.success, colors.surface],
     ['warning on surface', colors.warning, colors.surface],
     ['error on surface', colors.error, colors.surface],

@@ -40,6 +40,12 @@ export function DateField({
   ...rest
 }: DateFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  /**
+   * Bumped on every tap of the calendar icon so the picker remounts and opens again. A browser
+   * picker can close without a blur, which would otherwise leave pickerOpen stuck at true and
+   * the icon doing nothing.
+   */
+  const [pickerRequest, setPickerRequest] = useState(0);
 
   return (
     <>
@@ -72,7 +78,10 @@ export function DateField({
             accessibilityLabel={pickerAccessibilityLabel}
             disabled={rest.disabled === true || rest.readOnly === true}
             icon="calendar"
-            onPress={() => setPickerOpen(true)}
+            onPress={() => {
+              setPickerRequest((request) => request + 1);
+              setPickerOpen(true);
+            }}
             testID={testID === undefined ? undefined : `${testID}-open-picker`}
           />
         }
@@ -82,10 +91,8 @@ export function DateField({
 
       {pickerOpen ? (
         <DatePicker
-          onChange={(isoDate) => {
-            setPickerOpen(false);
-            onChangeValue?.(isoDate);
-          }}
+          key={pickerRequest}
+          onChange={(isoDate) => onChangeValue?.(isoDate)}
           onDismiss={() => setPickerOpen(false)}
           testID={testID === undefined ? undefined : `${testID}-picker`}
           value={value}

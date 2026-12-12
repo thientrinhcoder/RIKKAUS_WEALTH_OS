@@ -3,6 +3,10 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 export interface DatePickerProps {
   /** The currently selected date in ISO form, or empty when nothing is chosen. */
   value: string;
+  /**
+   * A date was chosen. It does not close the picker: each platform calls onDismiss when its own
+   * picker is done, because on iOS web a change arrives while the picker is still open.
+   */
   onChange: (isoDate: string) => void;
   onDismiss: () => void;
   testID?: string;
@@ -43,6 +47,8 @@ export function DatePicker({ value, onChange, onDismiss, testID }: DatePickerPro
         }
 
         onChange(toIso(selected));
+        /** The native picker reports a chosen date once, as it closes. */
+        onDismiss();
       }}
       testID={testID}
       value={toDate(value)}
